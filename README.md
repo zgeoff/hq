@@ -20,6 +20,10 @@ design or an investigation item ends with its design and builds nothing. The dep
 boxxy's built-in workers. Read [the deployment design](./docs/design/deployment/README.md) for the
 parts still to build.
 
+boxxy's server runs in the owner's k3s cluster, and
+[zgeoff/cloud's runbook](https://github.com/zgeoff/cloud/blob/main/docs/runbooks/boxxy.md) says how
+to operate the server.
+
 ## Packages
 
 - [`@zgeoff/boxxy-atc`](./plugins/atc/README.md): sends boxxy's reports to an atc session as atc
