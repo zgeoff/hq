@@ -25,8 +25,8 @@ const modelKey = z.tuple([z.string(), z.string()]);
 
 const totalColumns = sql`count(*) as attempts,
  coalesce(sum(case when usage='unavailable' or (cost_usd is null and json_array_length(models)>0) then 1 else 0 end),0) as "attemptsWithoutCost",
- round(coalesce(sum(case when cost_basis='charged' then cost_usd else 0 end),0),9) as "chargedUSD",
- round(coalesce(sum(case when cost_basis='list-price' then cost_usd else 0 end),0),9) as "listPriceUSD"`;
+ cast(printf('%.15g',coalesce(sum(case when cost_basis='charged' then cost_usd else 0 end),0)) as real) as "chargedUSD",
+ cast(printf('%.15g',coalesce(sum(case when cost_basis='list-price' then cost_usd else 0 end),0)) as real) as "listPriceUSD"`;
 
 const totalsSchema = totals.extend({ groups: z.number() });
 
@@ -38,7 +38,7 @@ const cost = defineTool({
   input: entityInput,
   reads,
   narrow:
-    'Read individual attempts with pepys_boxxy_timeline and inspect the models field in sections.',
+    'A model exceeds the result limit. Request an attempt breakdown from the deployment owner.',
   output: totals,
   page: { item: modelUsage, key: modelKey },
   handler: async (call) => {
@@ -84,7 +84,7 @@ const timeline = defineTool({
     'Lists ended attempts in completion order with the step, outcome and price. Use it to trace retries or explain a cost. Each page shows up to 20 attempts. For a touched entity you see only attempts that reported touching it.',
   guidance: { pepys_boxxy_cost: 'Use pepys_boxxy_cost for model totals.' },
   reads,
-  narrow: 'Use pepys_boxxy_cost for totals. A single attempt exceeds the page size.',
+  narrow: 'One attempt exceeds the result limit. Ask the deployment owner for its source record.',
   input: entityInput,
   output: z.object({}),
   page: { item: timelineItem, key: timelineKey },
@@ -159,7 +159,9 @@ const compare = defineTool({
       );
 
     const rank =
-      input.rankBy === 'attempts' ? sql`count(*)` : sql`round(coalesce(sum(cost_usd),0),9)`;
+      input.rankBy === 'attempts'
+        ? sql`count(*)`
+        : sql`cast(printf('%.15g',coalesce(sum(cost_usd),0)) as real)`;
 
     const result = await sql`with ranked as (
  select item_id as item,${totalColumns},${rank} as score from boxxy_attempt where ${where} group by item_id)

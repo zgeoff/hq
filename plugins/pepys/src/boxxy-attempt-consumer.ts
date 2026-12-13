@@ -40,7 +40,7 @@ export const boxxyAttemptConsumer = defineConsumer({
         at: { kind: 'timestamp' },
       },
       primaryKey: ['id'],
-      indexes: [{ columns: ['item_id'] }],
+      indexes: [{ columns: ['item_id', 'sequence', 'id'] }, { columns: ['at'] }],
     }),
     boxxy_attempt_touched: defineTable({
       columns: {

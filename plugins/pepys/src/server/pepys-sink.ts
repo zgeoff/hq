@@ -42,11 +42,13 @@ async function writeFactBatch(
   facts: readonly Fact[],
 ): Promise<SinkAnswer> {
   try {
+    const signal = AbortSignal.timeout(requestTimeoutMs);
+
     const response = await fetch(new URL(boxxyRoute, config.url), {
       method: 'POST',
       headers: { 'content-type': 'application/json', [boxxyTokenHeader]: `Bearer ${config.token}` },
       body: JSON.stringify(facts),
-      signal: AbortSignal.timeout(requestTimeoutMs),
+      signal,
     });
 
     if (response.status === 413 && facts.length > 1) {
@@ -60,6 +62,8 @@ async function writeFactBatch(
     }
 
     const body: unknown = await response.json().catch(() => null);
+
+    signal.throwIfAborted();
 
     return pickSinkAnswer(response.status, body);
   } catch (error) {
