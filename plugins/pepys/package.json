@@ -31,6 +31,7 @@
     "@boxxy/kit": "catalog:",
     "@boxxy/model": "catalog:",
     "@pepys/kit": "catalog:",
+    "kysely": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

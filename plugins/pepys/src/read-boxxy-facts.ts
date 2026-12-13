@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { factSchema } from '@boxxy/model';
 import type { Fact } from '@boxxy/model';
 import { buildEntityID, buildEventFactID, toStreamName } from '@pepys/kit';
@@ -5,9 +6,7 @@ import type { Delivery, PendingFact, Received, Result, SourceContext } from '@pe
 import { z } from 'zod';
 import { boxxyFamilies } from './boxxy-families.ts';
 
-// The read of the boxxy path: a body of one batch of boxxy's facts, as a JSON list in sequence
-// order, gives one envelope per fact. The fact ID comes from the fact's sequence, so a resent fact
-// keeps its ID, and the payload is the fact as sent.
+// After a store restore, a different fact can reuse an earlier sequence.
 export function readBoxxyFacts(delivery: Delivery, source: Pick<SourceContext, 'name'>): Received {
   const json = parseJSON(new TextDecoder().decode(delivery.body));
 
@@ -75,7 +74,10 @@ function buildPendingFact(payload: unknown, sourceName: string): Result<PendingF
     value: {
       stream: toStreamName(family.stream),
       fact: {
-        id: buildEventFactID({ source: sourceName, event: String(fact.sequence) }),
+        id: buildEventFactID({
+          source: sourceName,
+          event: `${fact.sequence}:${createHash('sha256').update(JSON.stringify(fact)).digest('hex')}`,
+        }),
         type,
         v: 1,
         api: family.api,

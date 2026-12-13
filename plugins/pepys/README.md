@@ -22,13 +22,27 @@ bun add @zgeoff/boxxy-pepys
 
 ## Usage
 
-List the pepys plug-in in the pepys deployment:
+List the plug-in and select the tools an agent may call.
 
 ```ts
 import { defineDeployment } from '@pepys/kit';
 import { pepysPlugin } from '@zgeoff/boxxy-pepys';
 
-export const deployment = defineDeployment({ name: 'home', plugins: [pepysPlugin] });
+export const deployment = defineDeployment({
+  name: 'home',
+  plugins: [pepysPlugin],
+  mcp: {
+    tools: [
+      'pepys_boxxy_cost',
+      'pepys_boxxy_timeline',
+      'pepys_boxxy_compare',
+      'pepys_get',
+      'pepys_inspect',
+    ],
+    kinds: ['boxxy:attempt'],
+    fields: { 'boxxy:attempt': ['models'] },
+  },
+});
 ```
 
 Add the sink to boxxy's server install, with ingest's URL and the server's service token:
