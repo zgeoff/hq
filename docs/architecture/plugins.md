@@ -175,15 +175,15 @@ against `PEPYS_BOXXY_TOKEN`, so give the server install and pepys the same token
 `read` turns each fact into one pepys envelope, and refuses the whole batch with 422 when one fact
 doesn't parse with boxxy's fact schema:
 
-| Envelope field | From the boxxy fact                                                         |
-| -------------- | --------------------------------------------------------------------------- |
-| `id`           | `event:boxxy:<sequence>`, so a resent fact keeps its ID                     |
-| `type`         | `boxxy.<type>`, such as `boxxy.attempt.started`                             |
-| `v`            | `1`                                                                         |
-| `api`          | `boxxy/1`                                                                   |
-| `entity`       | `boxxy:attempt:<attempt ID>`, `boxxy:item:<item>` or `boxxy:version:<hash>` |
-| `at`           | the fact's `at`                                                             |
-| `payload`      | the whole fact as boxxy sent it                                             |
+| Envelope field | From the boxxy fact                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| `id`           | `event:boxxy:<sequence>:<sha256>` of the parsed fact, so a restore can reuse a sequence for a different fact |
+| `type`         | `boxxy.<type>`, such as `boxxy.attempt.started`                                                              |
+| `v`            | `1`                                                                                                          |
+| `api`          | `boxxy/1`                                                                                                    |
+| `entity`       | `boxxy:attempt:<attempt ID>`, `boxxy:item:<item>` or `boxxy:version:<hash>`                                  |
+| `at`           | the fact's `at`                                                                                              |
+| `payload`      | the whole fact as boxxy sent it                                                                              |
 
 An attempt's fact is about the attempt, any other fact about an item is about the item, and a fact
 about no item is about the deployment version it was decided under. Each fact type goes to one
@@ -193,7 +193,9 @@ about no item keeps the item stream and takes its version as its entity, or `box
 when boxxy refused it before any version was live. A boxxy release that adds a fact type needs a
 release of this plug-in, because until then pepys refuses every batch that holds the new type.
 
-The sink answers by ingest's answer, and only `stored` moves the sink's cursor:
+After three seconds without an answer, the sink retries on the next pass. For a 413, it splits a
+batch in half and sends the halves in order until they fit or a single fact fails. Only `stored`
+advances the cursor.
 
 | Ingest answers                             | The sink answers                                                       |
 | ------------------------------------------ | ---------------------------------------------------------------------- |
@@ -206,6 +208,21 @@ The sink answers by ingest's answer, and only `stored` moves the sink's cursor:
 After `refused-batch` or `refused-sink`, boxxy's server logs the refusal and sends pepys nothing
 more until it restarts. The facts wait in the outbox, and the restarted server sends the same batch
 again, so fix the cause before you restart it.
+
+### Ask about work through MCP
+
+Enable these tools in the Pepys deployment. Agents can read up to 20 matches per page. Repeat the
+filters and pass `nextCursor` as `cursor` for the next page.
+
+- Call `pepys_boxxy_cost` with an item ID or an entity the worker touched. Read the charged amount
+  and the list price separately. When `attemptsWithoutCost` is positive, the known spend is a lower
+  bound. Check `attempts` before interpreting a zero as measured spend.
+- Use `pepys_boxxy_timeline` for ended attempts in sequence order, their steps, outcomes and prices.
+  An attempt still running has no end record. To check which models an attempt called, inspect its
+  `models` field with `pepys_inspect` when the owner enables it.
+- Use `pepys_boxxy_compare` to rank items by known spend, including estimates, or attempt count.
+  Supply an inclusive `from` and exclusive `until` in UTC. The ranking covers attempts that ended
+  during that period, even if the item started earlier or remains open.
 
 ### The cost query
 

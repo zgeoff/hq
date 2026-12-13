@@ -31,7 +31,7 @@ test("it maps an attempt's fact to an envelope about the attempt, on the attempt
         {
           stream: 'facts.boxxy.attempt',
           fact: {
-            id: 'event:boxxy:31',
+            id: expect.stringMatching(/^event:boxxy:31:[a-f0-9]{64}$/u),
             type: 'boxxy.attempt.settled',
             v: 1,
             api: 'boxxy/1',
@@ -106,6 +106,24 @@ test("it builds envelopes that pass pepys's envelope check", () => {
     true,
     true,
   ]);
+});
+
+test('it distinguishes two facts that reuse a sequence after a restore', () => {
+  const ctx = setupTest();
+
+  const first = ctx.readFacts(
+    JSON.stringify([buildMockAttemptSettled({ sequence: 7, item: 'arch' })]),
+  );
+
+  const second = ctx.readFacts(
+    JSON.stringify([buildMockAttemptSettled({ sequence: 7, item: 'gate' })]),
+  );
+
+  if (first.kind !== 'batch' || second.kind !== 'batch') {
+    throw new Error('Both records must parse.');
+  }
+
+  expect(first.batch.facts[0]?.fact.id).not.toBe(second.batch.facts[0]?.fact.id);
 });
 
 test('it gives a resent fact the ID it had the first time', () => {

@@ -68,3 +68,22 @@ test('it waits for a resend when pepys cannot be reached', async () => {
 
   expect(answer).toStrictEqual({ kind: 'retry', reason: expect.any(String) });
 });
+
+test('it sends both halves when ingest refuses a large batch', async () => {
+  const ctx = await setupTest();
+
+  network.use(
+    http.post('http://ingest.test/boxxy/facts', () => new HttpResponse(null, { status: 413 }), {
+      once: true,
+    }),
+  );
+
+  const [sink] = pepysSink({ url: 'http://ingest.test', token: 'pepys-token' }).sinks;
+  const facts = [buildMockItemFiled({ sequence: 81 }), buildMockAttemptSettled({ sequence: 82 })];
+
+  const answer = await sink?.send(facts);
+  const stored = await ctx.standIn.readEnvelopes();
+
+  expect(answer).toStrictEqual({ kind: 'stored' });
+  expect(stored.map((entry) => entry.payload)).toIncludeSameMembers(facts);
+});

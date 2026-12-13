@@ -35,7 +35,10 @@ test('it stores a batch that carries the token, and answers stored', async () =>
   });
 
   expect(envelopes).toStrictEqual([
-    expect.objectContaining({ id: 'event:boxxy:4', payload: fact }),
+    expect.objectContaining({
+      id: expect.stringMatching(/^event:boxxy:4:[a-f0-9]{64}$/u),
+      payload: fact,
+    }),
   ]);
 });
 

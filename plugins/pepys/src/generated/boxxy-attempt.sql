@@ -18,7 +18,9 @@ CREATE TABLE "boxxy_attempt" (
   PRIMARY KEY ("id")
 );
 
-CREATE INDEX "boxxy_attempt_item_id_idx" ON "boxxy_attempt" ("item_id");
+CREATE INDEX "boxxy_attempt_item_id_sequence_id_idx" ON "boxxy_attempt" ("item_id", "sequence", "id");
+
+CREATE INDEX "boxxy_attempt_at_idx" ON "boxxy_attempt" ("at");
 
 CREATE TABLE "boxxy_attempt_touched" (
   "attempt_id" TEXT NOT NULL,
