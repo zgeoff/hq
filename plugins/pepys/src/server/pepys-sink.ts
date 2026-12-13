@@ -58,7 +58,7 @@ async function writeFactBatch(
 
       const first = await writeFactBatch(config, facts.slice(0, middle));
 
-      return first.kind === 'stored' ? writeFactBatch(config, facts.slice(middle)) : first;
+      return first.kind === 'stored' ? await writeFactBatch(config, facts.slice(middle)) : first;
     }
 
     const body: unknown = await response.json().catch(() => null);
