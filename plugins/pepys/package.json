@@ -1,6 +1,6 @@
 {
   "name": "@zgeoff/boxxy-pepys",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A boxxy plug-in whose sink sends boxxy's record to pepys, and the pepys plug-in that stores it and answers what work cost",
   "homepage": "https://github.com/zgeoff/hq/tree/main/plugins/pepys#readme",
   "bugs": "https://github.com/zgeoff/hq/issues",
