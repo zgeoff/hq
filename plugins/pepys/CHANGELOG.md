@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/zgeoff/hq/compare/boxxy-pepys@1.0.0...boxxy-pepys@1.1.0) (2026-12-13)
+
+
+### Features
+
+* **pepys:** report attempt costs and timelines through bounded tools ([#61](https://github.com/zgeoff/hq/issues/61)) ([dce0aa0](https://github.com/zgeoff/hq/commit/dce0aa0afe2497bdac0ad560179c75a21f621396))
+
 ## 1.0.0 (2026-12-11)
 
 ### Features
