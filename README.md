@@ -10,22 +10,26 @@
   </p>
 </div>
 
-**hq** is my deployment of [boxxy](https://github.com/zgeoff/boxxy) for my coding agents.
+**hq** is my deployment of [boxxy](https://github.com/zgeoff/boxxy).
 
-I write down how I want my agents to handle an idea. Figure out what I meant, sketch a design if you
-need one, then build, review and merge the change. If I only asked you to look into it, keep your
-paws off the code.
+`idea -> ???? -> deployed`
 
-Then I say “while you're in there…”
+It unifies my whole ecosystem:
+
+- [atc](https://github.com/zgeoff/atc) gives each agent a session
+- [impz](https://github.com/zgeoff/impz) gives that session a home
+- [noslop](https://github.com/zgeoff/noslop) keeps the slop out
+- [wringer](https://github.com/zgeoff/wringer) makes sure it actually works
+- [pepys](https://github.com/zgeoff/pepys) tells me things I want to know
 
 ## Packages
 
-- I wrote the [atc plug-in](./plugins/atc/README.md) to give each agent a session on its own imp.
-- I use [impz](./plugins/imp-auth/README.md) to tell which imp is calling.
-- When it's me, I prove it with a [passkey](./plugins/passkey/README.md).
-- I ask [GitHub](./plugins/paths/README.md) which files changed.
-- I get [noslop](./plugins/noslop/README.md) to review the pull request.
-- I ask [pepys](./plugins/pepys/README.md) how much “while you're in there” cost me.
+- [`@zgeoff/boxxy-atc`](./plugins/atc/README.md) — runs agent sessions and delivers reports
+- [`@zgeoff/boxxy-imp-auth`](./plugins/imp-auth/README.md) — identifies agents by their imp
+- [`@zgeoff/boxxy-noslop`](./plugins/noslop/README.md) — reviews pull requests
+- [`@zgeoff/boxxy-passkey`](./plugins/passkey/README.md) — lets me sign in with a passkey
+- [`@zgeoff/boxxy-paths`](./plugins/paths/README.md) — finds out which files changed
+- [`@zgeoff/boxxy-pepys`](./plugins/pepys/README.md) — feeds boxxy's records into pepys
 
 ## Quick start
 
@@ -33,11 +37,6 @@ Then I say “while you're in there…”
 bun install
 bun run boxxy:check
 ```
-
-## Checks
-
-CI runs `deadcode`, `format:check`, `lint:full`, `typecheck`, `test`, `boxxy:build` and
-`boxxy:check` alongside the [shared checks](https://github.com/zgeoff/tools).
 
 ## Layout
 
