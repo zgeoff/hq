@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { build } from './build.ts';
 
 test.each<[string, z.ZodType, unknown]>([
@@ -149,4 +149,22 @@ test.each<[string, z.ZodType, unknown, readonly (string | number)[]]>([
   ],
 ])('it refuses %s', (_case, schema, value, path) => {
   expect(schema.safeParse(value).error?.issues).toPartiallyContain({ path });
+});
+
+test('it writes the built head and evidence commit as bare strings in the JSON Schema', () => {
+  const commitSchema = z.object({ commit: z.unknown() });
+  const evidenceSchema = z.object({ items: z.object({ properties: commitSchema }) });
+
+  const builtSchema = z.object({
+    properties: z.object({ head: z.unknown(), evidence: evidenceSchema }),
+  });
+
+  const written = builtSchema.parse(
+    z.toJSONSchema(build.outcomes.built, { io: 'output', unrepresentable: 'any' }),
+  );
+
+  expect([
+    written.properties.head,
+    written.properties.evidence.items.properties.commit,
+  ]).toStrictEqual([{ type: 'string' }, { type: 'string' }]);
 });
