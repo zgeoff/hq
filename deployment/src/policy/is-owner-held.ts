@@ -1,14 +1,17 @@
-const steeringNames = new Set(['README.md', 'AGENTS.md', 'CLAUDE.md']);
+// The owner holds each README because it is a package's public front door.
+const readmeName = 'README.md';
 
-// A feature's build updates the verify skill's maps and its feature index, so the verify skill's own
-// folder steers nothing.
+const agentInstructionNames = new Set(['AGENTS.md', 'CLAUDE.md']);
+
+// A feature's build updates the verify skill's maps and its feature index, so the owner holds no
+// skill file in the verify skill's own folder.
 const verifySkill = 'verify';
 
-export function isSteering(path: string): boolean {
+export function isOwnerHeld(path: string): boolean {
   const segments = path.split('/');
   const name = segments.at(-1) ?? '';
 
-  if (steeringNames.has(name)) {
+  if (name === readmeName || agentInstructionNames.has(name)) {
     return true;
   }
 

@@ -1,9 +1,10 @@
 import { expect, test } from 'bun:test';
-import { isSteering } from './is-steering.ts';
+import { isOwnerHeld } from './is-owner-held.ts';
 
 test.each([
   ['README.md'],
   ['plugins/paths/README.md'],
+  ['.agents/skills/verify/README.md'],
   ['AGENTS.md'],
   ['docs/AGENTS.md'],
   ['CLAUDE.md'],
@@ -13,8 +14,8 @@ test.each([
   ['.agents/skills/project-testing/references/seeding.md'],
   ['skills/verify-docs/SKILL.md'],
   ['skills/verify-docs/references/maps.md'],
-])('it reads %s as a steering path', (path) => {
-  expect(isSteering(path)).toBeTrue();
+])('it reads %s as an owner-held path', (path) => {
+  expect(isOwnerHeld(path)).toBeTrue();
 });
 
 test.each([
@@ -22,10 +23,11 @@ test.each([
   ['docs/architecture/overview.md'],
   ['.github/workflows/ci.yml'],
   ['readme.txt'],
+  ['readme.md'],
   ['.agents/skills/verify/SKILL.md'],
   ['.agents/skills/verify/references/maps/notes.md'],
   ['.agents/skills/project-testing/notes.md'],
   ['docs/references/glossary.md'],
-])('it reads %s as no steering path', (path) => {
-  expect(isSteering(path)).toBeFalse();
+])('it reads %s as no owner-held path', (path) => {
+  expect(isOwnerHeld(path)).toBeFalse();
 });
