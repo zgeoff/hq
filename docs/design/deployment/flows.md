@@ -130,8 +130,9 @@ The reports:
 - **`question`**, when triage ends `needs-owner`: the question, and the message that answers it.
 - **`designWanted`**, when an item needs an attended design: the title, the repo, the body, the
   acceptance lines, and the message that answers it.
-- **`goAheadNeeded`**, when a head changed an owner-held path: the pull request, the head and the
-  owner-held paths.
+- **`goAheadNeeded`**, when a head changed an owner-held path, or GitHub cut its list of changed
+  paths short: the pull request, the head and the changed owner-held paths. The paths are empty
+  when only the cut list asks for the go-ahead.
 - **`landed`**, when an item filed with `tell: true` merged: the pull request and the merge commit.
 - **`followUps`**, when a doc-only item or an audit ends: the location and each suggested item.
 - **`summary`**, when a rollout's children have all ended: what merged, what was flagged and why,
@@ -181,7 +182,8 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
 - An open item names its repo when its fix belongs in another; the flow files it there with that
   repo in its fields, and in the item's own repo otherwise.
 - The flow merges only a head that review passed, that `changed-paths` listed, and, when a path
-  is owner-held, that the owner's `goAhead` named. Each of those heads goes in the merge's `heads`.
+  is owner-held or GitHub cut the list of changed paths short, that the owner's `goAhead` named.
+  Each of those heads goes in the merge's `heads`.
 - A `goAhead` message for another pull request or head is skipped, never applied.
 - An `answer`, `designed` or `goAhead` message whose sender (`by`) is neither the owner nor his lead
   agent is skipped, never applied. The server install's middleware names every agent as its own

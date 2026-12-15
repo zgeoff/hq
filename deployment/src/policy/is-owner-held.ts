@@ -3,8 +3,9 @@ const readmeName = 'README.md';
 
 const agentInstructionNames = new Set(['AGENTS.md', 'CLAUDE.md']);
 
-// A feature's build updates the verify skill's maps and its feature index, so the owner holds no
-// skill file in the verify skill's own folder.
+// A feature's build updates the verify skill's maps and its feature index, so the owner holds
+// neither the verify skill's top-level SKILL.md nor the files under its references folder. A
+// README.md, AGENTS.md, CLAUDE.md or nested SKILL.md there stays owner-held.
 const verifySkill = 'verify';
 
 export function isOwnerHeld(path: string): boolean {
