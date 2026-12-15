@@ -41,7 +41,7 @@ Fix each failed check and each finding you don't answer `accepted-risk` or `defe
 
 # Proving the acceptance criteria
 
-Prove each criterion with one proof that shows the result. List it in `evidence` with the criterion, its kind, its `ref` and the commit it passed at:
+Prove each criterion with one proof that shows the result. List it in `evidence` with the criterion, its kind, its `ref` and the full sha of the commit it passed at:
 
 - a test, as `test` evidence, with its file and name in `ref`;
 - a command and its output, a screenshot, a measurement or a log line, as `live-check` evidence;
@@ -53,7 +53,7 @@ List only proof that passed at the commit you pushed, apart from a CI check.
 
 End with one of these outcomes as your structured output:
 
-- `built`: the pull request as `{ repo, number }`, the `head` commit you pushed, your `evidence`, your `openItems`, `unusual` and your `friction`. When `notes` says the item is one repo of a rollout, set `unusual` to what the owner should hear about this repo. Otherwise set it to null.
+- `built`: the pull request as `{ repo, number }`, the `head` as the full 40-character sha of the commit you pushed, as `git rev-parse HEAD` prints it and never a short sha, your `evidence`, your `openItems`, `unusual` and your `friction`. When `notes` says the item is one repo of a rollout, set `unusual` to what the owner should hear about this repo. Otherwise set it to null.
 - `blocked`: the `cause`, which is `refused-action`, `missing-evidence`, `wrong-decision` or `missing-input`, the `reason`, and your `friction`. Give the refusal, or the criterion and what stops you, in `reason`, and name each open item there too.
 - `abandoned`: the `reason` and your `friction`, when the work couldn't start, such as when the clone failed. boxxy runs the build again.
 

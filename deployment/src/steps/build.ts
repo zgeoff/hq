@@ -1,5 +1,6 @@
 import { defineStep } from '@boxxy/kit';
 import { z } from 'zod';
+import { commitSha } from './commit-sha.ts';
 import { evidence } from './evidence.ts';
 import { friction } from './friction.ts';
 import { openItem } from './open-item.ts';
@@ -19,7 +20,7 @@ const input = z.object({
 
 const built = z.object({
   pullRequest,
-  head: z.string(),
+  head: commitSha,
   evidence: z.array(evidence),
   openItems: z.array(openItem),
   unusual: z.string().nullable(),
