@@ -2,7 +2,7 @@
 
 hq is the owner's deployment of boxxy and the home of the plug-ins for his own tools. Read [the overview](docs/architecture/overview.md) to see how its parts fit. Hand back a pull request into `main` with green CI.
 
-When your pull request changes an owner-held file, boxxy merges it only after the owner gives the go-ahead, even once CI passes. For the list of owner-held files, read [the go-ahead](docs/architecture/flows.md#the-go-ahead).
+When your pull request changes an owner-held file, boxxy merges it only after it gets the owner's go-ahead, even once CI passes. For the list of owner-held files, read [the go-ahead](docs/architecture/flows.md#the-go-ahead).
 
 ## Required reading
 
