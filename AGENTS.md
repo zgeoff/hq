@@ -54,6 +54,7 @@ scripts/         the knip runner and the CI step scripts
 ## Commits and pull requests
 
 - Every change reaches `main` through a pull request from its own branch. Open it with the repo's pull request template.
+- A pull request that changes an owner-held file waits for the owner's go-ahead before it merges, even with green CI. [The go-ahead](docs/architecture/flows.md#the-go-ahead) lists the owner-held files.
 - Write each commit message and PR title as a Conventional Commit in the imperative mood, such as "add X". A squash merge makes the PR title the commit subject.
 - Write the subject in lower case, file names included, such as `docs: update agents.md`. commitlint and the PR-title check reject a capital letter.
 - Never add attribution lines, such as co-author trailers or generator notes.
