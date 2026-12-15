@@ -132,7 +132,7 @@ The reports:
   acceptance lines, and the message that answers it.
 - **`goAheadNeeded`**, when a head changed an owner-held path, or GitHub cut its list of changed
   paths short: the pull request, the head and the changed owner-held paths. The paths are empty
-  when only the cut list asks for the go-ahead.
+  when the go-ahead is needed only because GitHub cut the list short.
 - **`landed`**, when an item filed with `tell: true` merged: the pull request and the merge commit.
 - **`followUps`**, when a doc-only item or an audit ends: the location and each suggested item.
 - **`summary`**, when a rollout's children have all ended: what merged, what was flagged and why,
