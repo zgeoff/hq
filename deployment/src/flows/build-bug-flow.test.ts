@@ -323,11 +323,11 @@ test('it merges the heads that review passed and changed-paths listed, with each
 });
 
 test.each([
-  ['a steering path changed', ['src/save-note.ts', 'README.md'], false, ['README.md']],
+  ['an owner-held path changed', ['src/save-note.ts', 'README.md'], false, ['README.md']],
   ['changed-paths cut the list short', ['src/save-note.ts'], true, []],
 ])(
-  'it reports only the steering paths and waits for a go-ahead when %s',
-  async (_case, paths, truncated, steeringPaths) => {
+  'it reports only the owner-held paths and waits for a go-ahead when %s',
+  async (_case, paths, truncated, ownerHeldPaths) => {
     const item = {
       key: 'idea/empty-titles/bug',
       type: 'bug',
@@ -375,7 +375,7 @@ test.each([
           value: {
             pullRequest: { repo: 'example/notes', number: 12 },
             head: 'aaa1111',
-            paths: steeringPaths,
+            paths: ownerHeldPaths,
             reply: 'goAhead',
           },
         },

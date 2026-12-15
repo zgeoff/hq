@@ -46,7 +46,7 @@ deployment/            the bundle that `boxxy build` builds and the deploy job p
   src/steps/           steps, their outcome schemas, and shared schemas such as `pullRequest`
   src/recipes/         one recipe per way of running a step
   src/flows/           the flows, and the item types that bind them
-  src/policy/          limits, pools, schedules, and the steering-path list
+  src/policy/          limits, pools, schedules, and the owner-held path list
   src/index.ts         `defineDeployment`
   prompts/             one prompt per agent recipe
   parts/               the shared build text and one playbook per item type, assembled into prompts
@@ -96,7 +96,7 @@ is needed.
 - `maxAttempts`, `again` and `timeoutMinutes` become the recipe's `attempts`, `again` and
   `timeoutMinutes`.
 - An attended design phase and its seat become a `designWanted` report and a `designed` message.
-- `merge.signoff` path rules become the steering-path list and the go-ahead in the flow.
+- `merge.signoff` path rules become the owner-held path list and the go-ahead in the flow.
 - The merge job and `merge.forge` become `@boxxy/github`'s `merge` step.
 - `review-run` and the server's review gate become the `review` step on the noslop review process.
 - Each prompt in `prompts/` becomes a recipe's prompt, as

@@ -14,7 +14,7 @@ flowchart LR
   idea[idea flow] -->|"files an item of the type triage set"| build[build flow]
   idea --> designOnly[design-only flow]
   build --> round["round: build, review, changed-paths"]
-  round -->|"steering path"| goAhead[go-ahead report, await message]
+  round -->|"owner-held path"| goAhead[go-ahead report, await message]
   round --> merge
   goAhead --> merge
   rollout[rollout flow] -->|"files one item per repo"| build
@@ -130,8 +130,9 @@ The reports:
 - **`question`**, when triage ends `needs-owner`: the question, and the message that answers it.
 - **`designWanted`**, when an item needs an attended design: the title, the repo, the body, the
   acceptance lines, and the message that answers it.
-- **`goAheadNeeded`**, when a head changed a steering path: the pull request, the head and the
-  steering paths.
+- **`goAheadNeeded`**, when a head changed an owner-held path, or GitHub cut its list of changed
+  paths short: the pull request, the head and the changed owner-held paths. The paths are empty
+  when the go-ahead is needed only because GitHub cut the list short.
 - **`landed`**, when an item filed with `tell: true` merged: the pull request and the merge commit.
 - **`followUps`**, when a doc-only item or an audit ends: the location and each suggested item.
 - **`summary`**, when a rollout's children have all ended: what merged, what was flagged and why,
@@ -146,9 +147,9 @@ The messages:
 - **`goAhead`**, from the owner or his lead agent, which sends one only on his word: the pull
   request as `{ repo, number }`, the head, and `merge`, `changes` with findings, or `stop`.
 
-### The steering paths
+### The owner-held paths
 
-The steering paths are built. Read [the go-ahead](../../architecture/flows.md#the-go-ahead).
+The owner-held paths are built. Read [the go-ahead](../../architecture/flows.md#the-go-ahead).
 
 ### Limits and pools
 
@@ -181,7 +182,8 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
 - An open item names its repo when its fix belongs in another; the flow files it there with that
   repo in its fields, and in the item's own repo otherwise.
 - The flow merges only a head that review passed, that `changed-paths` listed, and, when a path
-  steers, that the owner's `goAhead` named. Each of those heads goes in the merge's `heads`.
+  is owner-held or GitHub cut the list of changed paths short, that the owner's `goAhead` named.
+  Each of those heads goes in the merge's `heads`.
 - A `goAhead` message for another pull request or head is skipped, never applied.
 - An `answer`, `designed` or `goAhead` message whose sender (`by`) is neither the owner nor his lead
   agent is skipped, never applied. The server install's middleware names every agent as its own
@@ -197,9 +199,11 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
 
 - **The owner hears only through these reports and holds.** Everything else ends silently, as 90 in
   100 of his items should.
-- **The go-ahead reads git's changed paths** for what steers the system.
-- **The steering list is skills, readmes, `AGENTS.md` and `CLAUDE.md`.** A change to
-  `.github/workflows/` merges without a go-ahead: the owner asks for those changes himself.
+- **The go-ahead reads GitHub's list of changed paths** for what the owner holds.
+- **The owner holds skills and readmes, and leaves out `.github/workflows/`.** Skills steer the
+  agents. Each README is a package's public front door. A change to `.github/workflows/` merges
+  without a go-ahead: the owner asks for those changes himself.
+  [The go-ahead](../../architecture/flows.md#the-go-ahead) lists the exact paths.
 - **Triage's `needs-owner` sends a question and awaits the answer,** which reaches triage's next
   run as input. The option turned down is a hold and a retry, which loses the answer.
 - **A rollout reports once,** with the flagged remainder, so the owner looks only at what the agents
@@ -211,7 +215,7 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
   store holds files nothing and binds the handle to that item, which resolves when it ends. Triage
   names the waited item's key and type, read from boxxy. The option turned down is a hold the owner
   releases, which would reach him for every dependency.
-- **The steering list adds `AGENTS.md` and `CLAUDE.md` to the skill and readme paths of
+- **The owner-held list adds `AGENTS.md` and `CLAUDE.md` to the skill and readme paths of
   `rules.yaml`'s sign-off rules,** because agent instructions steer the agents as skills do.
 - **Audits run weekly at 06:00 UTC on Mondays.** The owner moves the cron with a one-line change.
 - **A `landed` report needs `tell: true` on the item.** The owner asks to hear when he files it.

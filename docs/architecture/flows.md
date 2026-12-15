@@ -29,7 +29,7 @@ flowchart LR
   rollout --> summary[summary report]
   buildType --> round["round: build, review, changed-paths"]
   designedFeature --> round
-  round -->|"steering path"| goAhead[goAheadNeeded report, goAhead message]
+  round -->|"owner-held path"| goAhead[goAheadNeeded report, goAhead message]
   round --> merge
   goAhead --> merge
   merge -->|"repair, stale"| round
@@ -126,14 +126,22 @@ and acceptance lines. The attended session files the design's parts itself.
 
 ## The go-ahead
 
-A build's change needs the owner's go-ahead before the merge when a changed path steers the agents,
-or when GitHub cut the list of changed paths short. A path steers when it is a README, an
-`AGENTS.md` or a `CLAUDE.md` anywhere, or a skill's `SKILL.md` or reference. A `SKILL.md` or
-reference in the verify skill's own folder steers nothing, because a feature's build updates the
-verify skill's maps.
+A build's change needs the owner's go-ahead before the merge when it changes an owner-held path, or
+when GitHub cut the list of changed paths short. A path is owner-held when its file is named
+`README.md`, `AGENTS.md`, `CLAUDE.md` or `SKILL.md` in any folder, or when it sits under a skill's
+`references` folder. The names match in that exact case, so `readme.md` is not owner-held. The owner
+holds the skill and agent-instruction files because they steer the agents, and each README because
+it is a package's public front door.
 
-The flow sends `goAheadNeeded` with the pull request, the head and the changed paths that steer, and
-waits for a `goAhead` message. The list of paths is empty when no listed path steers and the
+The verify skill is the one exception, because a feature's build updates its maps. Its top-level
+`SKILL.md` and the files under its `references` folder are not owner-held, except for a file named
+`README.md`, `AGENTS.md` or `CLAUDE.md`, which is owner-held wherever it sits. A `SKILL.md` deeper
+in the verify folder stays owner-held. The check reads only the outermost skill's `references`
+folder in a path, so a verify folder nested inside another skill's `references` folder stays
+owner-held. [`is-owner-held.ts`](../../deployment/src/policy/is-owner-held.ts) holds the check.
+
+The flow sends `goAheadNeeded` with the pull request, the head and the changed owner-held paths, and
+waits for a `goAhead` message. The list of paths is empty when no listed path is owner-held and the
 go-ahead is needed only because GitHub cut the list short. The flow applies a `goAhead` only from
 the owner or his lead agent, as [who may steer an item](#who-may-steer-an-item) says, and only for
 the same pull request and head, so an agent that built a change can't give it a go-ahead. The answer

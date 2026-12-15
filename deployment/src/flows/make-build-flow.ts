@@ -5,7 +5,7 @@ import { review } from '@zgeoff/boxxy-noslop';
 import { changedPathsStep } from '@zgeoff/boxxy-paths';
 import { z } from 'zod';
 import { noslopCheck } from '../policy/constants.ts';
-import { isSteering } from '../policy/is-steering.ts';
+import { isOwnerHeld } from '../policy/is-owner-held.ts';
 import { changedPathsV1 } from '../recipes/changed-paths-v1.ts';
 import { designV2 } from '../recipes/design-v2.ts';
 import { mergeSquashV1 } from '../recipes/merge-squash-v1.ts';
@@ -178,13 +178,13 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
 
         findingsFromReview = false;
 
-        if (changed.value.truncated || changed.value.paths.some(isSteering)) {
+        if (changed.value.truncated || changed.value.paths.some(isOwnerHeld)) {
           const at = `${builtPullRequest.repo}/${builtPullRequest.number}/${head}`;
 
           tools.reports.goAheadNeeded.send(`go-ahead/${at}`, {
             pullRequest: builtPullRequest,
             head,
-            paths: changed.value.paths.filter(isSteering),
+            paths: changed.value.paths.filter(isOwnerHeld),
             reply: 'goAhead',
           });
 
