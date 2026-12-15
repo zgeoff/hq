@@ -19,6 +19,7 @@ test.each([
   ['.agents/skills/verify/references/skills/verify/SKILL.md'],
   ['.agents/skills/verify/nested/SKILL.md'],
   ['skills/verify/skills/verify/SKILL.md'],
+  ['verify/SKILL.md'],
 ])('it reads %s as an owner-held path', (path) => {
   expect(isOwnerHeld(path)).toBeTrue();
 });

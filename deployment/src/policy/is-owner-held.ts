@@ -17,8 +17,12 @@ export function isOwnerHeld(path: string): boolean {
   }
 
   if (name === 'SKILL.md') {
+    const skillsAt = segments.length - 3;
+
     const isTopLevelVerifySkill =
-      segments.indexOf('skills') === segments.length - 3 && segments.at(-2) === verifySkill;
+      skillsAt >= 0 &&
+      segments.indexOf('skills') === skillsAt &&
+      segments[skillsAt + 1] === verifySkill;
 
     return !isTopLevelVerifySkill;
   }
