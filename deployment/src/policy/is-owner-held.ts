@@ -4,7 +4,7 @@ const readmeName = 'README.md';
 const agentInstructionNames = new Set(['AGENTS.md', 'CLAUDE.md']);
 
 // A feature's build updates the verify skill's maps, so its top-level SKILL.md and its references
-// aren't owner-held. Only the outermost skill's references folder counts; the go-ahead section of
+// aren't owner-held. Only the outermost skill folder in a path counts; the go-ahead section of
 // docs/architecture/flows.md lists the edge cases.
 const verifySkill = 'verify';
 
@@ -17,7 +17,12 @@ export function isOwnerHeld(path: string): boolean {
   }
 
   if (name === 'SKILL.md') {
-    return !(segments.at(-2) === verifySkill && segments.at(-3) === 'skills');
+    const skillsAt = segments.length - 3;
+
+    const isTopLevelVerify =
+      skillsAt >= 0 && segments.indexOf('skills') === skillsAt && segments.at(-2) === verifySkill;
+
+    return !isTopLevelVerify;
   }
 
   const referencesAt = segments.findIndex(
