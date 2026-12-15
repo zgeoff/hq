@@ -44,8 +44,8 @@ text, its location, criteria and follow-ups. `audit` is not declared until the a
 they covered, so a flow can tie the review, the changed paths and the merge to one head, and never
 merge a newer head on a result for an older one. `changed-paths` reads the paths from GitHub. In a
 flow, trust that list over the builder's own account. `changed-paths` ends `listed` with
-`truncated: true` when GitHub cut the list short, so a flow can treat the change as touching a
-steering path.
+`truncated: true` when GitHub cut the list short, so a flow can treat the change as touching an
+owner-held path.
 
 ## The shapes steps share
 

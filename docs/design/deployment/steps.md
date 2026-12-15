@@ -205,7 +205,7 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
 - The first review of an item is a full review. Each later round checks only the answers to the open
   findings.
 - `changed-paths` ends `listed` with `truncated: true` when GitHub cuts the list short, and the flow
-  then treats the change as steering.
+  then treats the change as touching an owner-held path.
 
 ## Decisions
 
