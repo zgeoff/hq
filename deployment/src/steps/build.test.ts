@@ -8,13 +8,13 @@ test.each<[string, z.ZodType, unknown]>([
     build.outcomes.built,
     {
       pullRequest: { repo: 'example/notes', number: 12 },
-      head: 'a1b2c3d',
+      head: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678',
       evidence: [
         {
           criterion: 'An empty title is refused.',
           kind: 'test',
           ref: 'src/save-note.test.ts: it refuses a note with an empty title',
-          commit: 'a1b2c3d',
+          commit: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678',
         },
       ],
       openItems: [
@@ -48,9 +48,14 @@ test.each<[string, z.ZodType, unknown, readonly (string | number)[]]>([
     build.outcomes.built,
     {
       pullRequest: { repo: 'example/notes', number: 12 },
-      head: 'a1b2c3d',
+      head: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678',
       evidence: [
-        { criterion: 'Titles are trimmed.', kind: 'vibe', ref: 'none', commit: 'a1b2c3d' },
+        {
+          criterion: 'Titles are trimmed.',
+          kind: 'vibe',
+          ref: 'none',
+          commit: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678',
+        },
       ],
       openItems: [],
       unusual: null,
@@ -63,13 +68,72 @@ test.each<[string, z.ZodType, unknown, readonly (string | number)[]]>([
     build.outcomes.built,
     {
       pullRequest: { repo: 'example/notes', number: 12.5 },
-      head: 'a1b2c3d',
+      head: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678',
       evidence: [],
       openItems: [],
       unusual: null,
       friction: [],
     },
     ['pullRequest', 'number'],
+  ],
+  [
+    'built with a short head',
+    build.outcomes.built,
+    {
+      pullRequest: { repo: 'example/notes', number: 12 },
+      head: 'bd672b7',
+      evidence: [],
+      openItems: [],
+      unusual: null,
+      friction: [],
+    },
+    ['head'],
+  ],
+  [
+    'built with an uppercase head',
+    build.outcomes.built,
+    {
+      pullRequest: { repo: 'example/notes', number: 12 },
+      head: 'A1B2C3D4E5F60718293A4B5C6D7E8F9012345678',
+      evidence: [],
+      openItems: [],
+      unusual: null,
+      friction: [],
+    },
+    ['head'],
+  ],
+  [
+    'built with a head of 41 characters',
+    build.outcomes.built,
+    {
+      pullRequest: { repo: 'example/notes', number: 12 },
+      head: 'a1b2c3d4e5f60718293a4b5c6d7e8f90123456789',
+      evidence: [],
+      openItems: [],
+      unusual: null,
+      friction: [],
+    },
+    ['head'],
+  ],
+  [
+    'built with evidence at a short commit',
+    build.outcomes.built,
+    {
+      pullRequest: { repo: 'example/notes', number: 12 },
+      head: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678',
+      evidence: [
+        {
+          criterion: 'An empty title is refused.',
+          kind: 'test',
+          ref: 'src/save-note.test.ts: it refuses a note with an empty title',
+          commit: 'a1b2c3d',
+        },
+      ],
+      openItems: [],
+      unusual: null,
+      friction: [],
+    },
+    ['evidence', 0, 'commit'],
   ],
   [
     'blocked with an unknown cause',

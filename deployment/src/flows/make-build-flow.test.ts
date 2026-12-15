@@ -82,19 +82,26 @@ test.each([
   const history = buildHistory(flow)
     .done('build', 'build/1', 'built', {
       pullRequest: { repo: 'example/notes', number: 31 },
-      head: 'ddd4444',
+      head: 'ddd4444ddd4444ddd4444ddd4444ddd4444ddd44',
       evidence: [],
       openItems: [],
       unusual: null,
       friction: [],
     })
-    .done('review', 'review/1', 'passed', { head: 'ddd4444' })
-    .done('changedPaths', 'changed-paths/example/notes/31/ddd4444', 'listed', {
-      head: 'ddd4444',
-      paths: ['src/export.ts'],
-      truncated: false,
-    })
-    .done('merge', 'merge/ddd4444/1', 'merged', { commit: 'e5f6a7b' });
+    .done('review', 'review/1', 'passed', { head: 'ddd4444ddd4444ddd4444ddd4444ddd4444ddd44' })
+    .done(
+      'changedPaths',
+      'changed-paths/example/notes/31/ddd4444ddd4444ddd4444ddd4444ddd4444ddd44',
+      'listed',
+      {
+        head: 'ddd4444ddd4444ddd4444ddd4444ddd4444ddd44',
+        paths: ['src/export.ts'],
+        truncated: false,
+      },
+    )
+    .done('merge', 'merge/ddd4444ddd4444ddd4444ddd4444ddd4444ddd44/1', 'merged', {
+      commit: 'e5f6a7be5f6a7be5f6a7be5f6a7be5f6a7be5f6a',
+    });
 
   const evaluation = await evaluate({ flow, item, history });
 
@@ -104,7 +111,10 @@ test.each([
         kind: 'report',
         key: 'landed',
         report: 'landed',
-        value: { pullRequest: { repo: 'example/notes', number: 31 }, commit: 'e5f6a7b' },
+        value: {
+          pullRequest: { repo: 'example/notes', number: 31 },
+          commit: 'e5f6a7be5f6a7be5f6a7be5f6a7be5f6a7be5f6a',
+        },
       },
     ],
     verdict: { kind: 'end', reason: 'merged' },

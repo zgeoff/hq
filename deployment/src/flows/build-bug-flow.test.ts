@@ -182,19 +182,26 @@ test('it carries a bug from filed to merged, and reports it landed when the item
   const history = buildHistory(buildBugFlow)
     .done('build', 'build/1', 'built', {
       pullRequest: { repo: 'example/notes', number: 12 },
-      head: 'aaa1111',
+      head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
       evidence: [],
       openItems: [],
       unusual: null,
       friction: [],
     })
-    .done('review', 'review/1', 'passed', { head: 'aaa1111' })
-    .done('changedPaths', 'changed-paths/example/notes/12/aaa1111', 'listed', {
-      head: 'aaa1111',
-      paths: ['src/save-note.ts'],
-      truncated: false,
-    })
-    .done('merge', 'merge/aaa1111/1', 'merged', { commit: 'f0e1d2c' });
+    .done('review', 'review/1', 'passed', { head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11' })
+    .done(
+      'changedPaths',
+      'changed-paths/example/notes/12/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+      'listed',
+      {
+        head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+        paths: ['src/save-note.ts'],
+        truncated: false,
+      },
+    )
+    .done('merge', 'merge/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11/1', 'merged', {
+      commit: 'f0e1d2cf0e1d2cf0e1d2cf0e1d2cf0e1d2cf0e1d',
+    });
 
   const evaluation = await evaluate({ flow: buildBugFlow, item, history });
 
@@ -204,7 +211,10 @@ test('it carries a bug from filed to merged, and reports it landed when the item
         kind: 'report',
         key: 'landed',
         report: 'landed',
-        value: { pullRequest: { repo: 'example/notes', number: 12 }, commit: 'f0e1d2c' },
+        value: {
+          pullRequest: { repo: 'example/notes', number: 12 },
+          commit: 'f0e1d2cf0e1d2cf0e1d2cf0e1d2cf0e1d2cf0e1d',
+        },
       },
     ],
     verdict: { kind: 'end', reason: 'merged' },
@@ -276,44 +286,53 @@ test('it merges the heads that review passed and changed-paths listed, with each
   const history = buildHistory(buildBugFlow)
     .done('build', 'build/1', 'built', {
       pullRequest: { repo: 'example/notes', number: 12 },
-      head: 'aaa1111',
+      head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
       evidence: [
         {
           criterion: 'A note with an empty title is refused with a message that says why.',
           kind: 'test',
           ref: 'src/save-note.test.ts: it refuses a note with an empty title',
-          commit: 'aaa1111',
+          commit: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
         },
         {
           criterion: 'A note with an empty title is refused with a message that says why.',
           kind: 'check',
           ref: 'ci / e2e',
-          commit: 'aaa1111',
+          commit: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
         },
       ],
       openItems: [],
       unusual: null,
       friction: [],
     })
-    .done('review', 'review/1', 'passed', { head: 'b2c3d4e' })
-    .done('changedPaths', 'changed-paths/example/notes/12/aaa1111', 'listed', {
-      head: 'aaa1111',
-      paths: ['src/save-note.ts'],
-      truncated: false,
-    });
+    .done('review', 'review/1', 'passed', { head: 'b2c3d4eb2c3d4eb2c3d4eb2c3d4eb2c3d4eb2c3d' })
+    .done(
+      'changedPaths',
+      'changed-paths/example/notes/12/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+      'listed',
+      {
+        head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+        paths: ['src/save-note.ts'],
+        truncated: false,
+      },
+    );
 
   const evaluation = await evaluate({ flow: buildBugFlow, item, history });
 
   expect(evaluation.intents).toStrictEqual([
     {
       kind: 'start',
-      key: 'merge/aaa1111/1',
+      key: 'merge/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11/1',
       step: 'merge',
       recipe: 'merge-squash-v1',
       state: 'wanted',
       input: {
         pullRequest: { repo: 'example/notes', number: 12 },
-        heads: ['aaa1111', 'b2c3d4e', 'aaa1111'],
+        heads: [
+          'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+          'b2c3d4eb2c3d4eb2c3d4eb2c3d4eb2c3d4eb2c3d',
+          'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+        ],
         checks: ['ci / e2e', 'noslop'],
       },
       continues: null,
@@ -347,18 +366,23 @@ test.each([
     const history = buildHistory(buildBugFlow)
       .done('build', 'build/1', 'built', {
         pullRequest: { repo: 'example/notes', number: 12 },
-        head: 'aaa1111',
+        head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
         evidence: [],
         openItems: [],
         unusual: null,
         friction: [],
       })
-      .done('review', 'review/1', 'passed', { head: 'aaa1111' })
-      .done('changedPaths', 'changed-paths/example/notes/12/aaa1111', 'listed', {
-        head: 'aaa1111',
-        paths,
-        truncated,
-      });
+      .done('review', 'review/1', 'passed', { head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11' })
+      .done(
+        'changedPaths',
+        'changed-paths/example/notes/12/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+        'listed',
+        {
+          head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+          paths,
+          truncated,
+        },
+      );
 
     const evaluation = await evaluate({ flow: buildBugFlow, item, history });
 
@@ -370,11 +394,11 @@ test.each([
       intents: [
         {
           kind: 'report',
-          key: 'go-ahead/example/notes/12/aaa1111',
+          key: 'go-ahead/example/notes/12/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
           report: 'goAheadNeeded',
           value: {
             pullRequest: { repo: 'example/notes', number: 12 },
-            head: 'aaa1111',
+            head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
             paths: ownerHeldPaths,
             reply: 'goAhead',
           },
@@ -408,7 +432,7 @@ test('it goes on to the merge after the owner gives the go-ahead', async () => {
       name: 'goAhead',
       value: {
         pullRequest: { repo: 'example/notes', number: 12 },
-        head: 'aaa1111',
+        head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
         decision: 'merge',
         findings: [],
       },
@@ -419,31 +443,40 @@ test('it goes on to the merge after the owner gives the go-ahead', async () => {
   const history = sent
     .done('build', 'build/1', 'built', {
       pullRequest: { repo: 'example/notes', number: 12 },
-      head: 'aaa1111',
+      head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
       evidence: [],
       openItems: [],
       unusual: null,
       friction: [],
     })
-    .done('review', 'review/1', 'passed', { head: 'aaa1111' })
-    .done('changedPaths', 'changed-paths/example/notes/12/aaa1111', 'listed', {
-      head: 'aaa1111',
-      paths: ['README.md'],
-      truncated: false,
-    });
+    .done('review', 'review/1', 'passed', { head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11' })
+    .done(
+      'changedPaths',
+      'changed-paths/example/notes/12/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+      'listed',
+      {
+        head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+        paths: ['README.md'],
+        truncated: false,
+      },
+    );
 
   const evaluation = await evaluate({ flow: buildBugFlow, item, history });
 
   expect(evaluation.intents).toStrictEqual([
     {
       kind: 'start',
-      key: 'merge/aaa1111/1',
+      key: 'merge/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11/1',
       step: 'merge',
       recipe: 'merge-squash-v1',
       state: 'wanted',
       input: {
         pullRequest: { repo: 'example/notes', number: 12 },
-        heads: ['aaa1111', 'aaa1111', 'aaa1111'],
+        heads: [
+          'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+          'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+          'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+        ],
         checks: ['noslop'],
       },
       continues: null,
@@ -451,11 +484,11 @@ test('it goes on to the merge after the owner gives the go-ahead', async () => {
     },
     {
       kind: 'report',
-      key: 'go-ahead/example/notes/12/aaa1111',
+      key: 'go-ahead/example/notes/12/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
       report: 'goAheadNeeded',
       value: {
         pullRequest: { repo: 'example/notes', number: 12 },
-        head: 'aaa1111',
+        head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
         paths: ['README.md'],
         reply: 'goAhead',
       },
@@ -464,9 +497,14 @@ test('it goes on to the merge after the owner gives the go-ahead', async () => {
 });
 
 test.each([
-  ['from a caller that is neither the owner nor his lead agent', 'builder', 12, 'aaa1111'],
-  ['for another pull request', 'owner', 13, 'aaa1111'],
-  ['for another head', 'lead-agent', 12, 'c3d4e5f'],
+  [
+    'from a caller that is neither the owner nor his lead agent',
+    'builder',
+    12,
+    'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+  ],
+  ['for another pull request', 'owner', 13, 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11'],
+  ['for another head', 'lead-agent', 12, 'c3d4e5fc3d4e5fc3d4e5fc3d4e5fc3d4e5fc3d4e'],
 ])('it skips a go-ahead %s', async (_case, by, number, head) => {
   const item = {
     key: 'idea/empty-titles/bug',
@@ -500,18 +538,23 @@ test.each([
   const history = sent
     .done('build', 'build/1', 'built', {
       pullRequest: { repo: 'example/notes', number: 12 },
-      head: 'aaa1111',
+      head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
       evidence: [],
       openItems: [],
       unusual: null,
       friction: [],
     })
-    .done('review', 'review/1', 'passed', { head: 'aaa1111' })
-    .done('changedPaths', 'changed-paths/example/notes/12/aaa1111', 'listed', {
-      head: 'aaa1111',
-      paths: ['AGENTS.md'],
-      truncated: false,
-    });
+    .done('review', 'review/1', 'passed', { head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11' })
+    .done(
+      'changedPaths',
+      'changed-paths/example/notes/12/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+      'listed',
+      {
+        head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+        paths: ['AGENTS.md'],
+        truncated: false,
+      },
+    );
 
   const evaluation = await evaluate({ flow: buildBugFlow, item, history });
 
@@ -543,7 +586,7 @@ test("it sends the build back with the owner's findings when the go-ahead asks f
       name: 'goAhead',
       value: {
         pullRequest: { repo: 'example/notes', number: 12 },
-        head: 'aaa1111',
+        head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
         decision: 'changes',
         findings: ['Keep the readme to the save rule.'],
       },
@@ -554,18 +597,23 @@ test("it sends the build back with the owner's findings when the go-ahead asks f
   const history = sent
     .done('build', 'build/1', 'built', {
       pullRequest: { repo: 'example/notes', number: 12 },
-      head: 'aaa1111',
+      head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
       evidence: [],
       openItems: [],
       unusual: null,
       friction: [],
     })
-    .done('review', 'review/1', 'passed', { head: 'aaa1111' })
-    .done('changedPaths', 'changed-paths/example/notes/12/aaa1111', 'listed', {
-      head: 'aaa1111',
-      paths: ['README.md'],
-      truncated: false,
-    });
+    .done('review', 'review/1', 'passed', { head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11' })
+    .done(
+      'changedPaths',
+      'changed-paths/example/notes/12/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+      'listed',
+      {
+        head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+        paths: ['README.md'],
+        truncated: false,
+      },
+    );
 
   const evaluation = await evaluate({ flow: buildBugFlow, item, history });
 
@@ -611,7 +659,7 @@ test('it ends the item when the go-ahead says stop', async () => {
       name: 'goAhead',
       value: {
         pullRequest: { repo: 'example/notes', number: 12 },
-        head: 'aaa1111',
+        head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
         decision: 'stop',
         findings: [],
       },
@@ -622,18 +670,23 @@ test('it ends the item when the go-ahead says stop', async () => {
   const history = sent
     .done('build', 'build/1', 'built', {
       pullRequest: { repo: 'example/notes', number: 12 },
-      head: 'aaa1111',
+      head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
       evidence: [],
       openItems: [],
       unusual: null,
       friction: [],
     })
-    .done('review', 'review/1', 'passed', { head: 'aaa1111' })
-    .done('changedPaths', 'changed-paths/example/notes/12/aaa1111', 'listed', {
-      head: 'aaa1111',
-      paths: ['README.md'],
-      truncated: false,
-    });
+    .done('review', 'review/1', 'passed', { head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11' })
+    .done(
+      'changedPaths',
+      'changed-paths/example/notes/12/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+      'listed',
+      {
+        head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+        paths: ['README.md'],
+        truncated: false,
+      },
+    );
 
   const evaluation = await evaluate({ flow: buildBugFlow, item, history });
 
@@ -660,21 +713,26 @@ test("it sends the build back with the review's findings, continuing the build's
   const history = buildHistory(buildBugFlow)
     .done('build', 'build/1', 'built', {
       pullRequest: { repo: 'example/notes', number: 12 },
-      head: 'aaa1111',
+      head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
       evidence: [],
       openItems: [],
       unusual: null,
       friction: [],
     })
     .done('review', 'review/1', 'changes-requested', {
-      head: 'aaa1111',
+      head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
       findings: ['Name the limit on the title length.'],
     })
-    .done('changedPaths', 'changed-paths/example/notes/12/aaa1111', 'listed', {
-      head: 'aaa1111',
-      paths: ['src/save-note.ts'],
-      truncated: false,
-    });
+    .done(
+      'changedPaths',
+      'changed-paths/example/notes/12/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+      'listed',
+      {
+        head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+        paths: ['src/save-note.ts'],
+        truncated: false,
+      },
+    );
 
   const evaluation = await evaluate({ flow: buildBugFlow, item, history });
 
@@ -720,24 +778,29 @@ test('it runs a fixes review of the new head after review findings sent the buil
   const history = buildHistory(buildBugFlow)
     .done('build', 'build/1', 'built', {
       pullRequest: { repo: 'example/notes', number: 12 },
-      head: 'aaa1111',
+      head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
       evidence: [],
       openItems: [],
       unusual: null,
       friction: [],
     })
     .done('review', 'review/1', 'changes-requested', {
-      head: 'aaa1111',
+      head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
       findings: ['Name the limit on the title length.'],
     })
-    .done('changedPaths', 'changed-paths/example/notes/12/aaa1111', 'listed', {
-      head: 'aaa1111',
-      paths: ['src/save-note.ts'],
-      truncated: false,
-    })
+    .done(
+      'changedPaths',
+      'changed-paths/example/notes/12/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+      'listed',
+      {
+        head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+        paths: ['src/save-note.ts'],
+        truncated: false,
+      },
+    )
     .done('build', 'build/2', 'built', {
       pullRequest: { repo: 'example/notes', number: 12 },
-      head: 'c3d4e5f',
+      head: 'c3d4e5fc3d4e5fc3d4e5fc3d4e5fc3d4e5fc3d4e',
       evidence: [],
       openItems: [],
       unusual: null,
@@ -755,8 +818,8 @@ test('it runs a fixes review of the new head after review findings sent the buil
       state: 'wanted',
       input: {
         pullRequest: { repo: 'example/notes', number: 12 },
-        head: 'c3d4e5f',
-        earlierHead: 'aaa1111',
+        head: 'c3d4e5fc3d4e5fc3d4e5fc3d4e5fc3d4e5fc3d4e',
+        earlierHead: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
         fixes: true,
       },
       continues: null,
@@ -764,11 +827,14 @@ test('it runs a fixes review of the new head after review findings sent the buil
     },
     {
       kind: 'start',
-      key: 'changed-paths/example/notes/12/c3d4e5f',
+      key: 'changed-paths/example/notes/12/c3d4e5fc3d4e5fc3d4e5fc3d4e5fc3d4e5fc3d4e',
       step: 'changed-paths',
       recipe: 'changed-paths-v1',
       state: 'wanted',
-      input: { pullRequest: { repo: 'example/notes', number: 12 }, head: 'c3d4e5f' },
+      input: {
+        pullRequest: { repo: 'example/notes', number: 12 },
+        head: 'c3d4e5fc3d4e5fc3d4e5fc3d4e5fc3d4e5fc3d4e',
+      },
       continues: null,
       fields: {},
     },
@@ -797,21 +863,26 @@ test('it holds the item on the fourth send-back from review', async () => {
       built
         .done('build', `build/${round}`, 'built', {
           pullRequest: { repo: 'example/notes', number: 12 },
-          head: `head-${round}`,
+          head: String(round).repeat(40),
           evidence: [],
           openItems: [],
           unusual: null,
           friction: [],
         })
         .done('review', `review/${round}`, 'changes-requested', {
-          head: `head-${round}`,
+          head: String(round).repeat(40),
           findings: ['Name the limit on the title length.'],
         })
-        .done('changedPaths', `changed-paths/example/notes/12/head-${round}`, 'listed', {
-          head: `head-${round}`,
-          paths: ['src/save-note.ts'],
-          truncated: false,
-        }),
+        .done(
+          'changedPaths',
+          `changed-paths/example/notes/12/${String(round).repeat(40)}`,
+          'listed',
+          {
+            head: String(round).repeat(40),
+            paths: ['src/save-note.ts'],
+            truncated: false,
+          },
+        ),
     buildHistory(buildBugFlow),
   );
 
@@ -1011,7 +1082,7 @@ test("it files each of the builder's open items as an idea in the repo its fix b
 
   const history = buildHistory(buildBugFlow).done('build', 'build/1', 'built', {
     pullRequest: { repo: 'example/notes', number: 12 },
-    head: 'aaa1111',
+    head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
     evidence: [],
     openItems: [
       { title: 'Trim titles on import', body: 'The importer keeps trailing spaces.', repo: null },
@@ -1082,19 +1153,24 @@ test.each([
     const history = buildHistory(buildBugFlow)
       .done('build', 'build/1', 'built', {
         pullRequest: { repo: 'example/notes', number: 12 },
-        head: 'aaa1111',
+        head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
         evidence: [],
         openItems: [],
         unusual: null,
         friction: [],
       })
-      .done('review', 'review/1', 'passed', { head: 'aaa1111' })
-      .done('changedPaths', 'changed-paths/example/notes/12/aaa1111', 'listed', {
-        head: 'aaa1111',
-        paths: ['src/save-note.ts'],
-        truncated: false,
-      })
-      .done('merge', 'merge/aaa1111/1', 'repair', {
+      .done('review', 'review/1', 'passed', { head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11' })
+      .done(
+        'changedPaths',
+        'changed-paths/example/notes/12/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+        'listed',
+        {
+          head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+          paths: ['src/save-note.ts'],
+          truncated: false,
+        },
+      )
+      .done('merge', 'merge/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11/1', 'repair', {
         cause: repair.cause,
         failed: [...repair.failed],
       });
@@ -1144,19 +1220,26 @@ test('it sends the build back when the head moved before the merge', async () =>
   const history = buildHistory(buildBugFlow)
     .done('build', 'build/1', 'built', {
       pullRequest: { repo: 'example/notes', number: 12 },
-      head: 'aaa1111',
+      head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
       evidence: [],
       openItems: [],
       unusual: null,
       friction: [],
     })
-    .done('review', 'review/1', 'passed', { head: 'aaa1111' })
-    .done('changedPaths', 'changed-paths/example/notes/12/aaa1111', 'listed', {
-      head: 'aaa1111',
-      paths: ['src/save-note.ts'],
-      truncated: false,
-    })
-    .done('merge', 'merge/aaa1111/1', 'stale', { head: 'e5f6a7b' });
+    .done('review', 'review/1', 'passed', { head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11' })
+    .done(
+      'changedPaths',
+      'changed-paths/example/notes/12/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+      'listed',
+      {
+        head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+        paths: ['src/save-note.ts'],
+        truncated: false,
+      },
+    )
+    .done('merge', 'merge/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11/1', 'stale', {
+      head: 'e5f6a7be5f6a7be5f6a7be5f6a7be5f6a7be5f6a',
+    });
 
   const evaluation = await evaluate({ flow: buildBugFlow, item, history });
 
@@ -1174,7 +1257,7 @@ test('it sends the build back when the head moved before the merge', async () =>
         acceptance: [],
         design: null,
         findings: [
-          "The pull request's head moved to e5f6a7b before the merge. Check the head, then push once for the round.",
+          "The pull request's head moved to e5f6a7be5f6a7be5f6a7be5f6a7be5f6a7be5f6a before the merge. Check the head, then push once for the round.",
         ],
         notes: [],
       },
@@ -1204,19 +1287,24 @@ test('it holds the item with the name of a merge outcome it cannot act on', asyn
   const history = buildHistory(buildBugFlow)
     .done('build', 'build/1', 'built', {
       pullRequest: { repo: 'example/notes', number: 12 },
-      head: 'aaa1111',
+      head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
       evidence: [],
       openItems: [],
       unusual: null,
       friction: [],
     })
-    .done('review', 'review/1', 'passed', { head: 'aaa1111' })
-    .done('changedPaths', 'changed-paths/example/notes/12/aaa1111', 'listed', {
-      head: 'aaa1111',
-      paths: ['src/save-note.ts'],
-      truncated: false,
-    })
-    .done('merge', 'merge/aaa1111/1', 'closed', {});
+    .done('review', 'review/1', 'passed', { head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11' })
+    .done(
+      'changedPaths',
+      'changed-paths/example/notes/12/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+      'listed',
+      {
+        head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+        paths: ['src/save-note.ts'],
+        truncated: false,
+      },
+    )
+    .done('merge', 'merge/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11/1', 'closed', {});
 
   const evaluation = await evaluate({ flow: buildBugFlow, item, history });
 
@@ -1243,27 +1331,36 @@ test("it holds on the merge's key once each attempt stalls, so a person can retr
   const history = buildHistory(buildBugFlow)
     .done('build', 'build/1', 'built', {
       pullRequest: { repo: 'example/notes', number: 12 },
-      head: 'aaa1111',
+      head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
       evidence: [],
       openItems: [],
       unusual: null,
       friction: [],
     })
-    .done('review', 'review/1', 'passed', { head: 'aaa1111' })
-    .done('changedPaths', 'changed-paths/example/notes/12/aaa1111', 'listed', {
-      head: 'aaa1111',
-      paths: ['src/save-note.ts'],
-      truncated: false,
+    .done('review', 'review/1', 'passed', { head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11' })
+    .done(
+      'changedPaths',
+      'changed-paths/example/notes/12/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+      'listed',
+      {
+        head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+        paths: ['src/save-note.ts'],
+        truncated: false,
+      },
+    )
+    .done('merge', 'merge/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11/1', 'stalled', {
+      pending: ['ci / test'],
     })
-    .done('merge', 'merge/aaa1111/1', 'stalled', { pending: ['ci / test'] })
-    .done('merge', 'merge/aaa1111/1', 'stalled', { pending: ['ci / test'] });
+    .done('merge', 'merge/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11/1', 'stalled', {
+      pending: ['ci / test'],
+    });
 
   const evaluation = await evaluate({ flow: buildBugFlow, item, history });
 
   expect(evaluation.verdict).toStrictEqual({
     kind: 'hold',
     reason: 'attempts used up',
-    key: 'merge/aaa1111/1',
+    key: 'merge/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11/1',
   });
 });
 
@@ -1287,21 +1384,26 @@ test('it holds the item when review requests changes on a head the build did not
   const history = buildHistory(buildBugFlow)
     .done('build', 'build/1', 'built', {
       pullRequest: { repo: 'example/notes', number: 12 },
-      head: 'aaa1111',
+      head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
       evidence: [],
       openItems: [],
       unusual: null,
       friction: [],
     })
     .done('review', 'review/1', 'changes-requested', {
-      head: 'b2c3d4e',
+      head: 'b2c3d4eb2c3d4eb2c3d4eb2c3d4eb2c3d4eb2c3d',
       findings: ['Name the limit on the title length.'],
     })
-    .done('changedPaths', 'changed-paths/example/notes/12/aaa1111', 'listed', {
-      head: 'aaa1111',
-      paths: ['src/save-note.ts'],
-      truncated: false,
-    });
+    .done(
+      'changedPaths',
+      'changed-paths/example/notes/12/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+      'listed',
+      {
+        head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+        paths: ['src/save-note.ts'],
+        truncated: false,
+      },
+    );
 
   const evaluation = await evaluate({ flow: buildBugFlow, item, history });
 
@@ -1358,7 +1460,7 @@ test('it ends a rollout child flagged, before review, when its builder names som
 
   const history = buildHistory(buildBugFlow).done('build', 'build/1', 'built', {
     pullRequest: { repo: 'example/notes', number: 12 },
-    head: 'aaa1111',
+    head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
     evidence: [],
     openItems: [],
     unusual: 'This repo pins an older store on purpose.',
@@ -1475,7 +1577,7 @@ test("it runs a bug's build on the atc worker through dispatch, and wants the re
 
   const built = {
     pullRequest: { repo: 'example/notes', number: 12 },
-    head: 'aaa1111',
+    head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
     evidence: [],
     openItems: [],
     unusual: null,
@@ -1526,13 +1628,13 @@ test("it runs a bug's build on the atc worker through dispatch, and wants the re
         key: 'review/1',
         state: 'wanted',
         input: expect.objectContaining({
-          head: 'aaa1111',
+          head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
           pullRequest: { repo: 'example/notes', number: 12 },
         }),
       }),
       expect.objectContaining({
         kind: 'start',
-        key: 'changed-paths/example/notes/12/aaa1111',
+        key: 'changed-paths/example/notes/12/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
         state: 'wanted',
       }),
     ],

@@ -327,19 +327,26 @@ test('it carries a feature from its design to merged', async () => {
     })
     .done('build', 'build/1', 'built', {
       pullRequest: { repo: 'example/notes', number: 20 },
-      head: 'ccc3333',
+      head: 'ccc3333ccc3333ccc3333ccc3333ccc3333ccc33',
       evidence: [],
       openItems: [],
       unusual: null,
       friction: [],
     })
-    .done('review', 'review/1', 'passed', { head: 'ccc3333' })
-    .done('changedPaths', 'changed-paths/example/notes/20/ccc3333', 'listed', {
-      head: 'ccc3333',
-      paths: ['src/tags.ts'],
-      truncated: false,
-    })
-    .done('merge', 'merge/ccc3333/1', 'merged', { commit: 'a1b2c3d' });
+    .done('review', 'review/1', 'passed', { head: 'ccc3333ccc3333ccc3333ccc3333ccc3333ccc33' })
+    .done(
+      'changedPaths',
+      'changed-paths/example/notes/20/ccc3333ccc3333ccc3333ccc3333ccc3333ccc33',
+      'listed',
+      {
+        head: 'ccc3333ccc3333ccc3333ccc3333ccc3333ccc33',
+        paths: ['src/tags.ts'],
+        truncated: false,
+      },
+    )
+    .done('merge', 'merge/ccc3333ccc3333ccc3333ccc3333ccc3333ccc33/1', 'merged', {
+      commit: 'a1b2c3da1b2c3da1b2c3da1b2c3da1b2c3da1b2c',
+    });
 
   const evaluation = await evaluate({ flow: buildFeatureFlow, item, history });
 
