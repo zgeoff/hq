@@ -128,13 +128,16 @@ and acceptance lines. The attended session files the design's parts itself.
 
 A build's change needs the owner's go-ahead before the merge when it changes an owner-held path, or
 when GitHub cut the list of changed paths short. A path is owner-held when its file is named
-`README.md`, `AGENTS.md`, `CLAUDE.md` or `SKILL.md`, in any folder, or when it sits under a skill's
+`README.md`, `AGENTS.md`, `CLAUDE.md` or `SKILL.md` in any folder, or when it sits under a skill's
 `references` folder. The names match in that exact case, so `readme.md` is not owner-held. The owner
 holds the skill and agent-instruction files because they steer the agents, and each README because
-it is a package's public front door. In the verify skill's own folder, its top-level `SKILL.md` and
-the files under its `references` folder are not owner-held, because a feature's build updates the
-verify skill's maps. A file there named `README.md`, `AGENTS.md`, `CLAUDE.md` or `SKILL.md` is still
-owner-held, except that top-level `SKILL.md`.
+it is a package's public front door.
+
+A feature's build updates the verify skill's maps, so the owner doesn't hold the verify skill's
+top-level `SKILL.md` or the files under its `references` folder. A `README.md`, `AGENTS.md`,
+`CLAUDE.md` or nested `SKILL.md` there stays owner-held. The check reads only the outermost skill's
+`references` folder in a path, so a verify folder nested inside another skill's `references` folder
+stays owner-held.
 
 The flow sends `goAheadNeeded` with the pull request, the head and the changed owner-held paths, and
 waits for a `goAhead` message. The list of paths is empty when no listed path is owner-held and the
