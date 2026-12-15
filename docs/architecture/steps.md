@@ -52,7 +52,7 @@ The refusal fails the attempt at the build step, with a cause that asks for the 
 sha never reaches `changed-paths`, `review` or the merge. The rule is a zod refinement, which leaves
 the outcome's JSON Schema a plain string, because boxxy refuses a live outcome whose JSON Schema
 narrows. The agent's own structured-output check reads only that JSON Schema and never sees the
-rule, so the build prompt asks the agent for the full sha.
+rule, so ask for the full sha in the build prompt too.
 
 ## The shapes steps share
 
@@ -66,5 +66,5 @@ own. Triage's `accepted` is one of the item types listed in the `triage` step, i
 `deployment/src/steps/triage.ts`.
 
 A change to a shared shape changes every outcome that holds it, so only grow a shared shape's JSON
-Schema. A refinement may still tighten a shared shape, because it leaves the JSON Schema as it was,
-and boxxy parses each outcome once, under the version its attempt started in.
+Schema. You may still tighten a shared shape with a refinement, because it leaves the JSON Schema as
+it was, and boxxy parses each outcome once, under the version its attempt started in.
