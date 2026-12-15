@@ -133,11 +133,12 @@ when GitHub cut the list of changed paths short. A path is owner-held when its f
 holds the skill and agent-instruction files because they steer the agents, and each README because
 it is a package's public front door.
 
-A feature's build updates the verify skill's maps, so the owner doesn't hold the verify skill's
-top-level `SKILL.md` or the files under its `references` folder. A `README.md`, `AGENTS.md`,
-`CLAUDE.md` or nested `SKILL.md` there stays owner-held. The check reads only the outermost skill's
-`references` folder in a path, so a verify folder nested inside another skill's `references` folder
-stays owner-held.
+The verify skill is the one exception, because a feature's build updates its maps. Its top-level
+`SKILL.md` and the files under its `references` folder are not owner-held, except for a file named
+`README.md`, `AGENTS.md` or `CLAUDE.md`, which is owner-held wherever it sits. A `SKILL.md` deeper
+in the verify folder stays owner-held. The check reads only the outermost skill's `references`
+folder in a path, so a verify folder nested inside another skill's `references` folder stays
+owner-held. [`is-owner-held.ts`](../../deployment/src/policy/is-owner-held.ts) holds the check.
 
 The flow sends `goAheadNeeded` with the pull request, the head and the changed owner-held paths, and
 waits for a `goAhead` message. The list of paths is empty when no listed path is owner-held and the

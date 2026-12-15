@@ -199,11 +199,11 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
 
 - **The owner hears only through these reports and holds.** Everything else ends silently, as 90 in
   100 of his items should.
-- **The go-ahead reads git's changed paths** for what the owner holds.
-- **The owner-held list is skills, readmes, `AGENTS.md` and `CLAUDE.md`.** Skills and agent
-  instructions steer the agents. The owner holds each README because it is a package's public front
-  door. A change to `.github/workflows/` merges without a go-ahead: the owner asks for those
-  changes himself.
+- **The go-ahead reads GitHub's list of changed paths** for what the owner holds.
+- **The owner holds skills and readmes, and leaves out `.github/workflows/`.** Skills steer the
+  agents. Each README is a package's public front door. A change to `.github/workflows/` merges
+  without a go-ahead: the owner asks for those changes himself.
+  [The go-ahead](../../architecture/flows.md#the-go-ahead) lists the exact paths.
 - **Triage's `needs-owner` sends a question and awaits the answer,** which reaches triage's next
   run as input. The option turned down is a hold and a retry, which loses the answer.
 - **A rollout reports once,** with the flagged remainder, so the owner looks only at what the agents
