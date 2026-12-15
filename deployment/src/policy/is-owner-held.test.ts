@@ -15,6 +15,9 @@ test.each([
   ['skills/verify-docs/SKILL.md'],
   ['skills/verify-docs/references/maps.md'],
   ['skills/pack/references/skills/verify/references/guide.md'],
+  ['skills/pack/references/skills/verify/SKILL.md'],
+  ['.agents/skills/verify/references/skills/verify/SKILL.md'],
+  ['.agents/skills/verify/nested/SKILL.md'],
 ])('it reads %s as an owner-held path', (path) => {
   expect(isOwnerHeld(path)).toBeTrue();
 });
@@ -26,6 +29,7 @@ test.each([
   ['readme.txt'],
   ['readme.md'],
   ['.agents/skills/verify/SKILL.md'],
+  ['skills/verify/SKILL.md'],
   ['.agents/skills/verify/references/maps/notes.md'],
   ['.agents/skills/project-testing/notes.md'],
   ['docs/references/glossary.md'],

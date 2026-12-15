@@ -16,13 +16,15 @@ export function isOwnerHeld(path: string): boolean {
     return true;
   }
 
-  if (name === 'SKILL.md') {
-    return !(segments.at(-2) === verifySkill && segments.at(-3) === 'skills');
-  }
-
   const referencesAt = segments.findIndex(
     (segment, index) => segment === 'references' && segments[index - 2] === 'skills',
   );
+
+  if (name === 'SKILL.md') {
+    const isTopLevelVerifySkill = segments.at(-2) === verifySkill && segments.at(-3) === 'skills';
+
+    return referencesAt !== -1 || !isTopLevelVerifySkill;
+  }
 
   return referencesAt !== -1 && segments[referencesAt - 1] !== verifySkill;
 }
