@@ -43,7 +43,7 @@ export const build = defineStep({
   outcomes: {
     built: z.object({
       pullRequest,
-      head: z.string(), // the head the build pushed; review, changed-paths and merge are tied to it
+      head: commitSha, // the full sha the build pushed; review, changed-paths and merge are tied to it
       evidence: z.array(evidence),
       openItems: z.array(openItem),
       unusual: z.string().nullable(), // what a rollout's summary should flag about this repo

@@ -42,9 +42,11 @@ text, its location, criteria and follow-ups. `audit` is not declared until the a
 
 `build` ends `built` with the head it pushed, and `review` and `changed-paths` each name the head
 they covered, so a flow can tie the review, the changed paths and the merge to one head, and never
-merge a newer head on a result for an older one. `changed-paths` reads the paths from GitHub. In a
-flow, trust that list over the builder's own account. `changed-paths` ends `listed` with
-`truncated: true` when GitHub cut the list short, so a flow can treat the change as touching an
+merge a newer head on a result for an older one. `build` refuses a head or an evidence commit that
+isn't a full 40-character lowercase sha, so an agent that reports a short sha hears it at the step
+and can correct it, and the later steps compare heads exactly. `changed-paths` reads the paths from
+GitHub. In a flow, trust that list over the builder's own account. `changed-paths` ends `listed`
+with `truncated: true` when GitHub cut the list short, so a flow can treat the change as touching an
 owner-held path.
 
 ## The shapes steps share
