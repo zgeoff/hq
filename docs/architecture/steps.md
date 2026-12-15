@@ -42,14 +42,17 @@ text, its location, criteria and follow-ups. `audit` is not declared until the a
 
 `build` ends `built` with the head it pushed, and `review` and `changed-paths` each name the head
 they covered, so a flow can tie the review, the changed paths and the merge to one head, and never
-merge a newer head on a result for an older one. `build` refuses a head or an evidence commit that
-isn't a full 40-character lowercase sha, so the attempt fails at the build step with a cause that
-asks for the full sha, and the later steps compare heads exactly. The rule is a zod refinement,
-which leaves the outcome's JSON Schema a plain string: boxxy refuses a live outcome whose JSON
-Schema narrows, so the agent learns the rule from its prompt alone. `changed-paths` reads the paths
-from GitHub. In a flow, trust that list over the builder's own account. `changed-paths` ends
-`listed` with `truncated: true` when GitHub cut the list short, so a flow can treat the change as
-touching an owner-held path.
+merge a newer head on a result for an older one. `changed-paths` reads the paths from GitHub. In a
+flow, trust that list over the builder's own account. `changed-paths` ends `listed` with
+`truncated: true` when GitHub cut the list short, so a flow can treat the change as touching an
+owner-held path.
+
+`build` refuses a `head` or an evidence `commit` that isn't a full 40-character lowercase hex sha.
+The refusal fails the attempt at the build step, with a cause that asks for the full sha, so a short
+sha never reaches `changed-paths`, `review` or the merge. The rule is a zod refinement, which leaves
+the outcome's JSON Schema a plain string, because boxxy refuses a live outcome whose JSON Schema
+narrows. The agent's own structured-output check reads only that JSON Schema and never sees the
+rule, so the build prompt asks the agent for the full sha.
 
 ## The shapes steps share
 
@@ -57,10 +60,11 @@ The steps share a pull request, an open item, a piece of evidence, a commit sha,
 list, each in its own module under `deployment/src/steps/`. The pull request is the merge step's own
 shape, as described in [the pull request shape](./plugins.md#the-pull-request-shape). A piece of
 evidence is the proof a builder chose for one criterion, and its `ref` holds a test's file and name,
-a command and its output, or a CI check. A change to a shared shape changes every outcome that holds
-it, so only grow a shared shape's JSON Schema. A refinement leaves the JSON Schema as it was, and
-boxxy parses each outcome once, under the version its attempt started in, so a refinement can
-tighten a shared shape. An open item is work an agent found and didn't do, which the flow files as
-an `idea`; its `repo` is the repo the fix belongs in, when that isn't the item's own. Triage's
-`accepted` is one of the item types listed in the `triage` step, in
+a command and its output, or a CI check. An open item is work an agent found and didn't do, which
+the flow files as an `idea`; its `repo` is the repo the fix belongs in, when that isn't the item's
+own. Triage's `accepted` is one of the item types listed in the `triage` step, in
 `deployment/src/steps/triage.ts`.
+
+A change to a shared shape changes every outcome that holds it, so only grow a shared shape's JSON
+Schema. A refinement may still tighten a shared shape, because it leaves the JSON Schema as it was,
+and boxxy parses each outcome once, under the version its attempt started in.
