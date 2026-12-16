@@ -108,16 +108,21 @@ the token back.
 Pick a recipe's GitHub role through the atc agent entry it names. The deployment names two entries
 and one target:
 
-| Entry or target | Recipes                                                           | What the atc daemon's config holds for it                                                       |
-| --------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `boxxy-read`    | triage                                                            | a Claude Code entry whose `github-app` auth profile holds a read role, with `repos: 'all'`      |
-| `boxxy-build`   | each build recipe, and the design, plan and investigation recipes | a Claude Code entry whose `github-app` auth profile holds a build role, with `repos: 'session'` |
-| `geoffcloud`    | every agent recipe                                                | the imp target of the daemon on geoffcloud                                                      |
+| Entry or target | Recipes                                                           | What the atc daemon's config holds for it                                                              |
+| --------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `boxxy-read`    | triage                                                            | a Claude Code entry whose `github-app` auth profile holds the `gh-read` role, with `repos: 'all'`      |
+| `boxxy-build`   | each build recipe, and the design, plan and investigation recipes | a Claude Code entry whose `github-app` auth profile holds the `gh-build` role, with `repos: 'session'` |
+| `geoffcloud`    | every agent recipe                                                | the imp target of the daemon on geoffcloud                                                             |
 
-Each role is an impz `github-app` secret with its own permissions. A `session` profile scopes its
-grant to the run's repo. Until impz mints installation tokens scoped by grant, the grant also allows
-`/graphql`, so an agent can use `gh pr` and `gh issue` on any repo the App's installation covers.
-Anything an agent does shows in GitHub under the App's name, and the owner puts it right by
+Each role is an impz `github-app` secret of the `zgeoff-agents` App, with the permissions that
+cloud's
+[identity and credentials doc](https://github.com/zgeoff/cloud/blob/main/docs/architecture/network/identity-and-credentials.md)
+lists. `boxxy-read` reads every repo the App is installed on. A `session` profile scopes its grant
+to the run's repo, so `boxxy-build` can write only to that repo and can't reach another repo through
+git or the REST API. `gh-build` has no workflows permission, so a build can't push a change under
+`.github/workflows`. Until impz mints installation tokens scoped by grant, the grant also allows
+`/graphql`, so an agent can still use `gh pr` and `gh issue` on any repo the App's installation
+covers. Anything an agent does shows in GitHub under the App's name, and the owner puts it right by
 narrowing or revoking the installation. The risk goes once impz scopes its tokens by grant.
 
 A daemon restart loses each headless turn in flight. The attempt reads `gone`, dispatch returns it
