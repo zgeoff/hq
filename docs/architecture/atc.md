@@ -118,13 +118,10 @@ Each role is an impz `github-app` secret of the `zgeoff-agents` App, with the pe
 cloud's
 [identity and credentials doc](https://github.com/zgeoff/cloud/blob/main/docs/architecture/network/identity-and-credentials.md)
 lists. `boxxy-read` reads every repo the App is installed on. `repos: 'session'` scopes the
-`github-build` grant to the run's repo, so through git and the REST API `boxxy-build` writes only to
-that repo and can't reach another repo. `gh-build` has no workflows permission, so a build can't
-push a change under `.github/workflows`. Until impz mints installation tokens scoped by grant, the
-grant also allows `/graphql`, so an agent can still use `gh pr` and `gh issue` on any repo the App's
-installation covers. Anything an agent does on GitHub shows under the App's name, and the owner puts
-it right by narrowing or revoking the installation. The risk goes once impz scopes its tokens by
-grant.
+`github-build` grant to the run's repo. impz mints each installation token for the grant's repos
+alone, so `boxxy-build` writes only to that repo, over git, REST and GraphQL, and `gh pr` and
+`gh issue` can't change another repo. `gh-build` has no workflows permission, so a build can't push
+a change under `.github/workflows`.
 
 A daemon restart loses each headless turn in flight. The attempt reads `gone`, dispatch returns it
 as `lost`, and it runs again. The record shows each attempt. A stopped turn's tokens count on the
