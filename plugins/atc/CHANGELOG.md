@@ -2,10 +2,10 @@
 
 ## [1.0.1](https://github.com/zgeoff/hq/compare/boxxy-atc@1.0.0...boxxy-atc@1.0.1) (2026-12-17)
 
-
 ### Bug Fixes
 
-* **atc:** name each session for its step and item ([#74](https://github.com/zgeoff/hq/issues/74)) ([72afdc1](https://github.com/zgeoff/hq/commit/72afdc1d5dca2320682082293876759af7b281f7))
+- **atc:** name each session for its step and item ([#74](https://github.com/zgeoff/hq/issues/74))
+  ([72afdc1](https://github.com/zgeoff/hq/commit/72afdc1d5dca2320682082293876759af7b281f7))
 
 ## 1.0.0 (2026-12-11)
 
