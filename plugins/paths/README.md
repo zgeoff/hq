@@ -34,7 +34,7 @@ and writes nothing:
 ```ts
 import { paths } from '@zgeoff/boxxy-paths/server';
 
-const pathsServer = paths({ token: githubReadToken });
+const pathsServer = paths({ token: githubReadToken, fetch });
 ```
 
 ## Documentation

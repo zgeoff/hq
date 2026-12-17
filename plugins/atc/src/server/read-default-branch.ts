@@ -4,8 +4,12 @@ const repoSchema = z.object({ default_branch: z.string() });
 
 // Reads the default branch of a GitHub repo, such as `acme/widgets`. atc's git workspace takes a
 // branch by name and resolves no default, so the worker names the branch itself.
-export async function readDefaultBranch(repo: string, token: string): Promise<string> {
-  const response = await fetch(`https://api.github.com/repos/${repo}`, {
+export async function readDefaultBranch(
+  repo: string,
+  token: string,
+  fetchFunction: typeof fetch,
+): Promise<string> {
+  const response = await fetchFunction(`https://api.github.com/repos/${repo}`, {
     headers: {
       accept: 'application/vnd.github+json',
       authorization: `Bearer ${token}`,

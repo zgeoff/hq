@@ -10,6 +10,9 @@ import { readChangedPaths } from './read-changed-paths.ts';
 export interface PathsConfig {
   // a token that reads the pull requests and contents of every repo a flow names, and writes nothing
   readonly token: string;
+
+  // the request function the plug-in calls GitHub with, such as the global `fetch`
+  readonly fetch: typeof fetch;
 }
 
 // The shape the server takes from a plug-in's server entry.
@@ -25,7 +28,11 @@ export function paths(config: PathsConfig): PathsServerPlugin {
     hosts: {},
     functions: {
       'changed-paths': hostFunction(changedPaths, (input, context) =>
-        readChangedPaths(input, { token: config.token, signal: context.signal }),
+        readChangedPaths(input, {
+          token: config.token,
+          signal: context.signal,
+          fetch: config.fetch,
+        }),
       ),
     },
   };

@@ -17,6 +17,9 @@ export interface AtcSessionConfig {
 
   // a token that reads the metadata of every repo a flow names, and writes nothing
   readonly githubToken: string;
+
+  // the request function the worker calls GitHub with, such as the global `fetch`
+  readonly fetch: typeof fetch;
 }
 
 // what the worker keeps of a session it spawned or submitted to
@@ -50,7 +53,7 @@ export function createAtcSessionHost(fleet: Fleet, config: AtcSessionConfig): Wo
       return known;
     }
 
-    const branch = await readDefaultBranch(repo, config.githubToken);
+    const branch = await readDefaultBranch(repo, config.githubToken, config.fetch);
 
     defaultBranches.set(repo, branch);
 

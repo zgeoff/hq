@@ -59,7 +59,7 @@ Add the server plug-in to the server install:
 ```ts
 import { atc } from '@zgeoff/boxxy-atc/server';
 
-const atcServer = atc({ url: atcGatewayURL, token: atcToken, skillsRoot, githubToken });
+const atcServer = atc({ url: atcGatewayURL, token: atcToken, skillsRoot, githubToken, fetch });
 ```
 
 ## Documentation

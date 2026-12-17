@@ -13,6 +13,9 @@ export interface PepysSinkConfig {
 
   // the server's service token, which the boxxy path of ingest checks
   readonly token: string;
+
+  // the request function the sink posts with, such as the global `fetch`
+  readonly fetch: typeof fetch;
 }
 
 // The shape the server takes from a plug-in's server entry.
@@ -44,7 +47,7 @@ async function writeFactBatch(
   try {
     const signal = AbortSignal.timeout(requestTimeoutMs);
 
-    const response = await fetch(new URL(boxxyRoute, config.url), {
+    const response = await config.fetch(new URL(boxxyRoute, config.url), {
       method: 'POST',
       headers: { 'content-type': 'application/json', [boxxyTokenHeader]: `Bearer ${config.token}` },
       body: JSON.stringify(facts),

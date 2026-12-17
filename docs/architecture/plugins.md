@@ -105,12 +105,15 @@ reporter, which sends boxxy's reports to an atc session.
 ## The server install
 
 Pass the review body from `buildNoslopReviewBody({ env })` to the process worker's `workerProcess`,
-with the other process bodies. Add `paths({ token })` to the install's plug-ins the way you add
-`@boxxy/github`'s server plug-in. Give it a token that reads the pull requests and the contents of
-every repo a flow names, and writes nothing. Add `atc({ url, token, skillsRoot, githubToken })`. Set
-`url` to atc's gateway URL and `token` to a bearer token whose atc grant holds the `spawn`, `read`,
-`kill` and `message` scopes. Set `skillsRoot` to the skills checkouts' folder on the atc daemon's
-host, and `githubToken` to a read-only token for the metadata of every repo a flow names.
+with the other process bodies. Add `paths({ token, fetch })` to the install's plug-ins the way you
+add `@boxxy/github`'s server plug-in. Give it a token that reads the pull requests and the contents
+of every repo a flow names, and writes nothing. Add
+`atc({ url, token, skillsRoot, githubToken, fetch })`. Set `url` to atc's gateway URL and `token` to
+a bearer token whose atc grant holds the `spawn`, `read`, `kill` and `message` scopes. Set
+`skillsRoot` to the skills checkouts' folder on the atc daemon's host, and `githubToken` to a
+read-only token for the metadata of every repo a flow names. Each of these plug-ins, and
+`pepysSink`, takes `fetch` and makes every request through it, so pass the global `fetch` from the
+server's entry.
 
 ## The doors
 

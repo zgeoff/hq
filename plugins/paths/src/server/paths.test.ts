@@ -5,7 +5,7 @@ import { githubAPIURL, seedPullRequest } from '../test-utils/github-handlers.ts'
 import { paths } from './paths.ts';
 
 function setupTest() {
-  const server = paths({ token: 'read-only-token' });
+  const server = paths({ token: 'read-only-token', fetch });
   const body = server.functions['changed-paths'];
 
   return {

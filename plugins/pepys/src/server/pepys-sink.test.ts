@@ -21,7 +21,7 @@ async function setupTest() {
 test('it sends a batch that pepys stores, and answers stored', async () => {
   const ctx = await setupTest();
 
-  const [sink] = pepysSink({ url: 'http://ingest.test', token: 'pepys-token' }).sinks;
+  const [sink] = pepysSink({ url: 'http://ingest.test', token: 'pepys-token', fetch }).sinks;
   const facts = [buildMockItemFiled({ sequence: 1 }), buildMockAttemptSettled({ sequence: 2 })];
 
   const answer = await sink?.send(facts);
@@ -34,7 +34,7 @@ test('it sends a batch that pepys stores, and answers stored', async () => {
 test('it refuses the sink when pepys refuses its token', async () => {
   await setupTest();
 
-  const [sink] = pepysSink({ url: 'http://ingest.test', token: 'stale-token' }).sinks;
+  const [sink] = pepysSink({ url: 'http://ingest.test', token: 'stale-token', fetch }).sinks;
 
   const answer = await sink?.send([buildMockItemFiled()]);
 
@@ -48,7 +48,7 @@ test('it refuses the sink when pepys refuses its token', async () => {
 test('it refuses the batch when pepys refuses a fact', async () => {
   await setupTest();
 
-  const [sink] = pepysSink({ url: 'http://ingest.test', token: 'pepys-token' }).sinks;
+  const [sink] = pepysSink({ url: 'http://ingest.test', token: 'pepys-token', fetch }).sinks;
 
   const answer = await sink?.send([buildMockItemFiled({ at: 'yesterday' })]);
 
@@ -62,7 +62,7 @@ test('it refuses the batch when pepys refuses a fact', async () => {
 test('it waits for a resend when pepys cannot be reached', async () => {
   network.use(http.post('http://ingest.test/boxxy/facts', () => HttpResponse.error()));
 
-  const [sink] = pepysSink({ url: 'http://ingest.test', token: 'pepys-token' }).sinks;
+  const [sink] = pepysSink({ url: 'http://ingest.test', token: 'pepys-token', fetch }).sinks;
 
   const answer = await sink?.send([buildMockItemFiled()]);
 
@@ -78,7 +78,7 @@ test('it sends both halves when ingest refuses a large batch', async () => {
     }),
   );
 
-  const [sink] = pepysSink({ url: 'http://ingest.test', token: 'pepys-token' }).sinks;
+  const [sink] = pepysSink({ url: 'http://ingest.test', token: 'pepys-token', fetch }).sinks;
   const facts = [buildMockItemFiled({ sequence: 81 }), buildMockAttemptSettled({ sequence: 82 })];
 
   const answer = await sink?.send(facts);

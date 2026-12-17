@@ -49,6 +49,7 @@ async function setupTest() {
     token: 'boxxy-token',
     skillsRoot: '/srv/skills',
     githubToken: 'github-token',
+    fetch,
   }).hosts['atc-session'];
 
   const readAttempt = async (attemptId: string) => {
