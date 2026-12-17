@@ -18,7 +18,7 @@
       "@boxxy/auth-oauth": "0.10.0",
       "@boxxy/cli": "0.9.11",
       "@boxxy/dispatch": "0.9.11",
-      "@boxxy/github": "0.9.11",
+      "@boxxy/github": "0.10.0",
       "@boxxy/kit": "0.10.0",
       "@boxxy/model": "0.9.11",
       "@boxxy/prompt-template": "0.10.0",
