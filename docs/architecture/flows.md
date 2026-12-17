@@ -196,6 +196,6 @@ its parts or its settings, so the record ties each attempt to the text it ran.
 
 ## Limits and pools
 
-At most 1 agent session, 4 reviews and 20 merges run at once. A merge runs no agent, so merges get
+At most 3 agent sessions, 4 reviews and 20 merges run at once. A merge runs no agent, so merges get
 their own, higher limit. Each step has one pool, which takes urgent items first, then the oldest
 item, then the run that was wanted first.
