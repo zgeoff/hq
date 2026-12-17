@@ -15,7 +15,7 @@
     "catalog": {
       "@atcx/client": "10.0.0-rc.2",
       "@atcx/contract": "10.0.0-rc.2",
-      "@boxxy/auth-oauth": "0.9.11",
+      "@boxxy/auth-oauth": "0.10.0",
       "@boxxy/cli": "0.9.11",
       "@boxxy/dispatch": "0.9.11",
       "@boxxy/github": "0.9.11",
