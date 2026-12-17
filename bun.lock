@@ -172,7 +172,7 @@
     "@mswjs/interceptors": "0.45.12",
     "@orpc/server": "2.0.0-beta.52",
     "@pepys/cli": "0.5.0",
-    "@pepys/ingest": "0.5.0",
+    "@pepys/ingest": "0.6.0",
     "@pepys/kit": "0.5.0",
     "@pepys/testing": "0.5.0",
     "@stylistic/eslint-plugin": "5.10.0",
@@ -649,7 +649,7 @@
 
     "@pepys/contract": ["@pepys/contract@0.5.0", "", { "dependencies": { "@orpc/contract": "2.0.0-beta.52", "@orpc/mcp": "2.0.0-beta.52", "@orpc/openapi": "2.0.0-beta.52", "@pepys/kit": "0.5.0", "zod": "4.6.7" } }, "sha512-xcgT2aInSN4lwUA5ptAlJwt0+D20xMQNa73F4By4lzeVGUE2zl9Ib8smw//9Gr8q3/s9NkGnrUB2AB666kqzog=="],
 
-    "@pepys/ingest": ["@pepys/ingest@0.5.0", "", { "dependencies": { "@impz/client": "8.25.0", "@pepys/kit": "0.5.0", "@pepys/schema": "0.5.0", "@s2-dev/streamstore": "0.32.2", "@zgeoff/std": "0.8.2", "tiny-invariant": "1.3.3", "ts-pattern": "5.9.2" } }, "sha512-3OVzp0PTS7sHYADJ3057QYSv4AS3hnWjPerVqAkfRU2nBx6pE9IJs5ze8DYFhSynE/6g9xzAEcDgcRGGzSbiRw=="],
+    "@pepys/ingest": ["@pepys/ingest@0.6.0", "", { "dependencies": { "@impz/client": "8.25.0", "@pepys/kit": "0.6.0", "@pepys/schema": "0.6.0", "@s2-dev/streamstore": "0.33.1", "@zgeoff/std": "0.8.2", "tiny-invariant": "1.3.3", "ts-pattern": "5.9.2" } }, "sha512-UuKpkezkhlW47e8pddC1/gkVfD/DjD0s9XtjjtpUbC+0sg9v3QMSTA8as8Tc/vP/jBNMaNEJC6WIqyeUxeOtUg=="],
 
     "@pepys/kit": ["@pepys/kit@0.5.0", "", { "dependencies": { "@zgeoff/std": "0.8.2", "kysely": "0.29.9", "ts-pattern": "5.9.2", "type-fest": "5.10.0", "zod": "4.6.7" } }, "sha512-0zdtJKvr+lVvMj7ThR3Rs2KD3X/qz1l11EUsCCsPOGleW/TnvppE0tTBLqQFWurv7er5ClxSIMLl7iOR8Ula4Q=="],
 
@@ -661,7 +661,7 @@
 
     "@protobuf-ts/runtime": ["@protobuf-ts/runtime@2.11.1", "", {}, "sha512-KuDaT1IfHkugM2pyz+FwiY80ejWrkH1pAtOBOZFuR6SXEFTsnb/jiQWQ1rCIrcKx2BtyxnxW6BWwsVSA/Ie+WQ=="],
 
-    "@s2-dev/streamstore": ["@s2-dev/streamstore@0.32.2", "", { "dependencies": { "@protobuf-ts/runtime": "^2.11.1", "debug": "^4.4.3" } }, "sha512-bedJPA5t1/DXcbBj2BseuApXtDURRtzeFtfq5kcArdS2N5nmdcbMCaJa1QxPWwxV88/IT8Hwcuh/S9gLQxmO3Q=="],
+    "@s2-dev/streamstore": ["@s2-dev/streamstore@0.33.1", "", { "dependencies": { "@protobuf-ts/runtime": "^2.11.1", "debug": "^4.4.3" } }, "sha512-1P3lGlte5FuvJMUprqyjQ0veWKmtvYGZ33k01+xxVRh5Y3nUPL5z7yBTFMTROv2s/m5egV02byNTbuBzjZyXTQ=="],
 
     "@scriptc/cli-darwin-arm64": ["@scriptc/cli-darwin-arm64@0.4.5", "", { "os": "darwin", "cpu": "arm64" }, "sha512-iiA+mNYAn1oaiz6i8HM5Q/Aurn5ChYVonX2Dt/PcojhE7CTloWFfrLBBtdRmisbLKfw6vTwioadnSntfO3pN5g=="],
 
@@ -1543,6 +1543,8 @@
 
     "@pepys/api/xstate": ["xstate@5.33.4", "", {}, "sha512-eGNMu3BNqU0Z85P+ouYG5OCZqIABU+QsW6vUieFt9p9gOGs3C+BL10Exg7XdRPSXPQKlP6XoYpYf93r9VmW8mQ=="],
 
+    "@pepys/cli/@pepys/ingest": ["@pepys/ingest@0.5.0", "", { "dependencies": { "@impz/client": "8.25.0", "@pepys/kit": "0.5.0", "@pepys/schema": "0.5.0", "@s2-dev/streamstore": "0.32.2", "@zgeoff/std": "0.8.2", "tiny-invariant": "1.3.3", "ts-pattern": "5.9.2" } }, "sha512-3OVzp0PTS7sHYADJ3057QYSv4AS3hnWjPerVqAkfRU2nBx6pE9IJs5ze8DYFhSynE/6g9xzAEcDgcRGGzSbiRw=="],
+
     "@pepys/cli/xstate": ["xstate@5.33.4", "", {}, "sha512-eGNMu3BNqU0Z85P+ouYG5OCZqIABU+QsW6vUieFt9p9gOGs3C+BL10Exg7XdRPSXPQKlP6XoYpYf93r9VmW8mQ=="],
 
     "@pepys/contract/@orpc/contract": ["@orpc/contract@2.0.0-beta.52", "", { "dependencies": { "@orpc/client": "2.0.0-beta.52", "@orpc/shared": "2.0.0-beta.52", "@standard-schema/spec": "^1.1.0" } }, "sha512-VuPObjRsUAezA06wsKsqlC0UeMfa2TZi3sL0xmHHBCaXhyo47LnzhMwBNKQUj78hnir13vlxREsfAxJVl3M5kA=="],
@@ -1550,6 +1552,12 @@
     "@pepys/contract/@orpc/mcp": ["@orpc/mcp@2.0.0-beta.52", "", { "dependencies": { "@orpc/client": "2.0.0-beta.52", "@orpc/contract": "2.0.0-beta.52", "@orpc/json-schema": "2.0.0-beta.52", "@orpc/openapi": "2.0.0-beta.52", "@orpc/server": "2.0.0-beta.52", "@orpc/shared": "2.0.0-beta.52", "@standard-server/core": "~0.16.0" }, "peerDependencies": { "@modelcontextprotocol/server": ">=2.0.0" } }, "sha512-55RKB4nJykwZ3QKtQw8aP8I7PuoyCn9blEIarm1xPIgJhpi3O0mPvLQyDA+fnpiasVb/gtedO1cra+sBfAxkgA=="],
 
     "@pepys/contract/@orpc/openapi": ["@orpc/openapi@2.0.0-beta.52", "", { "dependencies": { "@openapi-spec/downgrader": "~0.8.0", "@openapi-spec/router": "~0.8.0", "@openapi-spec/types": "~0.8.0", "@orpc/client": "2.0.0-beta.52", "@orpc/contract": "2.0.0-beta.52", "@orpc/json-schema": "2.0.0-beta.52", "@orpc/server": "2.0.0-beta.52", "@orpc/shared": "2.0.0-beta.52", "@standard-server/core": "~0.16.0", "@standard-server/fetch": "~0.16.0" }, "peerDependencies": { "@scalar/api-reference": ">=1.57.2", "@types/swagger-ui": ">=5.32.0", "swagger-ui": ">=5.32.6" }, "optionalPeers": ["@scalar/api-reference", "@types/swagger-ui", "swagger-ui"] }, "sha512-2E5rzQogxClPHQnxGxuSLPKScX2c7DmBh5mb76SVQxNSDMYIWNTtl+EskJnC5l2joZsBwr3SGkd/HWZui2lqJw=="],
+
+    "@pepys/ingest/@pepys/kit": ["@pepys/kit@0.6.0", "", { "dependencies": { "@zgeoff/std": "0.8.2", "kysely": "0.29.9", "ts-pattern": "5.9.2", "type-fest": "6.0.3", "zod": "4.6.7" } }, "sha512-AHnQxseB6lBF0Bw07tbzH56s/+FPV0ai9r5OyiIiE8BqdKRdGaGKwmEWzZepI35dzHrjyMhHmEgGNtH6DhIKng=="],
+
+    "@pepys/ingest/@pepys/schema": ["@pepys/schema@0.6.0", "", { "dependencies": { "@pepys/kit": "0.6.0", "@zgeoff/std": "0.8.2", "ts-pattern": "5.9.2", "zod": "4.6.7" } }, "sha512-GU+A/+CKwn3imAh1oTC1F/UuEcCAh/z30JWsQwPE2agaRnNWj3cfIPEnULrZhmNfh3JlNh2hSEjiBwTWzmkUBw=="],
+
+    "@pepys/testing/@pepys/ingest": ["@pepys/ingest@0.5.0", "", { "dependencies": { "@impz/client": "8.25.0", "@pepys/kit": "0.5.0", "@pepys/schema": "0.5.0", "@s2-dev/streamstore": "0.32.2", "@zgeoff/std": "0.8.2", "tiny-invariant": "1.3.3", "ts-pattern": "5.9.2" } }, "sha512-3OVzp0PTS7sHYADJ3057QYSv4AS3hnWjPerVqAkfRU2nBx6pE9IJs5ze8DYFhSynE/6g9xzAEcDgcRGGzSbiRw=="],
 
     "@typescript-eslint/visitor-keys/@typescript-eslint/types": ["@typescript-eslint/types@8.75.0", "", {}, "sha512-bDZr54iF5Mv8+sgb4bMmR/mnEDW2MC8Ge0ZtCTWyHNOtNgYWrV4QzJsw6/pTXmpduX6TSKKExuX/ylh4rFIePg=="],
 
@@ -1635,9 +1643,15 @@
 
     "@pepys/api/@zgeoff/mcp-auth/@zgeoff/kysely-bun-sqlite": ["@zgeoff/kysely-bun-sqlite@0.5.4", "", { "dependencies": { "@zgeoff/std": "0.8.2" }, "peerDependencies": { "kysely": ">=0.29.5 <0.30.0" } }, "sha512-1kpbARoT7Jj6HK/zY7WRs1XSHFcJtsYWidzsgHVnwppeN5o5qjk4OjAG+Etmn4hdVRa9pXKkRtykioWMWV4BvQ=="],
 
+    "@pepys/cli/@pepys/ingest/@s2-dev/streamstore": ["@s2-dev/streamstore@0.32.2", "", { "dependencies": { "@protobuf-ts/runtime": "^2.11.1", "debug": "^4.4.3" } }, "sha512-bedJPA5t1/DXcbBj2BseuApXtDURRtzeFtfq5kcArdS2N5nmdcbMCaJa1QxPWwxV88/IT8Hwcuh/S9gLQxmO3Q=="],
+
     "@pepys/contract/@orpc/mcp/@orpc/json-schema": ["@orpc/json-schema@2.0.0-beta.52", "", { "dependencies": { "@openapi-spec/types": "~0.8.0", "@orpc/client": "2.0.0-beta.52", "@orpc/contract": "2.0.0-beta.52", "@orpc/server": "2.0.0-beta.52", "@orpc/shared": "2.0.0-beta.52", "@standard-schema/spec": "^1.1.0" } }, "sha512-QTQcDGvb/8d4RIdXDWHUUHYBOeHCJ27v7EOBjW/YveGIlXrJP1QuIw/FG5YLzpM1PurJoTUR++nsYP1HLIUEvg=="],
 
     "@pepys/contract/@orpc/openapi/@orpc/json-schema": ["@orpc/json-schema@2.0.0-beta.52", "", { "dependencies": { "@openapi-spec/types": "~0.8.0", "@orpc/client": "2.0.0-beta.52", "@orpc/contract": "2.0.0-beta.52", "@orpc/server": "2.0.0-beta.52", "@orpc/shared": "2.0.0-beta.52", "@standard-schema/spec": "^1.1.0" } }, "sha512-QTQcDGvb/8d4RIdXDWHUUHYBOeHCJ27v7EOBjW/YveGIlXrJP1QuIw/FG5YLzpM1PurJoTUR++nsYP1HLIUEvg=="],
+
+    "@pepys/ingest/@pepys/kit/type-fest": ["type-fest@6.0.3", "", { "dependencies": { "tagged-tag": "^1.0.0" } }, "sha512-MOJXegkac3h+sWdVb6VY/ACclsa71z3BprNpedGV8ljIzYCo+LRWgyIkWhidKNoiNJOb6kUds1pNCyzQ2p6hJQ=="],
+
+    "@pepys/testing/@pepys/ingest/@s2-dev/streamstore": ["@s2-dev/streamstore@0.32.2", "", { "dependencies": { "@protobuf-ts/runtime": "^2.11.1", "debug": "^4.4.3" } }, "sha512-bedJPA5t1/DXcbBj2BseuApXtDURRtzeFtfq5kcArdS2N5nmdcbMCaJa1QxPWwxV88/IT8Hwcuh/S9gLQxmO3Q=="],
 
     "@zgeoff/oxlint-config/@stylistic/eslint-plugin/espree": ["espree@11.2.0", "", { "dependencies": { "acorn": "^8.16.0", "acorn-jsx": "^5.3.2", "eslint-visitor-keys": "^5.0.1" } }, "sha512-7p3DrVEIopW1B1avAGLuCSh1jubc01H2JHc8B4qqGblmg5gI9yumBgACjWo4JlIc04ufug4xJ3SQI8HkS/Rgzw=="],
 
