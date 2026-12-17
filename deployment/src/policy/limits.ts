@@ -4,7 +4,7 @@ import { atcSession } from '@zgeoff/boxxy-atc';
 import { review } from '@zgeoff/boxxy-noslop';
 
 export const limits = [
-  defineLimit({ name: 'agent-sessions', max: 7, counts: { worker: atcSession } }),
+  defineLimit({ name: 'agent-sessions', max: 1, counts: { worker: atcSession } }),
   defineLimit({ name: 'reviews', max: 4, counts: { step: review } }),
 
   // a merge waiting on CI holds no session
