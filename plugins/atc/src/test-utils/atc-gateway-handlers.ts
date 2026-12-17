@@ -53,6 +53,7 @@ interface FakeSession {
 // A spawn the gateway started a session for, as the worker sent it.
 interface SpawnRequest {
   readonly session: string;
+  readonly name: string | undefined;
   readonly agent: string | undefined;
   readonly target: string | undefined;
   readonly model: string | undefined;
@@ -131,6 +132,7 @@ const spawn = fleet.session.spawn.handler((call) => {
 
   spawnRequests.push({
     session: id,
+    name: input.name,
     agent: input.agent,
     target: input.target,
     model: input.model,
