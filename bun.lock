@@ -161,7 +161,7 @@
     "@boxxy/github": "0.9.11",
     "@boxxy/kit": "0.9.11",
     "@boxxy/model": "0.9.11",
-    "@boxxy/prompt-template": "0.9.17",
+    "@boxxy/prompt-template": "0.10.0",
     "@boxxy/reporter-jsonl": "0.9.11",
     "@boxxy/store-sqlite": "0.9.11",
     "@boxxy/testing": "0.9.11",
@@ -275,7 +275,7 @@
 
     "@boxxy/model": ["@boxxy/model@0.9.11", "", { "dependencies": { "zod": "4.6.7" } }, "sha512-Pa2vIlD/iE+F9q/aE4rOLNhQG34e4u0RLTK2p1cnE4nexT1lCfgcjp3ILoVVp10eBTJPSUDXD3HM268IRm89OA=="],
 
-    "@boxxy/prompt-template": ["@boxxy/prompt-template@0.9.17", "", { "dependencies": { "liquidjs": "10.31.0", "tiny-invariant": "1.3.3" } }, "sha512-1C+TpmWBFVJv6dpceztEdicA602FawiEcbV1Aun72/Sfix4bddH5N/iTHSajfKMjuFo6BmceS8dk0DMZiH4Peg=="],
+    "@boxxy/prompt-template": ["@boxxy/prompt-template@0.10.0", "", { "dependencies": { "liquidjs": "10.31.0", "tiny-invariant": "1.3.3" } }, "sha512-0k1/5hEluzwilX/0UHcAC4Jl2lUprlD9g9b6kFqwuTxVhdgJizB/UK0FXO2nM0l72GJ4H3urZyYQiKFCOXHO3Q=="],
 
     "@boxxy/reporter-jsonl": ["@boxxy/reporter-jsonl@0.9.11", "", { "dependencies": { "@boxxy/kit": "0.9.11", "@boxxy/model": "0.9.11", "zod": "4.6.7" } }, "sha512-Mo/15Zr4LMlhIr96bnk81A+XVgdQHKZNzftIKHmrGmftSwmoI52P1rqKgvAbWRqL9NvLi0SXN84uq4miGfPSLg=="],
 
