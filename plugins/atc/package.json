@@ -1,6 +1,6 @@
 {
   "name": "@zgeoff/boxxy-atc",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A boxxy plug-in that runs agent attempts as headless atc sessions, and sends boxxy's reports to an atc session as atc messages",
   "homepage": "https://github.com/zgeoff/hq/tree/main/plugins/atc#readme",
   "bugs": "https://github.com/zgeoff/hq/issues",
