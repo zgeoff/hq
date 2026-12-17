@@ -400,13 +400,28 @@ test('it sends a message to the gateway through the fetch in its config', async 
   seedAtcGrant({ token: 'reporter-token', scopes: ['message'] });
   seedAtcSession('home.3c9a71d2.lead');
 
+  network.use(
+    http.post(`${atcGatewayURL}/rpc/session/message`, (info) =>
+      info.request.headers.get('x-sent-by') === 'config-fetch'
+        ? undefined
+        : HttpResponse.text('Service Unavailable', { status: 503 }),
+    ),
+  );
+
   const server = atc({
     url: atcGatewayURL,
     token: 'reporter-token',
     skillsRoot: '/srv/skills',
     githubToken: 'github-token',
     fetch: Object.assign(
-      () => Promise.resolve(new Response('Service Unavailable', { status: 503 })),
+      (input: string | URL | Request, init?: RequestInit) => {
+        const request =
+          input instanceof Request ? new Request(input, init) : new Request(input.toString(), init);
+
+        request.headers.set('x-sent-by', 'config-fetch');
+
+        return fetch(request);
+      },
       { preconnect: fetch.preconnect },
     ),
   });
@@ -424,5 +439,5 @@ test('it sends a message to the gateway through the fetch in its config', async 
     { session: 'home.3c9a71d2.lead' },
   );
 
-  expect(answer).toStrictEqual({ kind: 'retry', reason: expect.stringMatching(/^atc answered /u) });
+  expect(answer).toStrictEqual({ kind: 'delivered' });
 });
