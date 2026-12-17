@@ -34,7 +34,7 @@ function setupTest() {
   };
 }
 
-test("it spawns a headless session on the recipe's agent and target at the repo's default branch, and records the commit atc checked out", async () => {
+test("it spawns a headless session named for the step and item, on the recipe's agent and target at the repo's default branch, and records the commit atc checked out", async () => {
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read', 'kill', 'message'] });
@@ -64,6 +64,7 @@ test("it spawns a headless session on the recipe's agent and target at the repo'
   expect(spawnRequests).toStrictEqual([
     {
       session: 'stand-in.5e1f00d2.s1',
+      name: 'triage idea-12',
       agent: 'boxxy-triage',
       target: 'imp',
       model: 'claude-opus-5-5',

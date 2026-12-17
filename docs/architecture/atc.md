@@ -42,6 +42,8 @@ Each port call is one of atc's fleet calls, through the gateway:
 
 - The spawn passes the recipe's `agent`, `target`, `model`, `effort`, `skills` and `tools`, the
   prompt rendered from the run's input, and the request's `outcomes`, unchanged, as `outputSchema`.
+  It names the session `<step> <item>`, such as `build idea/notes-export/bug`, so atc's session list
+  shows which item each session works on.
 - The spawn passes `workspace: { kind: 'git', url, sha }` at the recorded `startCommit` on a rerun,
   and `{ kind: 'git', url, ref }` at the repo's default branch on a fresh start or on a rerun of a
   run that recorded no `startCommit`. The worker records the sha atc checked out as `startCommit`.

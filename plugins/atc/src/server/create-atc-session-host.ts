@@ -88,6 +88,7 @@ export function createAtcSessionHost(fleet: Fleet, config: AtcSessionConfig): Wo
     const spawned = await sendFleetCall(() =>
       fleet.session.spawn({
         mode: 'headless',
+        name: `${request.step} ${request.context.item}`,
         idempotencyKey: request.attemptId,
         agent: scope.settings.agent,
         target: scope.settings.target,
