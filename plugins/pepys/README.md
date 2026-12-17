@@ -50,7 +50,7 @@ Add the sink to boxxy's server install, with ingest's URL and the server's servi
 ```ts
 import { pepysSink } from '@zgeoff/boxxy-pepys/server';
 
-const pepysServer = pepysSink({ url: pepysIngestURL, token: pepysToken });
+const pepysServer = pepysSink({ url: pepysIngestURL, token: pepysToken, fetch });
 ```
 
 Give pepys's ingest the same token in `PEPYS_BOXXY_TOKEN`.

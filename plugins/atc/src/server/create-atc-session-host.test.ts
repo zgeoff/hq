@@ -24,6 +24,7 @@ function setupTest() {
     token: 'worker-token',
     skillsRoot: '/srv/skills',
     githubToken: 'github-token',
+    fetch,
   }).hosts['atc-session'];
 
   return {

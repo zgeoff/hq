@@ -7,6 +7,7 @@ interface ReadOptions {
   // a read-only token for the pull request's repo
   readonly token: string;
   readonly signal: AbortSignal;
+  readonly fetch: typeof fetch;
 }
 
 type Input = z.output<typeof changedPathsStep.input>;
@@ -57,7 +58,7 @@ async function readGithubJSON<Schema extends z.ZodType>(
   schema: Schema,
   options: ReadOptions,
 ): Promise<z.output<Schema>> {
-  const response = await fetch(`https://api.github.com${path}`, {
+  const response = await options.fetch(`https://api.github.com${path}`, {
     headers: {
       accept: 'application/vnd.github+json',
       authorization: `Bearer ${options.token}`,

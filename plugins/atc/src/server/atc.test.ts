@@ -17,6 +17,7 @@ function setupTest() {
     token: 'reporter-token',
     skillsRoot: '/srv/skills',
     githubToken: 'github-token',
+    fetch,
   });
 
   const reporter = server.reporters['atc-message'];
