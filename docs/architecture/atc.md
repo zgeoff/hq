@@ -114,8 +114,8 @@ and one target:
 | `boxxy-build`   | each build recipe, and the design, plan and investigation recipes | a Claude Code entry whose `github-app` auth profile `github-build` holds the `gh-build` role, with `repos: 'session'` |
 | `geoffcloud`    | every agent recipe                                                | the imp target of the daemon on geoffcloud                                                                            |
 
-Each role is an impz `github-app` secret of the `zgeoff-agents` App, with the permissions that
-cloud's
+Each role is an impz `github-app` secret of the
+[`zgeoff-agents` App](https://github.com/apps/zgeoff-agents), with the permissions that cloud's
 [identity and credentials doc](https://github.com/zgeoff/cloud/blob/main/docs/architecture/network/identity-and-credentials.md)
 lists. `boxxy-read` reads every repo the App is installed on. `repos: 'session'` scopes the
 `github-build` grant to the run's repo. impz asks GitHub for installation tokens limited to the
