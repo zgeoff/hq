@@ -96,9 +96,9 @@ head and `fixes: true`. Every other send-back gets a full review.
 The flow merges only a head that the build pushed, review passed and changed-paths listed, so all
 three heads go in the merge's `heads`. The merge's `checks` hold every check the build cited as
 evidence, and noslop's own check, which stays red while a finding has no answer. The flow holds the
-item when the build ends `blocked`, when a review requests changes on a head the build didn't push,
-when the merge ends with an outcome other than `merged`, `repair` or `stale`, or when a step's
-attempts run out.
+item when the build ends `blocked` or names a pull request outside the item's repo, when a review
+requests changes on a head the build didn't push, when the merge ends with an outcome other than
+`merged`, `repair` or `stale`, or when a step's attempts run out.
 
 The merge recipe, `merge-squash-v1`, runs a `stalled` merge again until its attempts run out. While
 a required check is pending, the `@boxxy/github` merge job waits for it, up to a minute before the
