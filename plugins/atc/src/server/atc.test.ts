@@ -395,3 +395,34 @@ test('it answers retry when the gateway gives no answer in 30 seconds', async ()
     reason: "atc's gateway sent no answer: Error: no answer in 30 s",
   });
 });
+
+test('it sends a message to the gateway through the fetch in its config', async () => {
+  seedAtcGrant({ token: 'reporter-token', scopes: ['message'] });
+  seedAtcSession('home.3c9a71d2.lead');
+
+  const server = atc({
+    url: atcGatewayURL,
+    token: 'reporter-token',
+    skillsRoot: '/srv/skills',
+    githubToken: 'github-token',
+    fetch: Object.assign(
+      () => Promise.resolve(new Response('Service Unavailable', { status: 503 })),
+      { preconnect: fetch.preconnect },
+    ),
+  });
+
+  const answer = await server.reporters['atc-message']?.deliver(
+    {
+      kind: 'report',
+      sequence: 5,
+      item: 'idea-3',
+      itemType: 'idea',
+      key: 'question/1',
+      report: 'question',
+      value: { question: 'Which cache should it use?', reply: 'answer' },
+    },
+    { session: 'home.3c9a71d2.lead' },
+  );
+
+  expect(answer).toStrictEqual({ kind: 'retry', reason: expect.stringMatching(/^atc answered /u) });
+});
