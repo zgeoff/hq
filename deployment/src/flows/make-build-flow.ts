@@ -142,6 +142,11 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
 
         fileOpenItems(item, round, built.value.openItems, tools);
 
+        // the merge can write to every repo on its list, so a build may name only its own item's
+        if (builtPullRequest.repo !== item.fields.repo) {
+          return hold('build named a pull request in another repo');
+        }
+
         if (item.fields.rollout !== null && built.value.unusual !== null) {
           return end('flagged', { pullRequest: builtPullRequest, note: built.value.unusual });
         }

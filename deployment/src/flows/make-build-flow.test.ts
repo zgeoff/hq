@@ -121,6 +121,40 @@ test.each([
   });
 });
 
+test('it holds an item whose build names a pull request in another repo', async () => {
+  const item = {
+    key: 'idea/note-export/chore',
+    type: 'chore',
+    title: 'Export notes',
+    body: '',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      body: 'Export every note as a markdown file.',
+      acceptance: ['An export writes one file per note.'],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const history = buildHistory(buildChoreFlow).done('build', 'build/1', 'built', {
+    pullRequest: { repo: 'example/billing', number: 31 },
+    head: 'ddd4444ddd4444ddd4444ddd4444ddd4444ddd44',
+    evidence: [],
+    openItems: [],
+    unusual: null,
+    friction: [],
+  });
+
+  const evaluation = await evaluate({ flow: buildChoreFlow, item, history });
+
+  expect({ intents: evaluation.intents, verdict: evaluation.verdict }).toStrictEqual({
+    intents: [],
+    verdict: { kind: 'hold', reason: 'build named a pull request in another repo', key: null },
+  });
+});
+
 test('it tells the first build of a rollout child, in its notes, which rollout filed it', async () => {
   const item = {
     key: 'rollout/store-upgrade/example/notes',
