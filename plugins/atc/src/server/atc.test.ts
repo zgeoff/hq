@@ -395,3 +395,49 @@ test('it answers retry when the gateway gives no answer in 30 seconds', async ()
     reason: "atc's gateway sent no answer: Error: no answer in 30 s",
   });
 });
+
+test('it sends a message to the gateway through the fetch in its config', async () => {
+  seedAtcGrant({ token: 'reporter-token', scopes: ['message'] });
+  seedAtcSession('home.3c9a71d2.lead');
+
+  network.use(
+    http.post(`${atcGatewayURL}/rpc/session/message`, (info) =>
+      info.request.headers.get('x-sent-by') === 'config-fetch'
+        ? undefined
+        : HttpResponse.text('Service Unavailable', { status: 503 }),
+    ),
+  );
+
+  const server = atc({
+    url: atcGatewayURL,
+    token: 'reporter-token',
+    skillsRoot: '/srv/skills',
+    githubToken: 'github-token',
+    fetch: Object.assign(
+      (input: string | URL | Request, init?: RequestInit) => {
+        const request =
+          input instanceof Request ? new Request(input, init) : new Request(input.toString(), init);
+
+        request.headers.set('x-sent-by', 'config-fetch');
+
+        return fetch(request);
+      },
+      { preconnect: fetch.preconnect },
+    ),
+  });
+
+  const answer = await server.reporters['atc-message']?.deliver(
+    {
+      kind: 'report',
+      sequence: 5,
+      item: 'idea-3',
+      itemType: 'idea',
+      key: 'question/1',
+      report: 'question',
+      value: { question: 'Which cache should it use?', reply: 'answer' },
+    },
+    { session: 'home.3c9a71d2.lead' },
+  );
+
+  expect(answer).toStrictEqual({ kind: 'delivered' });
+});

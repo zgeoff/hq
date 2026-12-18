@@ -29,7 +29,7 @@ export interface AtcServerPlugin {
 }
 
 export function atc(config: AtcConfig): AtcServerPlugin {
-  const fleet = connectGateway({ url: config.url, token: config.token });
+  const fleet = connectGateway({ url: config.url, token: config.token, fetch: config.fetch });
 
   return {
     plugin: atcPlugin,
