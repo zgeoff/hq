@@ -117,11 +117,10 @@ server's entry.
 
 ## The doors
 
-`@zgeoff/boxxy-imp-auth` names an agent in an imp, and `@zgeoff/boxxy-passkey` names the owner. Each
-is
+`@zgeoff/boxxy-imp-auth` names an agent in an imp; `@zgeoff/boxxy-passkey` names the owner. Each is
 [boxxy server middleware](https://github.com/zgeoff/boxxy/blob/main/docs/design/boxxy/plugins.md#middleware),
-and has only a `/server` entry, because a deployment ships no middleware. Each leaves a call whose
-caller is already set as it is, so a call made through `call.boxxy` keeps its caller.
+and has only a `/server` entry, because a deployment ships no middleware. Each door skips a call
+that already has a caller, so a call made through `call.boxxy` keeps its caller.
 
 ### The imp door
 
