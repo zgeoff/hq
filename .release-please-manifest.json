@@ -1,7 +1,7 @@
 {
   "plugins/atc": "2.0.0",
   "plugins/imp-auth": "1.0.0",
-  "plugins/noslop": "1.0.0",
+  "plugins/noslop": "2.0.0",
   "plugins/passkey": "1.0.0",
   "plugins/paths": "1.0.0",
   "plugins/pepys": "1.1.0"
