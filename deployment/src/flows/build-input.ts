@@ -6,7 +6,10 @@ export const buildInput = z.object({
   repo: z.string(),
   tell: z.boolean().default(false),
   designMode: designMode.default('agent'),
-  body: z.string(),
+
+  // an item filed before boxxy refused a body in fields holds its text here, not in its own body
+  body: z.string().optional(),
+
   acceptance: z.array(z.string()),
   waitsFor: z.array(waited).default([]),
 

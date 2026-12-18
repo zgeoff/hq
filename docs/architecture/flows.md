@@ -62,6 +62,10 @@ files nothing twice. The one exception is the items an item waits for. Triage na
 the key boxxy holds it under, so the filing binds to that item. The deployment declares every item
 type that the `triage` step can accept.
 
+A flow files an item's text as the item's `body`, because boxxy refuses a `body` key in an item's
+fields. An item filed before that refusal still holds its text in `fields.body`, and the flows read
+it from there when the item's own body is empty.
+
 ## The idea flow
 
 The flow acts on each outcome of triage this way:

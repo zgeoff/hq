@@ -32,11 +32,11 @@ export const rolloutFlow = defineFlow({
       [...new Set(item.fields.repos)].map(async (repo) => {
         const ended = await tools.items.file(item.fields.childType, `${item.key}/${repo}`, {
           title: change.title,
+          body: change.body,
           fields: {
             repo,
             tell: false,
             designMode: 'agent',
-            body: change.body,
             acceptance: change.acceptance,
             waitsFor: [],
             rollout: item.key,

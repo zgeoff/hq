@@ -36,8 +36,12 @@ Give the process worker the review's body in the server install:
 import { workerProcess } from '@boxxy/worker-process/server';
 import { buildNoslopReviewBody } from '@zgeoff/boxxy-noslop/server';
 
-const noslopReviewBody = buildNoslopReviewBody({ env: noslopEnv }); // `PATH`, the App's keys, the adapter's sign-in
-const proc = workerProcess({ root: processRoot, processes: [noslopReviewBody] });
+// `noslopEnv` holds `PATH`, the App's keys and the adapter's sign-in
+const noslopReviewBody = buildNoslopReviewBody({ env: noslopEnv }, { spawn });
+const proc = workerProcess(
+  { root: processRoot, processes: [noslopReviewBody] },
+  { clock, spawn, gitEnv },
+);
 ```
 
 ## Documentation

@@ -67,11 +67,11 @@ function fileTriaged(
 
     void tools.items.file(accepted.type, `${item.key}/${accepted.type}`, {
       title: item.title,
+      body: accepted.body,
       fields: {
         repo: item.fields.repo,
         tell: item.fields.tell,
         designMode: accepted.designMode,
-        body: accepted.body,
         acceptance: accepted.acceptance,
         waitsFor: accepted.waitsFor,
         rollout: null,

@@ -20,12 +20,14 @@ const callSchema = z.object({
 });
 
 const anchorSchema = z.object({ path: z.string(), startLine: z.number() });
-const findingSchema = z.object({ title: z.string(), anchor: anchorSchema });
+const findingSchema = z.object({ id: z.string(), title: z.string(), anchor: anchorSchema });
 const failedCallSchema = z.object({ id: z.string(), reason: z.string() });
 const fixCheckSchema = z.object({ findingID: z.string(), fixed: z.boolean(), reason: z.string() });
 const unjudgedFixSchema = z.object({ findingID: z.string(), reason: z.string() });
+const pullRequestSchema = z.object({ owner: z.string(), repo: z.string(), number: z.number() });
 
 const noslopResultSchema = z.object({
+  pullRequest: pullRequestSchema,
   head: z.string(),
   calls: z.array(callSchema),
   findings: z.array(findingSchema),
@@ -34,10 +36,21 @@ const noslopResultSchema = z.object({
   unjudgedFixes: z.array(unjudgedFixSchema).default([]),
 });
 
-// Reads the result that `noslop review --json` prints. A finding, a fix noslop judged not fixed and
-// a fix it could not judge each leave the pull request's noslop check open, so each asks for
-// changes. A failed model call leaves the review partial, so the review fails and runs again.
-export function readNoslopResult(exit: ProcessExit): ReviewOutcome {
+const openFindingSchema = z.object({ id: z.string(), title: z.string(), reason: z.string() });
+
+const noslopCheckSchema = z.object({
+  conclusion: z.enum(['success', 'failure']),
+  title: z.string(),
+  open: z.array(openFindingSchema),
+});
+
+// Each finding still open asks for changes, an earlier round's too, because it keeps the pull
+// request's noslop check red. A failed model call leaves the review partial, so the review fails and
+// runs again.
+export async function readNoslopResult(
+  exit: ProcessExit,
+  runCheck: (repo: string, number: number) => Promise<ProcessExit>,
+): Promise<ReviewOutcome> {
   const parsed = noslopResultSchema.safeParse(parseJSONText(exit.stdout));
 
   if (!parsed.success) {
@@ -78,7 +91,25 @@ export function readNoslopResult(exit: ProcessExit): ReviewOutcome {
     };
   }
 
-  const findings = collectFindings(result);
+  const pullRequest = result.pullRequest;
+
+  const checkExit = await runCheck(`${pullRequest.owner}/${pullRequest.repo}`, pullRequest.number);
+
+  const check = noslopCheckSchema.safeParse(parseJSONText(checkExit.stdout));
+
+  if (!check.success) {
+    return {
+      result: {
+        outcome: 'failed',
+        value: {
+          reason: `noslop's check after its review of ${result.head} exited ${checkExit.code} with no result it could read. Its last error line: ${getLastErrorLine(checkExit)}`,
+        },
+      },
+      usage,
+    };
+  }
+
+  const findings = [...collectFindings(result), ...collectOpenFindings(result, check.data)];
 
   if (findings.length > 0) {
     return {
@@ -152,4 +183,28 @@ function collectFindings(result: NoslopResult): string[] {
       (fix) => `noslop could not judge the fix of finding ${fix.findingID}: ${fix.reason}`,
     ),
   ];
+}
+
+type NoslopCheck = z.output<typeof noslopCheckSchema>;
+
+// The findings the check holds open that the review's own lines don't name, each with the reason
+// noslop gives. A check can also fail with no open finding, such as on a comment it can't read, and
+// then its title says why.
+function collectOpenFindings(result: NoslopResult, check: NoslopCheck): string[] {
+  if (check.conclusion === 'failure' && check.open.length === 0) {
+    return [`noslop's check fails: ${check.title}`];
+  }
+
+  const named = new Set([
+    ...result.findings.map((finding) => finding.id),
+    ...result.fixChecks.filter((fix) => !fix.fixed).map((fix) => fix.findingID),
+    ...result.unjudgedFixes.map((fix) => fix.findingID),
+  ]);
+
+  return check.open
+    .filter((finding) => !named.has(finding.id))
+    .map(
+      (finding) =>
+        `noslop still holds the finding ${finding.id} open, "${finding.title}": ${finding.reason}. Reply in its thread on the pull request with an answer noslop takes.`,
+    );
 }

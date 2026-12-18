@@ -1,10 +1,11 @@
 import { expect, test } from 'bun:test';
 import type { ProcessExit } from '@boxxy/kit/server';
 import { buildMockNoslopCall } from '../test-utils/build-mock-noslop-call.ts';
+import { buildMockNoslopCheckExit } from '../test-utils/build-mock-noslop-check-exit.ts';
 import { buildMockNoslopResult } from '../test-utils/build-mock-noslop-result.ts';
 import { readNoslopResult } from './read-noslop-result.ts';
 
-test.each<[string, ProcessExit, ReturnType<typeof readNoslopResult>]>([
+test.each<[string, ProcessExit, Awaited<ReturnType<typeof readNoslopResult>>]>([
   [
     'a review with no finding as passed, with each model its calls summed',
     {
@@ -135,21 +136,129 @@ test.each<[string, ProcessExit, ReturnType<typeof readNoslopResult>]>([
       usage: { kind: 'reported', models: [], cost: null },
     },
   ],
-])('it reads %s', (_case, exit, expected) => {
-  expect(readNoslopResult(exit)).toStrictEqual(expected);
+])('it reads %s', async (_case, exit, expected) => {
+  const outcome = await readNoslopResult(exit, () => Promise.resolve(buildMockNoslopCheckExit()));
+
+  expect(outcome).toStrictEqual(expected);
 });
 
-test('it fails a run that printed no result, with its last error line and no usage', () => {
-  const outcome = readNoslopResult({
-    code: 1,
-    stdout: '',
-    stderr: 'reading the config\nerror: the App key is missing\n',
-  });
+test('it fails a run that printed no result, with its last error line and no usage', async () => {
+  const outcome = await readNoslopResult(
+    {
+      code: 1,
+      stdout: '',
+      stderr: 'reading the config\nerror: the App key is missing\n',
+    },
+    () => Promise.resolve(buildMockNoslopCheckExit()),
+  );
 
   expect(outcome).toStrictEqual({
     result: {
       outcome: 'failed',
       value: { reason: expect.stringContaining('noslop exited 1') },
     },
+  });
+});
+
+test('it asks for changes on each finding the check holds open, with the reason, and names none twice', async () => {
+  const stdout = buildMockNoslopResult({
+    findings: [
+      {
+        id: 'aaaaaaaaaaaaaaaa',
+        title: 'The boil time ignores the altitude',
+        anchor: { path: 'src/boil.ts', startLine: 14, endLine: 16 },
+      },
+    ],
+    fixChecks: [
+      { findingID: 'bbbbbbbbbbbbbbbb', fixed: false, reason: 'The timer still rounds down.' },
+    ],
+    unjudgedFixes: [{ findingID: 'cccccccccccccccc', reason: 'The file passes the limit.' }],
+  });
+
+  const check = buildMockNoslopCheckExit([
+    {
+      id: 'aaaaaaaaaaaaaaaa',
+      title: 'The boil time ignores the altitude',
+      reason: 'no disposition',
+    },
+    {
+      id: 'bbbbbbbbbbbbbbbb',
+      title: 'The timer rounds down',
+      reason: 'the re-review still finds it',
+    },
+    {
+      id: 'cccccccccccccccc',
+      title: 'The lid opens early',
+      reason: 'the fix check could not judge it',
+    },
+    {
+      id: 'dddddddddddddddd',
+      title: 'The kettle boils dry',
+      reason: 'only a repo admin gives accepted-risk',
+    },
+  ]);
+
+  const outcome = await readNoslopResult({ code: 0, stdout, stderr: '' }, () =>
+    Promise.resolve(check),
+  );
+
+  expect(outcome).toStrictEqual({
+    result: {
+      outcome: 'changes-requested',
+      value: {
+        head: '2222222222222222222222222222222222222222',
+        findings: [
+          'src/boil.ts:14 The boil time ignores the altitude',
+          'The fix of finding bbbbbbbbbbbbbbbb does not hold: The timer still rounds down.',
+          'noslop could not judge the fix of finding cccccccccccccccc: The file passes the limit.',
+          'noslop still holds the finding dddddddddddddddd open, "The kettle boils dry": only a repo admin gives accepted-risk. Reply in its thread on the pull request with an answer noslop takes.',
+        ],
+      },
+    },
+    usage: { kind: 'reported', models: [], cost: null },
+  });
+});
+
+test('it asks for changes with the title of a check that fails with no open finding', async () => {
+  const check = {
+    code: 1,
+    stdout: JSON.stringify({
+      conclusion: 'failure',
+      title: '1 finding comments hold a marker noslop cannot read.',
+      summary: '',
+      open: [],
+    }),
+    stderr: '',
+  };
+
+  const outcome = await readNoslopResult(
+    { code: 0, stdout: buildMockNoslopResult(), stderr: '' },
+    () => Promise.resolve(check),
+  );
+
+  expect(outcome).toStrictEqual({
+    result: {
+      outcome: 'changes-requested',
+      value: {
+        head: '2222222222222222222222222222222222222222',
+        findings: ["noslop's check fails: 1 finding comments hold a marker noslop cannot read."],
+      },
+    },
+    usage: { kind: 'reported', models: [], cost: null },
+  });
+});
+
+test('it fails a review whose check printed no result, with the last error line', async () => {
+  const outcome = await readNoslopResult(
+    { code: 0, stdout: buildMockNoslopResult(), stderr: '' },
+    () => Promise.resolve({ code: 1, stdout: '', stderr: 'error: GitHub answered 502\n' }),
+  );
+
+  expect(outcome).toStrictEqual({
+    result: {
+      outcome: 'failed',
+      value: { reason: expect.stringContaining('error: GitHub answered 502') },
+    },
+    usage: { kind: 'reported', models: [], cost: null },
   });
 });

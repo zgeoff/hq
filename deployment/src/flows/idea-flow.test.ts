@@ -69,11 +69,11 @@ test('it files a bug keyed from the idea when triage accepts it as a bug, and en
           key: 'idea/empty-titles/bug',
           type: 'bug',
           title: 'Refuse empty note titles',
+          body: 'Saving a note with an empty title stores it with no title.',
           fields: {
             repo: 'example/notes',
             tell: true,
             designMode: 'agent',
-            body: 'Saving a note with an empty title stores it with no title.',
             acceptance: ['A note with an empty title is refused with a message that says why.'],
             waitsFor: [],
             rollout: null,
