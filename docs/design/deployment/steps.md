@@ -38,7 +38,7 @@ export const build = defineStep({
     acceptance: z.array(z.string()),
     design: z.string().nullable(), // the design's text or its location, when a design ran
     findings: z.array(z.string()), // what the last review, merge or go-ahead sent back
-    notes: z.array(z.string()), // facts about the item, such as why an earlier attempt failed
+    notes: z.array(z.string()), // facts about the item, such as the rollout it belongs to
   }),
   outcomes: {
     built: z.object({
@@ -63,7 +63,7 @@ The other agent steps, each with its input and then its outcomes. Every outcome 
 
 - **`triage`** takes the repo, the title, the body, the design mode and the answer to an earlier
   question. It ends `accepted` (item type, design mode, body, acceptance, the items it waits for),
-  `duplicate` (of), `declined` (reason, pull request), `needs-owner` (question) or `split` (parts as
+  `duplicate` (of, adds), `declined` (reason, pull request), `needs-owner` (question) or `split` (parts as
   open items).
 - **`design`** takes the repo, the title, the body and the acceptance. It ends `designed` (text,
   location, acceptance, risks, parts filed ready to build, follow-ups), `blocked` (reason) or
@@ -183,9 +183,9 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
 - Design writes the acceptance criteria, and triage writes them for a type with no design. Each
   criterion is one plain sentence about what someone would see when the work is done, and never says
   how to prove it.
-- The builder proves each criterion with one proof, and lists it in `evidence`: a test, a command
-  and its output, or a CI check when only CI can show the result. The flow passes every `check`
-  evidence to the merge, which merges only once those checks pass.
+- The builder proves each criterion with one proof, and lists it in `evidence`: a test, or a live
+  check such as a command, with what the builder saw. The builder cites no CI check. The merge waits
+  for noslop's check and each check the base branch requires.
 - The builder runs a long command in the background, pushes once after it verifies, opens the pull
   request ready, and after a send-back pushes once for the round.
 - A feature too big for one pull request keeps one part for its own item, and lists each other part

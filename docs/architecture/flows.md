@@ -69,7 +69,8 @@ The flow acts on each outcome of triage this way:
 - `accepted` files one item of the type triage set, under `<idea key>/<type>`, with triage's body,
   acceptance lines, design mode and the items it waits for, and the idea ends.
 - `split` files each part as an `idea`, in the repo the part names, and the idea ends.
-- `duplicate` and `declined` end the idea with triage's value.
+- `duplicate` and `declined` end the idea with triage's value. A duplicate's `adds` says what the
+  request holds that the other item lacks, for you to add to that item.
 - `needs-owner` sends a `question` report and waits for an `answer` message. It then runs triage
   again under the next key, with the answer as input, continuing the session that asked.
 
@@ -94,11 +95,13 @@ When the last send-back came from review, the next review judges the fixes: it t
 head and `fixes: true`. Every other send-back gets a full review.
 
 The flow merges only a head that the build pushed, review passed and changed-paths listed, so all
-three heads go in the merge's `heads`. The merge's `checks` hold every check the build cited as
-evidence, and noslop's own check, which stays red while a finding has no answer. The flow holds the
-item when the build ends `blocked` or names a pull request outside the item's repo, when a review
-requests changes on a head the build didn't push, when the merge ends with an outcome other than
-`merged`, `repair` or `stale`, or when a step's attempts run out.
+three heads go in the merge's `heads`. The merge's `checks` hold only noslop's own check, which
+stays red while a finding has no answer, and the merge job adds each check the base branch requires.
+The flow never gates on the evidence a builder lists, because a builder can name a check that never
+runs. To make a check gate the merge, require it in the repo's ruleset for `main`. The flow holds
+the item when the build ends `blocked` or names a pull request outside the item's repo, when a
+review requests changes on a head the build didn't push, when the merge ends with an outcome other
+than `merged`, `repair` or `stale`, or when a step's attempts run out.
 
 Each hold on a step's answer names that step's key, so once you fix the cause, `boxxy run retry`
 runs the step again, and the flow carries on from it. A build that ends `blocked` or names a pull

@@ -35,7 +35,17 @@ const accepted = z.object({
   friction,
 });
 
-const duplicate = z.object({ of: z.string(), friction });
+const duplicate = z.object({
+  of: z.string(),
+
+  // optional because an outcome recorded under an earlier version holds none
+  adds: z
+    .string()
+    .optional()
+    .describe('What this request says that the item in `of` lacks. Empty when it adds nothing.'),
+  friction,
+});
+
 const declined = z.object({ reason: z.string(), pullRequest, friction });
 const needsOwner = z.object({ question: z.string(), friction });
 const split = z.object({ parts: z.array(openItem), friction });

@@ -191,7 +191,7 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
   trusts his lead agent to speak for him.
 - A `changes` answer sends the build back with the owner's findings, and a later head needs its own
   go-ahead.
-- Every `check` evidence the build cited goes in the merge's `checks`.
+- The merge's `checks` hold only noslop's check. The evidence a builder lists gates nothing.
 - A rollout child never merges a head its builder flagged.
 - An attended design adds no seat: the owner's capacity is his own.
 

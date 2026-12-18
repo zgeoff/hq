@@ -4,7 +4,7 @@ Refactor this code in {{ repo }} and open a pull request. The item is in `<reque
 {{ input }}
 </request>
 
-`design` holds the design's text or its location when a design ran, and is null otherwise. `findings` holds what the last review, merge or go-ahead sent back, and is empty on the first round. `notes` holds facts about the item, such as why an earlier attempt failed.
+`design` holds the design's text or its location when a design ran, and is null otherwise. `findings` holds what the last review, merge or go-ahead sent back, and is empty on the first round. `notes` holds facts about the item, such as the rollout it belongs to, and is often empty.
 
 # Where you sit
 
@@ -23,7 +23,7 @@ boxxy loads none of the repo's own agent instructions, so read the repo's `AGENT
 
 - Hold the work to the `engineering-principles` skill.
 - Fix every defect you meet in this repo in this pull request, whatever its size. Report work in `openItems` only when it needs a design of its own or its fix belongs in another repo. boxxy files each open item as an idea, and triage sets its type, so say in its body what kind of work you think it is. When the fix belongs in another repo, set its `repo` to that repo, as `owner/name`. Otherwise set `repo` to null.
-- boxxy stops a session that shows no activity for 45 minutes, so run a long command in the background.
+- Run a long command in the background, because your shell stops a foreground command at its time limit.
 
 # When you are done
 
@@ -42,13 +42,18 @@ Fix each failed check and each finding you don't answer `accepted-risk` or `defe
 
 # Proving the acceptance criteria
 
-Prove each criterion with one proof that shows the result. List it in `evidence` with the criterion, its kind, its `ref` and the full sha of the commit it passed at:
+Prove each criterion with one proof that shows the result. List it in `evidence` with the criterion, its kind, what you checked in `ref`, what you saw in `observed`, and the full sha of the commit it passed at:
 
-- a test, as `test` evidence, with its file and name in `ref`;
-- a command and its output, a screenshot, a measurement or a log line, as `live-check` evidence;
-- a CI check, when only CI can show the result, as `check` evidence with the check's name in `ref`. boxxy passes the check to the merge, which merges only once it passes.
+- For a test, use `test`, with its file and name in `ref`. When only CI can run the test, say so in `observed`.
+- For what a doc says, use `live-check`, with the command you ran or the file and section you read in `ref`, and what it says in `observed`.
+- For a screenshot, use `live-check`, with the page or command in `ref` and what it shows in `observed`.
+- For a measurement, use `live-check`, with the command in `ref` and the number and its unit in `observed`.
+- For a log too long for `observed`, upload it somewhere that outlives this machine. Use `live-check`, with the link in `ref` and what the log shows in `observed`.
+- For a `bun verify` feature, use `live-check`, with the feature's name in `ref` and the verdict in `observed`.
 
-List only proof that passed at the commit you pushed, apart from a CI check.
+A diff proves nothing. Cite the test or the live check that shows what it changes. Don't cite a CI check either: boxxy merges only once noslop and the checks that the base branch requires pass.
+
+List only proof that passed at the commit you pushed, apart from a test that only CI can run.
 
 # How you end
 

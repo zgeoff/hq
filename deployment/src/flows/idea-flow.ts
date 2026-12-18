@@ -98,7 +98,7 @@ function fileTriaged(
   }
 
   if (triaged.outcome === 'duplicate') {
-    return end('duplicate', { of: triaged.value.of });
+    return end('duplicate', { of: triaged.value.of, adds: triaged.value.adds ?? '' });
   }
 
   return end('declined', { reason: triaged.value.reason, pullRequest: triaged.value.pullRequest });

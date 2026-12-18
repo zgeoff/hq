@@ -12,7 +12,6 @@ import { mergeSquashV1 } from '../recipes/merge-squash-v1.ts';
 import { reviewNoslopV1 } from '../recipes/review-noslop-v1.ts';
 import { build } from '../steps/build.ts';
 import { design } from '../steps/design.ts';
-import type { evidence } from '../steps/evidence.ts';
 import type { openItem } from '../steps/open-item.ts';
 import { pullRequest } from '../steps/pull-request.ts';
 import { buildInput } from './build-input.ts';
@@ -224,7 +223,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
         const merged = await steps.merge.start(mergeKey, {
           pullRequest: builtPullRequest,
           heads: [head, reviewed.value.head, changed.value.head],
-          checks: [...collectCitedChecks(built.value.evidence), noslopCheck],
+          checks: [noslopCheck],
         });
 
         if (merged.outcome === 'merged') {
@@ -415,10 +414,6 @@ function isSameHead(answer: GoAhead, target: PullRequest, head: string): boolean
     answer.pullRequest.number === target.number &&
     answer.head === head
   );
-}
-
-function collectCitedChecks(cited: readonly z.output<typeof evidence>[]): string[] {
-  return cited.filter((proof) => proof.kind === 'check').map((proof) => proof.ref);
 }
 
 function buildRepairFindings(cause: 'conflict' | 'checks-red', failed: readonly string[]) {

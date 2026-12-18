@@ -267,7 +267,7 @@ test('it starts the first build with the item as triage wrote it', async () => {
   ]);
 });
 
-test('it merges the heads that review passed and changed-paths listed, with each cited check', async () => {
+test('it merges the heads that review passed and changed-paths listed, and gates on no cited check', async () => {
   const item = {
     key: 'idea/empty-titles/bug',
     type: 'bug',
@@ -334,7 +334,7 @@ test('it merges the heads that review passed and changed-paths listed, with each
           'b2c3d4eb2c3d4eb2c3d4eb2c3d4eb2c3d4eb2c3d',
           'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
         ],
-        checks: ['ci / e2e', 'noslop'],
+        checks: ['noslop'],
       },
       continues: null,
       fields: {},

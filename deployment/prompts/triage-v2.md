@@ -16,7 +16,7 @@ boxxy loads none of the repo's own agent instructions, so read the repo's `AGENT
 
 1. Read the code, the docs and the recent pull requests to learn what the change would touch. For a bug, run a reproduction when one is cheap and changes nothing, and keep its output.
 2. When a merged pull request already does the work, end `declined` with that pull request.
-3. When the request repeats another item, end `duplicate` with that item's key.
+3. When the request repeats another item, end `duplicate` with that item's key, and say what this request adds that the other item lacks.
 4. Set the item type:
 
    - `bug`: fixes wrong behaviour.
@@ -39,7 +39,7 @@ I decide the high-level architecture and the stack. When the request leaves eith
 End with one of these outcomes as your structured output:
 
 - `accepted`: the item `type`, the `designMode`, the `body`, the `acceptance` lines, `waitsFor` and your `friction`.
-- `duplicate`: `of`, the key of the item this request repeats, and your `friction`.
+- `duplicate`: `of`, the key of the item this request repeats, `adds`, what this request says that the other item lacks, or an empty string, and your `friction`.
 - `declined`: the `reason`, the `pullRequest` that already does the work as `{ repo, number }`, and your `friction`.
 - `needs-owner`: the `question` I answer, and your `friction`. Say in the question what you could tell and what's unclear. My answer reaches your next run in the request's `answer`.
 - `split`: the `parts`, and your `friction`.

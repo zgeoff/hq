@@ -136,7 +136,7 @@ test('it files each part of a split as an idea in the repo the part names, and e
   });
 });
 
-test('it ends a duplicate with the item it repeats, and files nothing', async () => {
+test('it ends a duplicate with the item it repeats and what it adds, and files nothing', async () => {
   const item = {
     key: 'idea/empty-titles-again',
     type: 'idea',
@@ -147,6 +147,7 @@ test('it ends a duplicate with the item it repeats, and files nothing', async ()
 
   const history = buildHistory(ideaFlow).done('triage', 'triage/1', 'duplicate', {
     of: 'idea/empty-titles',
+    adds: 'It happens on import too.',
     friction: [],
   });
 
@@ -154,7 +155,11 @@ test('it ends a duplicate with the item it repeats, and files nothing', async ()
 
   expect({ intents: evaluation.intents, verdict: evaluation.verdict }).toStrictEqual({
     intents: [],
-    verdict: { kind: 'end', reason: 'duplicate', value: { of: 'idea/empty-titles' } },
+    verdict: {
+      kind: 'end',
+      reason: 'duplicate',
+      value: { of: 'idea/empty-titles', adds: 'It happens on import too.' },
+    },
   });
 });
 
