@@ -151,7 +151,7 @@ test('it holds an item whose build names a pull request in another repo', async 
 
   expect({ intents: evaluation.intents, verdict: evaluation.verdict }).toStrictEqual({
     intents: [],
-    verdict: { kind: 'hold', reason: 'build named a pull request in another repo', key: null },
+    verdict: { kind: 'hold', reason: 'build named a pull request in another repo', key: 'build/1' },
   });
 });
 

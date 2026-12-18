@@ -1309,7 +1309,11 @@ test('it holds the item with the name of a merge outcome it cannot act on', asyn
 
   const evaluation = await evaluate({ flow: buildBugFlow, item, history });
 
-  expect(evaluation.verdict).toStrictEqual({ kind: 'hold', reason: 'merge closed', key: null });
+  expect(evaluation.verdict).toStrictEqual({
+    kind: 'hold',
+    reason: 'merge closed',
+    key: 'merge/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11/1',
+  });
 });
 
 test("it holds on the merge's key once each attempt stalls, so a person can retry the merge", async () => {
@@ -1410,7 +1414,7 @@ test('it holds the item when review requests changes on a head the build did not
 
   expect({ intents: evaluation.intents, verdict: evaluation.verdict }).toStrictEqual({
     intents: [],
-    verdict: { kind: 'hold', reason: 'review or changed-paths failed', key: null },
+    verdict: { kind: 'hold', reason: 'review or changed-paths failed', key: 'review/1' },
   });
 });
 
@@ -1439,7 +1443,11 @@ test('it holds the item when the build ends blocked', async () => {
 
   const evaluation = await evaluate({ flow: buildBugFlow, item, history });
 
-  expect(evaluation.verdict).toStrictEqual({ kind: 'hold', reason: 'build blocked', key: null });
+  expect(evaluation.verdict).toStrictEqual({
+    kind: 'hold',
+    reason: 'build blocked',
+    key: 'build/1',
+  });
 });
 
 test('it ends a rollout child flagged, before review, when its builder names something unusual', async () => {

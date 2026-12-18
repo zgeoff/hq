@@ -73,7 +73,7 @@ export const designOnlyFlow = defineFlow({
     });
 
     if (ran.outcome !== 'designed') {
-      return hold(`design ${ran.outcome}`);
+      return hold(`design ${ran.outcome}`, { retry: 'design' });
     }
 
     const suggestions = {

@@ -160,7 +160,11 @@ test('it holds the item when the design ends blocked', async () => {
 
   const evaluation = await evaluate({ flow: designOnlyFlow, item, history });
 
-  expect(evaluation.verdict).toStrictEqual({ kind: 'hold', reason: 'design blocked', key: null });
+  expect(evaluation.verdict).toStrictEqual({
+    kind: 'hold',
+    reason: 'design blocked',
+    key: 'design',
+  });
 });
 
 test('it ends an attended design item with the design the owner sent, and reports its location', async () => {
