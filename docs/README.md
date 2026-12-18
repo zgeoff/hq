@@ -12,3 +12,5 @@
   atc reporter.
 - [Deployment design](./design/deployment/README.md): the design of the recipes and flows still to
   build.
+- [Red main](./design/red-main.md): the design of the source that files a bug when a repo's main
+  breaks, and of the plug-in that follows pepys for it.

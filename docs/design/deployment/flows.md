@@ -109,9 +109,9 @@ const audits = ['architecture', 'ci', 'cost', 'delivery', 'docs', 'mistakes', 'v
 export const weeklyAudits = defineSource({
   name: 'weekly-audits',
   on: schedule('0 6 * * 1', { timezone: 'UTC' }),
-  file: ({ firedAt }) =>
+  file: ({ at }) =>
     audits.map((name) => ({
-      key: `audit/${name}/${firedAt.slice(0, 10)}`,
+      key: `audit/${name}/${at.slice(0, 10)}`,
       type: 'audit',
       title: `Weekly ${name} audit`,
       fields: { skill: `audit-${name}` },
