@@ -100,6 +100,12 @@ item when the build ends `blocked` or names a pull request outside the item's re
 requests changes on a head the build didn't push, when the merge ends with an outcome other than
 `merged`, `repair` or `stale`, or when a step's attempts run out.
 
+Each hold on a step's answer names that step's key, so once you fix the cause, `boxxy run retry`
+runs the step again, and the flow carries on from it. A `blocked` build names `build/<round>`, a
+review or changed-paths step that failed names its own key, and a merge names
+`merge/<head>/<round>`, such as a merge refused because the repo is off the merge job's list. A
+design that ends `blocked` or `abandoned` names `design`.
+
 The merge recipe, `merge-squash-v1`, runs a `stalled` merge again until its attempts run out. While
 a required check is pending, the `@boxxy/github` merge job waits for it, up to a minute before the
 recipe's timeout. A CI run longer than both attempts' waits holds the item on the merge's key with

@@ -92,7 +92,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
         const ran = await runDesign(item, steps.design, tools);
 
         if (ran.kind === 'held') {
-          return hold(ran.reason);
+          return hold(ran.reason, { retry: 'design' });
         }
 
         designed = ran.designed;
@@ -134,7 +134,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
         );
 
         if (built.outcome !== 'built') {
-          return hold(`build ${built.outcome}`);
+          return hold(`build ${built.outcome}`, { retry: `build/${round}` });
         }
 
         const builtPullRequest = built.value.pullRequest;
@@ -151,17 +151,17 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
           return end('flagged', { pullRequest: builtPullRequest, note: built.value.unusual });
         }
 
+        const reviewKey = `review/${round}`;
+        const changedKey = `changed-paths/${builtPullRequest.repo}/${builtPullRequest.number}/${head}`;
+
         const [reviewed, changed] = await Promise.all([
-          steps.review.start(`review/${round}`, {
+          steps.review.start(reviewKey, {
             pullRequest: builtPullRequest,
             head,
             earlierHead,
             fixes: findingsFromReview,
           }),
-          steps.changedPaths.start(
-            `changed-paths/${builtPullRequest.repo}/${builtPullRequest.number}/${head}`,
-            { pullRequest: builtPullRequest, head },
-          ),
+          steps.changedPaths.start(changedKey, { pullRequest: builtPullRequest, head }),
         ]);
 
         earlierHead = head;
@@ -178,7 +178,9 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
         }
 
         if (reviewed.outcome !== 'passed' || changed.outcome !== 'listed') {
-          return hold('review or changed-paths failed');
+          return hold('review or changed-paths failed', {
+            retry: reviewed.outcome === 'passed' ? changedKey : reviewKey,
+          });
         }
 
         findingsFromReview = false;
@@ -218,7 +220,9 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
           }
         }
 
-        const merged = await steps.merge.start(`merge/${head}/${round}`, {
+        const mergeKey = `merge/${head}/${round}`;
+
+        const merged = await steps.merge.start(mergeKey, {
           pullRequest: builtPullRequest,
           heads: [head, reviewed.value.head, changed.value.head],
           checks: [...collectCitedChecks(built.value.evidence), noslopCheck],
@@ -256,7 +260,8 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
           continue;
         }
 
-        return hold(`merge ${merged.outcome}`);
+        // a merge a setting refused, such as a repo off the merge list, runs again on a retry
+        return hold(`merge ${merged.outcome}`, { retry: mergeKey });
       }
 
       return hold('rounds used up');

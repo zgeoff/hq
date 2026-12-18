@@ -295,7 +295,11 @@ test('it holds a feature whose design ends blocked', async () => {
 
   const evaluation = await evaluate({ flow: buildFeatureFlow, item, history });
 
-  expect(evaluation.verdict).toStrictEqual({ kind: 'hold', reason: 'design blocked', key: null });
+  expect(evaluation.verdict).toStrictEqual({
+    kind: 'hold',
+    reason: 'design blocked',
+    key: 'design',
+  });
 });
 
 test('it carries a feature from its design to merged', async () => {
