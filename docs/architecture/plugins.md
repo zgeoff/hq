@@ -79,12 +79,12 @@ adds changes nothing. It ends the review this way:
 After a review it can read, the reader runs
 `noslop check --pr <number> --repo <repo> --read-only --json` in the same environment. The check
 lists each finding still open on the pull request, an earlier round's too, with the reason noslop
-refused its answer. The review ends `passed` only when noslop's check does, so a builder hears about
-a finding nobody answered and about an answer noslop doesn't take. Name noslop's check in the
-merge's `checks` all the same, because the check can change between the review and the merge. The
-reader sums the model calls into one usage entry per provider and model, with no cost, because
-noslop prices no call. noslop counts an input token read from the cache apart from its input count,
-and boxxy counts it inside, so the reader adds the two.
+refused its answer. The review ends `passed` only when noslop's check does. A builder hears about a
+finding nobody answered and about an answer noslop doesn't take. Name noslop's check in the merge's
+`checks` all the same, because the check can change between the review and the merge. The reader
+sums the model calls into one usage entry per provider and model, with no cost, because noslop
+prices no call. noslop counts an input token read from the cache apart from its input count, and
+boxxy counts it inside, so the reader adds the two.
 
 noslop can post its review of a head newer than the build's before the flow refuses that result. The
 review is of real code on the pull request, so it reaches the owner as one extra review comment, and

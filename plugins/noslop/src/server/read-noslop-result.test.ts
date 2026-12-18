@@ -202,17 +202,20 @@ test('it asks for changes on each finding the check holds open, with the reason,
     Promise.resolve(check),
   );
 
-  expect(outcome.result).toStrictEqual({
-    outcome: 'changes-requested',
-    value: {
-      head: '2222222222222222222222222222222222222222',
-      findings: [
-        'src/boil.ts:14 The boil time ignores the altitude',
-        'The fix of finding bbbbbbbbbbbbbbbb does not hold: The timer still rounds down.',
-        'noslop could not judge the fix of finding cccccccccccccccc: The file passes the limit.',
-        'noslop still holds the finding dddddddddddddddd open, "The kettle boils dry": only a repo admin gives accepted-risk. Reply in its thread on the pull request with an answer noslop takes.',
-      ],
+  expect(outcome).toStrictEqual({
+    result: {
+      outcome: 'changes-requested',
+      value: {
+        head: '2222222222222222222222222222222222222222',
+        findings: [
+          'src/boil.ts:14 The boil time ignores the altitude',
+          'The fix of finding bbbbbbbbbbbbbbbb does not hold: The timer still rounds down.',
+          'noslop could not judge the fix of finding cccccccccccccccc: The file passes the limit.',
+          'noslop still holds the finding dddddddddddddddd open, "The kettle boils dry": only a repo admin gives accepted-risk. Reply in its thread on the pull request with an answer noslop takes.',
+        ],
+      },
     },
+    usage: { kind: 'reported', models: [], cost: null },
   });
 });
 
@@ -233,12 +236,15 @@ test('it asks for changes with the title of a check that fails with no open find
     () => Promise.resolve(check),
   );
 
-  expect(outcome.result).toStrictEqual({
-    outcome: 'changes-requested',
-    value: {
-      head: '2222222222222222222222222222222222222222',
-      findings: ["noslop's check fails: 1 finding comments hold a marker noslop cannot read."],
+  expect(outcome).toStrictEqual({
+    result: {
+      outcome: 'changes-requested',
+      value: {
+        head: '2222222222222222222222222222222222222222',
+        findings: ["noslop's check fails: 1 finding comments hold a marker noslop cannot read."],
+      },
     },
+    usage: { kind: 'reported', models: [], cost: null },
   });
 });
 
@@ -248,8 +254,11 @@ test('it fails a review whose check printed no result, with the last error line'
     () => Promise.resolve({ code: 1, stdout: '', stderr: 'error: GitHub answered 502\n' }),
   );
 
-  expect(outcome.result).toStrictEqual({
-    outcome: 'failed',
-    value: { reason: expect.stringContaining('error: GitHub answered 502') },
+  expect(outcome).toStrictEqual({
+    result: {
+      outcome: 'failed',
+      value: { reason: expect.stringContaining('error: GitHub answered 502') },
+    },
+    usage: { kind: 'reported', models: [], cost: null },
   });
 });

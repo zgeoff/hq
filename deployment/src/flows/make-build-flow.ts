@@ -15,6 +15,7 @@ import { design } from '../steps/design.ts';
 import type { openItem } from '../steps/open-item.ts';
 import { pullRequest } from '../steps/pull-request.ts';
 import { buildInput } from './build-input.ts';
+import { buildWaitedFiling } from './build-waited-filing.ts';
 import { designWantedReport, designedMessage, toJsonl } from './constants.ts';
 import { getItemText } from './get-item-text.ts';
 import { readSteeringMessage } from './read-steering-message.ts';
@@ -81,10 +82,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
     facts: { 'item.held': [toJsonl] },
     async run(item, steps, tools) {
       for (const waited of item.fields.waitsFor) {
-        await tools.items.file(waited.type, waited.key, {
-          ...waited.filing,
-          body: waited.filing.body ?? '',
-        });
+        await tools.items.file(waited.type, waited.key, buildWaitedFiling(waited.filing));
       }
 
       let designed: Designed | null = null;
