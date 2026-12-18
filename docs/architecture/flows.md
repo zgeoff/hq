@@ -69,8 +69,9 @@ The flow acts on each outcome of triage this way:
 - `accepted` files one item of the type triage set, under `<idea key>/<type>`, with triage's body,
   acceptance lines, design mode and the items it waits for, and the idea ends.
 - `split` files each part as an `idea`, in the repo the part names, and the idea ends.
-- `duplicate` and `declined` end the idea with triage's value. A duplicate's `adds` says what the
-  request holds that the other item lacks, for you to add to that item.
+- `duplicate` ends the idea with the key of the item it repeats, and with what the request adds that
+  the other item lacks, for you to add to that item. That text is empty when triage gives none.
+- `declined` ends the idea with the reason and the pull request that already does the work.
 - `needs-owner` sends a `question` report and waits for an `answer` message. It then runs triage
   again under the next key, with the answer as input, continuing the session that asked.
 

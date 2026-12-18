@@ -38,7 +38,7 @@ boxxy loads none of the repo's own agent instructions, so read the repo's `AGENT
 3. Push once and open the pull request. The push runs the repo's checks, so wait for it in the background. When a push takes more than 10 minutes, note how long it took in `friction`, and carry on.
 4. When the repo has a `bun verify` setup, publish the verify report, as the `verify` skill says.
 5. List one proof for each acceptance criterion in `evidence`, as "Proving the acceptance criteria" says.
-6. End with `built`, as "How you end" says. Don't wait for CI.
+6. End with `built`, as "How you end" says. Don't wait for CI, apart from a job that "Proving the acceptance criteria" tells you to wait for.
 
 End with `blocked` when an action is refused or you can't prove a criterion. Push what you have first.
 
@@ -50,16 +50,16 @@ Fix each failed check and each finding you don't answer `accepted-risk` or `defe
 
 Prove each criterion with one proof that shows the result. List it in `evidence` with the criterion, its kind, what you checked in `ref`, what you saw in `observed`, and the full sha of the commit it passed at:
 
-- For a test, use `test`, with its file and name in `ref`. When only CI can run the test, say so in `observed`.
+- For a test, use `test`, with its file and name in `ref`. When only CI can run the test, name its CI job in `observed`, and wait for that job to pass before you end only when the pull request could merge without it.
 - For what a doc says, use `live-check`, with the command you ran or the file and section you read in `ref`, and what it says in `observed`.
 - For a screenshot, use `live-check`, with the page or command in `ref` and what it shows in `observed`.
 - For a measurement, use `live-check`, with the command in `ref` and the number and its unit in `observed`.
-- For a log too long for `observed`, upload it somewhere that outlives this machine. Use `live-check`, with the link in `ref` and what the log shows in `observed`.
+- For a long log, use `live-check`, with the command in `ref` and only the lines that show the result in `observed`. Never upload the log.
 - For a `bun verify` feature, use `live-check`, with the feature's name in `ref` and the verdict in `observed`.
 
 A diff proves nothing. Cite the test or the live check that shows what it changes. Don't cite a CI check either: boxxy merges only once noslop and the checks that the base branch requires pass.
 
-List only proof that passed at the commit you pushed, apart from a test that only CI can run.
+List only proof that passed at the commit you pushed, apart from a test whose CI job the merge waits for.
 
 # How you end
 
