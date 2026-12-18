@@ -16,6 +16,7 @@ import type { openItem } from '../steps/open-item.ts';
 import { pullRequest } from '../steps/pull-request.ts';
 import { buildInput } from './build-input.ts';
 import { designWantedReport, designedMessage, toJsonl } from './constants.ts';
+import { getItemText } from './get-item-text.ts';
 import { readSteeringMessage } from './read-steering-message.ts';
 
 const lines = z.array(z.string());
@@ -80,7 +81,10 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
     facts: { 'item.held': [toJsonl] },
     async run(item, steps, tools) {
       for (const waited of item.fields.waitsFor) {
-        await tools.items.file(waited.type, waited.key, waited.filing);
+        await tools.items.file(waited.type, waited.key, {
+          ...waited.filing,
+          body: waited.filing.body ?? '',
+        });
       }
 
       let designed: Designed | null = null;
@@ -126,7 +130,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
           {
             repo: item.fields.repo,
             title: item.title,
-            body: item.fields.body,
+            body: getItemText(item),
             acceptance: [...(designed?.acceptance ?? item.fields.acceptance)],
             design: designed?.design ?? null,
             findings,
@@ -278,7 +282,7 @@ async function readAttendedDesign(item: BuildItem, tools: BuildTools): Promise<D
   tools.reports.designWanted.send('design-wanted', {
     title: item.title,
     repo: item.fields.repo,
-    body: item.fields.body,
+    body: getItemText(item),
     acceptance: item.fields.acceptance,
     reply: 'designed',
   });
@@ -305,7 +309,7 @@ async function runDesign(
   const ran = await designStep.start('design', {
     repo: item.fields.repo,
     title: item.title,
-    body: item.fields.body,
+    body: getItemText(item),
     acceptance: item.fields.acceptance,
   });
 
@@ -346,7 +350,11 @@ type Part = z.output<typeof design.outcomes.designed>['parts'][number];
 
 interface PartFiling {
   readonly key: string;
-  readonly filing: { readonly title: string; readonly fields: Record<string, unknown> };
+  readonly filing: {
+    readonly title: string;
+    readonly body: string;
+    readonly fields: Record<string, unknown>;
+  };
   readonly blocksItem: boolean;
 }
 
@@ -354,6 +362,9 @@ interface PartFiling {
 // waits on. The design step's schema refuses links that make a loop.
 function collectPartFilings(item: BuildItem, parts: readonly Part[]): PartFiling[] {
   const byKey = new Map(parts.map((part) => [part.key, part]));
+
+  const { body: _, ...itemFields } = item.fields;
+  const itemFiling = { title: item.title, body: getItemText(item), fields: itemFields };
 
   const keyOf = (name: string): string =>
     name === designedItem ? item.key : `${item.key}/part/${name}`;
@@ -368,17 +379,17 @@ function collectPartFilings(item: BuildItem, parts: readonly Part[]): PartFiling
       const waitedPart = byKey.get(name);
 
       return waitedPart === undefined
-        ? { type: item.type, key: item.key, filing: { title: item.title, fields: item.fields } }
+        ? { type: item.type, key: item.key, filing: itemFiling }
         : { type: partType, key: keyOf(name), filing: buildFiling(waitedPart) };
     });
 
     return {
       title: part.title,
+      body: part.body,
       fields: {
         repo: item.fields.repo,
         tell: item.fields.tell,
         designMode: 'agent',
-        body: part.body,
         acceptance: part.acceptance,
         waitsFor,
         rollout: null,

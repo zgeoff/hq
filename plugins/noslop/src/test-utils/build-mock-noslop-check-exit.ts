@@ -1,0 +1,23 @@
+import type { ProcessExit } from '@boxxy/kit/server';
+
+interface OpenFinding {
+  readonly id: string;
+  readonly title: string;
+  readonly reason: string;
+}
+
+// The exit of `noslop check --read-only --json`, which is 1 while a finding is open.
+export function buildMockNoslopCheckExit(open: readonly OpenFinding[] = []): ProcessExit {
+  const title = open.length > 0 ? `${open.length} findings are open.` : 'No open finding (0)';
+
+  return {
+    code: open.length > 0 ? 1 : 0,
+    stdout: JSON.stringify({
+      conclusion: open.length > 0 ? 'failure' : 'success',
+      title,
+      summary: '',
+      open,
+    }),
+    stderr: '',
+  };
+}

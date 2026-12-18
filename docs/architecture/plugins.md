@@ -27,7 +27,7 @@ flowchart LR
   install[server install] --> noslopServer["@zgeoff/boxxy-noslop/server"]
   install --> pathsServer["@zgeoff/boxxy-paths/server"]
   install -.-> atcServer["@zgeoff/boxxy-atc/server"]
-  noslopServer -->|"noslop review --report github --json"| noslop
+  noslopServer -->|"noslop review, then noslop check"| noslop
   pathsServer -->|"REST, read-only token"| github[GitHub]
   atcServer -->|"spawn, submit, get, kill, forget, message"| gateway[atc's gateway]
   gateway --> imp[Claude Code in an imp]
@@ -66,21 +66,25 @@ posts its review on the pull request as its App.
 The result reader parses only the fields of noslop's result that it uses, so a field that noslop
 adds changes nothing. It ends the review this way:
 
-| noslop's result                                                            | Outcome                                                  |
-| -------------------------------------------------------------------------- | -------------------------------------------------------- |
-| unreadable, such as on a failed run                                        | `failed`, with the exit code and the last line of stderr |
-| readable, with a failed exit, because a reporter failed to post            | `failed`, with the exit code and the last line of stderr |
-| a failed model call, which leaves the review partial                       | `failed`, which a recipe can run again                   |
-| a finding, a fix that noslop judged not fixed, or a fix it could not judge | `changes-requested`, with one line for each              |
-| none of these                                                              | `passed`                                                 |
+| noslop's result                                                            | Outcome                                                    |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| unreadable, such as on a failed run                                        | `failed`, with the exit code and the last line of stderr   |
+| readable, with a failed exit, because a reporter failed to post            | `failed`, with the exit code and the last line of stderr   |
+| a failed model call, which leaves the review partial                       | `failed`, which a recipe can run again                     |
+| a finding, a fix that noslop judged not fixed, or a fix it could not judge | `changes-requested`, with one line for each                |
+| a finding that noslop's check holds open                                   | `changes-requested`, with one line for each and its reason |
+| a check that printed no result                                             | `failed`, with the exit code and the last line of stderr   |
+| none of these                                                              | `passed`                                                   |
 
-A fix that is not fixed and a fix that noslop could not judge both leave the pull request's noslop
-check open, so both ask for changes. A fixes-only review checks only the findings answered as fixed,
-so it passes while a finding has no answer, and noslop's check stays red. Name noslop's check in the
-merge's `checks`, so the merge sends that pull request to repair. The reader sums the model calls
-into one usage entry per provider and model, with no cost, because noslop prices no call. noslop
-counts an input token read from the cache apart from its input count, and boxxy counts it inside, so
-the reader adds the two.
+After a review it can read, the reader runs
+`noslop check --pr <number> --repo <repo> --read-only --json` in the same environment. The check
+lists each finding still open on the pull request, an earlier round's too, with the reason noslop
+refused its answer. The review ends `passed` only when noslop's check does, so a builder hears about
+a finding nobody answered and about an answer noslop doesn't take. Name noslop's check in the
+merge's `checks` all the same, because the check can change between the review and the merge. The
+reader sums the model calls into one usage entry per provider and model, with no cost, because
+noslop prices no call. noslop counts an input token read from the cache apart from its input count,
+and boxxy counts it inside, so the reader adds the two.
 
 noslop can post its review of a head newer than the build's before the flow refuses that result. The
 review is of real code on the pull request, so it reaches the owner as one extra review comment, and
@@ -104,16 +108,16 @@ reporter, which sends boxxy's reports to an atc session.
 
 ## The server install
 
-Pass the review body from `buildNoslopReviewBody({ env })` to the process worker's `workerProcess`,
-with the other process bodies. Add `paths({ token, fetch })` to the install's plug-ins the way you
-add `@boxxy/github`'s server plug-in. Give it a token that reads the pull requests and the contents
-of every repo a flow names, and writes nothing. Add
-`atc({ url, token, skillsRoot, githubToken, fetch })`. Set `url` to atc's gateway URL and `token` to
-a bearer token whose atc grant holds the `spawn`, `read`, `kill` and `message` scopes. Set
-`skillsRoot` to the skills checkouts' folder on the atc daemon's host, and `githubToken` to a
-read-only token for the metadata of every repo a flow names. Each of these plug-ins, and
-`pepysSink`, takes `fetch` and makes every request through it, so pass the global `fetch` from the
-server's entry.
+Pass the review body from `buildNoslopReviewBody({ env }, { spawn })` to the process worker's
+`workerProcess`, with the other process bodies. Give both the same `spawn`. Add
+`paths({ token, fetch })` to the install's plug-ins the way you add `@boxxy/github`'s server
+plug-in. Give it a token that reads the pull requests and the contents of every repo a flow names,
+and writes nothing. Add `atc({ url, token, skillsRoot, githubToken, fetch })`. Set `url` to atc's
+gateway URL and `token` to a bearer token whose atc grant holds the `spawn`, `read`, `kill` and
+`message` scopes. Set `skillsRoot` to the skills checkouts' folder on the atc daemon's host, and
+`githubToken` to a read-only token for the metadata of every repo a flow names. Each of these
+plug-ins, and `pepysSink`, takes `fetch` and makes every request through it, so pass the global
+`fetch` from the server's entry.
 
 ## The doors
 

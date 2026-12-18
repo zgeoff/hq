@@ -6,6 +6,7 @@ import { design } from '../steps/design.ts';
 import { openItem } from '../steps/open-item.ts';
 import { buildInput } from './build-input.ts';
 import { designWantedReport, designedMessage, toJsonl } from './constants.ts';
+import { getItemText } from './get-item-text.ts';
 import { readSteeringMessage } from './read-steering-message.ts';
 
 const designOnlyInput = buildInput.pick({
@@ -40,14 +41,17 @@ export const designOnlyFlow = defineFlow({
   facts: { 'item.held': [toJsonl] },
   async run(item, steps, tools) {
     for (const waited of item.fields.waitsFor) {
-      await tools.items.file(waited.type, waited.key, waited.filing);
+      await tools.items.file(waited.type, waited.key, {
+        ...waited.filing,
+        body: waited.filing.body ?? '',
+      });
     }
 
     if (item.fields.designMode === 'attended') {
       tools.reports.designWanted.send('design-wanted', {
         title: item.title,
         repo: item.fields.repo,
-        body: item.fields.body,
+        body: getItemText(item),
         acceptance: item.fields.acceptance,
         reply: 'designed',
       });
@@ -68,7 +72,7 @@ export const designOnlyFlow = defineFlow({
     const ran = await step.start('design', {
       repo: item.fields.repo,
       title: item.title,
-      body: item.fields.body,
+      body: getItemText(item),
       acceptance: item.fields.acceptance,
     });
 
