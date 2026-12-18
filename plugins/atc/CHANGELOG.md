@@ -2,14 +2,16 @@
 
 ## [2.0.0](https://github.com/zgeoff/hq/compare/boxxy-atc@1.0.1...boxxy-atc@2.0.0) (2026-12-18)
 
-
 ### ⚠ BREAKING CHANGES
 
-* **plugins:** the server configs of the paths, atc and pepys plugins require a fetch, which each plugin calls for every request.
+- **plugins:** the server configs of the paths, atc and pepys plugins require a fetch, which each
+  plugin calls for every request.
 
 ### Bug Fixes
 
-* **plugins:** send atc's gateway requests through the passed fetch ([#106](https://github.com/zgeoff/hq/issues/106)) ([f5f5d3d](https://github.com/zgeoff/hq/commit/f5f5d3d762aa39ce04e9407319a32259f77efbce))
+- **plugins:** send atc's gateway requests through the passed fetch
+  ([#106](https://github.com/zgeoff/hq/issues/106))
+  ([f5f5d3d](https://github.com/zgeoff/hq/commit/f5f5d3d762aa39ce04e9407319a32259f77efbce))
 
 ## [1.0.1](https://github.com/zgeoff/hq/compare/boxxy-atc@1.0.0...boxxy-atc@1.0.1) (2026-12-17)
 
