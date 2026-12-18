@@ -37,7 +37,8 @@
   "devDependencies": {
     "@pepys/cli": "catalog:",
     "@pepys/ingest": "catalog:",
-    "@pepys/testing": "catalog:"
+    "@pepys/testing": "catalog:",
+    "@zgeoff/std": "catalog:"
   },
   "engines": {
     "bun": ">=1.3"

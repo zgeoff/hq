@@ -2,6 +2,7 @@ import { createIngest, createMemoryFactLog, noSenderProof } from '@pepys/ingest'
 import { checkDeployment, createLogger, toStreamName, toStreamOffset } from '@pepys/kit';
 import type { FactEnvelope } from '@pepys/kit';
 import { applyFactLog, createTestStore } from '@pepys/testing';
+import { systemClock } from '@zgeoff/std';
 import type { z } from 'zod';
 import { boxxyFamilies } from '../boxxy-families.ts';
 import { pepysPlugin } from '../pepys-plugin.ts';
@@ -35,17 +36,19 @@ export async function createIngestStandIn(options: IngestStandInOptions): Promis
     throw new Error(`the plug-in fails the deployment check: ${JSON.stringify(checked.failure)}`);
   }
 
-  const log = createMemoryFactLog(streams);
+  const log = createMemoryFactLog({ streams, clock: systemClock });
 
   const store = await createTestStore({ plugins: [pepysPlugin] });
 
+  // boxxy's source only receives, so ingest never pulls through this fetch.
   const ingest = createIngest({
     deployment: checked.value,
     secrets: { PEPYS_BOXXY_TOKEN: options.token },
     log,
     senderProof: noSenderProof,
     appendRetry: { maxAttempts: 1, retryDelayMs: 0 },
-    now: () => Date.now(),
+    clock: systemClock,
+    fetch: () => Promise.reject(new Error('the ingest stand-in makes no outside call')),
     logger: createLogger({ write: () => null }),
   });
 
