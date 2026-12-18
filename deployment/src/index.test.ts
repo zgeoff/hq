@@ -13,6 +13,7 @@ test('it passes the check with what its own plug-ins declare as installed', () =
     functions: plugins.flatMap((plugin) => plugin.functions ?? []).map((handle) => handle.name),
     processes: plugins.flatMap((plugin) => plugin.processes ?? []).map((handle) => handle.name),
     reporters: plugins.flatMap((plugin) => plugin.reporters ?? []).map((reporter) => reporter.name),
+    events: plugins.flatMap((plugin) => plugin.events ?? []).map((event) => event.name),
   });
 
   expect(checked).toMatchObject({ ok: true });
