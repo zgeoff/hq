@@ -3,7 +3,7 @@ import { buildMockItemFiled } from './build-mock-item-filed.ts';
 import { createIngestStandIn } from './create-ingest-stand-in.ts';
 
 async function setupTest() {
-  const standIn = await createIngestStandIn({ token: 'pepys-token' });
+  const standIn = await createIngestStandIn({ token: 'pepys-token', fetch });
 
   onTestFinished(() => standIn[Symbol.asyncDispose]());
 

@@ -12,6 +12,9 @@ import type { costSchema } from '../queries/cost-schema.ts';
 export interface IngestStandInOptions {
   // the value of the boxxy path's token variable
   readonly token: string;
+
+  // the fetch that ingest sends a source's pulls through
+  readonly fetch: (request: Request) => Promise<Response>;
 }
 
 export interface IngestStandIn extends AsyncDisposable {
@@ -40,7 +43,6 @@ export async function createIngestStandIn(options: IngestStandInOptions): Promis
 
   const store = await createTestStore({ plugins: [pepysPlugin] });
 
-  // boxxy's source only receives, so ingest never pulls through this fetch.
   const ingest = createIngest({
     deployment: checked.value,
     secrets: { PEPYS_BOXXY_TOKEN: options.token },
@@ -48,7 +50,7 @@ export async function createIngestStandIn(options: IngestStandInOptions): Promis
     senderProof: noSenderProof,
     appendRetry: { maxAttempts: 1, retryDelayMs: 0 },
     clock: systemClock,
-    fetch: () => Promise.reject(new Error('the ingest stand-in makes no outside call')),
+    fetch: options.fetch,
     logger: createLogger({ write: () => null }),
   });
 
