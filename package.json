@@ -20,7 +20,7 @@
       "@boxxy/dispatch": "0.9.11",
       "@boxxy/github": "0.10.0",
       "@boxxy/kit": "0.10.0",
-      "@boxxy/model": "0.9.11",
+      "@boxxy/model": "0.10.0",
       "@boxxy/prompt-template": "0.10.0",
       "@boxxy/reporter-jsonl": "0.10.0",
       "@boxxy/store-sqlite": "0.9.11",
