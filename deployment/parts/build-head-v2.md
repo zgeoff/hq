@@ -4,7 +4,7 @@ The item is in `<request>` below, as the JSON of the build step's input: the rep
 {{ input }}
 </request>
 
-`design` holds the design's text or its location when a design ran, and is null otherwise. `findings` holds what the last review, merge or go-ahead sent back, and is empty on the first round. `notes` holds facts about the item, such as why an earlier attempt failed.
+`design` holds the design's text or its location when a design ran, and is null otherwise. `findings` holds what the last review, merge or go-ahead sent back, and is empty on the first round. `notes` holds facts about the item, such as the rollout it belongs to, and is often empty.
 
 # Where you sit
 

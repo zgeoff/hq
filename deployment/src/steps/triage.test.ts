@@ -21,7 +21,16 @@ test.each<[string, z.ZodType, unknown]>([
       friction: [],
     },
   ],
-  ['duplicate', triage.outcomes.duplicate, { of: 'idea/empty-titles', friction: [] }],
+  [
+    'duplicate',
+    triage.outcomes.duplicate,
+    { of: 'idea/empty-titles', adds: 'It happens on import too.', friction: [] },
+  ],
+  [
+    'duplicate recorded before `adds`',
+    triage.outcomes.duplicate,
+    { of: 'idea/empty-titles', friction: [] },
+  ],
   [
     'declined',
     triage.outcomes.declined,

@@ -14,6 +14,13 @@ test.each<[string, z.ZodType, unknown]>([
           criterion: 'An empty title is refused.',
           kind: 'test',
           ref: 'src/save-note.test.ts: it refuses a note with an empty title',
+          observed: 'The test passed.',
+          commit: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678',
+        },
+        {
+          criterion: 'A build recorded before `observed` still parses.',
+          kind: 'check',
+          ref: 'ci / e2e',
           commit: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678',
         },
       ],

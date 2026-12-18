@@ -179,6 +179,7 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
 
 - Every filing a flow makes is keyed from the filing item's key, so a second evaluation files none
   twice.
+- A build's open item files once for its repo and title, however many rounds report it.
 - An open item names its repo when its fix belongs in another; the flow files it there with that
   repo in its fields, and in the item's own repo otherwise.
 - The flow merges only a head that review passed, that `changed-paths` listed, and, when a path
@@ -191,7 +192,7 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
   trusts his lead agent to speak for him.
 - A `changes` answer sends the build back with the owner's findings, and a later head needs its own
   go-ahead.
-- Every `check` evidence the build cited goes in the merge's `checks`.
+- The merge's `checks` hold only noslop's check. The evidence a builder lists gates nothing.
 - A rollout child never merges a head its builder flagged.
 - An attended design adds no seat: the owner's capacity is his own.
 

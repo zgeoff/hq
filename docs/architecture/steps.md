@@ -59,11 +59,11 @@ rule, so ask for the full sha in the build prompt too.
 The steps share a pull request, an open item, a piece of evidence, a commit sha, and the friction
 list, each in its own module under `deployment/src/steps/`. The pull request is the merge step's own
 shape, as described in [the pull request shape](./plugins.md#the-pull-request-shape). A piece of
-evidence is the proof a builder chose for one criterion, and its `ref` holds a test's file and name,
-a command and its output, or a CI check. An open item is work an agent found and didn't do, which
-the flow files as an `idea`; its `repo` is the repo the fix belongs in, when that isn't the item's
-own. Triage's `accepted` is one of the item types listed in the `triage` step, in
-`deployment/src/steps/triage.ts`.
+evidence is the proof a builder chose for one criterion: its `ref` holds what the builder checked,
+such as a test's file and name or a command, and its `observed` holds what the builder saw. An open
+item is work an agent found and didn't do, which the flow files as an `idea`; its `repo` is the repo
+the fix belongs in, when that isn't the item's own. Triage's `accepted` is one of the item types
+listed in the `triage` step, in `deployment/src/steps/triage.ts`.
 
 A change to a shared shape changes every outcome that holds it, so only grow a shared shape's JSON
 Schema. You may still tighten a shared shape with a refinement, because it leaves the JSON Schema as

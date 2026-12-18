@@ -12,7 +12,6 @@ import { mergeSquashV1 } from '../recipes/merge-squash-v1.ts';
 import { reviewNoslopV1 } from '../recipes/review-noslop-v1.ts';
 import { build } from '../steps/build.ts';
 import { design } from '../steps/design.ts';
-import type { evidence } from '../steps/evidence.ts';
 import type { openItem } from '../steps/open-item.ts';
 import { pullRequest } from '../steps/pull-request.ts';
 import { buildInput } from './build-input.ts';
@@ -106,6 +105,9 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
       const sendBacks = new Map<SendBackCause, number>();
       const goAheads = new Map<string, GoAhead>();
 
+      // the open items that earlier rounds filed, each as its repo and title
+      const filedItems = new Set<string>();
+
       let findings: string[] = [];
       let findingsFromReview = false;
       let earlierHead: string | null = null;
@@ -140,7 +142,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
         const builtPullRequest = built.value.pullRequest;
         const head = built.value.head;
 
-        fileOpenItems(item, round, built.value.openItems, tools);
+        fileOpenItems({ item, round, openItems: built.value.openItems, filedItems }, tools);
 
         // the merge can write to every repo on its list, so a build may name only its own item's
         if (builtPullRequest.repo !== item.fields.repo) {
@@ -224,7 +226,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
         const merged = await steps.merge.start(mergeKey, {
           pullRequest: builtPullRequest,
           heads: [head, reviewed.value.head, changed.value.head],
-          checks: [...collectCitedChecks(built.value.evidence), noslopCheck],
+          checks: [noslopCheck],
         });
 
         if (merged.outcome === 'merged') {
@@ -391,19 +393,35 @@ function collectPartFilings(item: BuildItem, parts: readonly Part[]): PartFiling
   }));
 }
 
-// Files each open item as an idea, in the repo its fix belongs in, without waiting on it.
-function fileOpenItems(
-  item: BuildItem,
-  round: number,
-  openItems: readonly z.output<typeof openItem>[],
-  tools: BuildTools,
-): void {
-  for (const [index, found] of openItems.entries()) {
-    void tools.items.file('idea', `${item.key}/build/${round}/open-item-${index + 1}`, {
-      title: found.title,
-      body: found.body,
-      fields: { repo: found.repo ?? item.fields.repo },
-    });
+interface OpenItemsReport {
+  readonly item: BuildItem;
+  readonly round: number;
+  readonly openItems: readonly z.output<typeof openItem>[];
+
+  // the items filed so far, which each filing adds to
+  readonly filedItems: Set<string>;
+}
+
+// Files each open item as an idea, in the repo its fix belongs in, without waiting on it. A builder
+// reports the same item again in a later round, so a title already filed for that repo is skipped.
+function fileOpenItems(report: OpenItemsReport, tools: BuildTools): void {
+  for (const [index, found] of report.openItems.entries()) {
+    const repo = found.repo ?? report.item.fields.repo;
+    const filed = JSON.stringify([repo, found.title]);
+
+    if (!report.filedItems.has(filed)) {
+      report.filedItems.add(filed);
+
+      void tools.items.file(
+        'idea',
+        `${report.item.key}/build/${report.round}/open-item-${index + 1}`,
+        {
+          title: found.title,
+          body: found.body,
+          fields: { repo },
+        },
+      );
+    }
   }
 }
 
@@ -415,10 +433,6 @@ function isSameHead(answer: GoAhead, target: PullRequest, head: string): boolean
     answer.pullRequest.number === target.number &&
     answer.head === head
   );
-}
-
-function collectCitedChecks(cited: readonly z.output<typeof evidence>[]): string[] {
-  return cited.filter((proof) => proof.kind === 'check').map((proof) => proof.ref);
 }
 
 function buildRepairFindings(cause: 'conflict' | 'checks-red', failed: readonly string[]) {
