@@ -101,9 +101,9 @@ requests changes on a head the build didn't push, when the merge ends with an ou
 `merged`, `repair` or `stale`, or when a step's attempts run out.
 
 Each hold on a step's answer names that step's key, so once you fix the cause, `boxxy run retry`
-runs the step again, and the flow carries on from it. A `blocked` build names `build/<round>`, a
-review or changed-paths step that failed names its own key, and a merge names
-`merge/<head>/<round>`, such as a merge refused because the repo is off the merge job's list. A
+runs the step again, and the flow carries on from it. A build that ends `blocked` or names a pull
+request in another repo names its build key, a review that didn't pass names its review key, and a
+merge names its merge key, such as a merge refused because the repo is off the merge job's list. A
 design that ends `blocked` or `abandoned` names `design`.
 
 The merge recipe, `merge-squash-v1`, runs a `stalled` merge again until its attempts run out. While

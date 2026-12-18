@@ -144,7 +144,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
 
         // the merge can write to every repo on its list, so a build may name only its own item's
         if (builtPullRequest.repo !== item.fields.repo) {
-          return hold('build named a pull request in another repo');
+          return hold('build named a pull request in another repo', { retry: `build/${round}` });
         }
 
         if (item.fields.rollout !== null && built.value.unusual !== null) {
@@ -178,9 +178,8 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
         }
 
         if (reviewed.outcome !== 'passed' || changed.outcome !== 'listed') {
-          return hold('review or changed-paths failed', {
-            retry: reviewed.outcome === 'passed' ? changedKey : reviewKey,
-          });
+          // changed-paths has no answer but `listed`, so only the review can be the one that failed
+          return hold('review or changed-paths failed', { retry: reviewKey });
         }
 
         findingsFromReview = false;
