@@ -179,6 +179,7 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
 
 - Every filing a flow makes is keyed from the filing item's key, so a second evaluation files none
   twice.
+- A build's open item files once for its repo and title, however many rounds report it.
 - An open item names its repo when its fix belongs in another; the flow files it there with that
   repo in its fields, and in the item's own repo otherwise.
 - The flow merges only a head that review passed, that `changed-paths` listed, and, when a path
