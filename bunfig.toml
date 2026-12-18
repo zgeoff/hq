@@ -34,7 +34,6 @@ minimumReleaseAgeExcludes = [
   "@pepys/contract",
   "@pepys/ingest",
   "@pepys/kit",
-  "@pepys/kysely-turso",
   "@pepys/schema",
   "@pepys/store-turso",
   "@pepys/testing",

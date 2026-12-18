@@ -7,7 +7,7 @@ import { createIngestStandIn } from '../test-utils/create-ingest-stand-in.ts';
 import { pepysSink } from './pepys-sink.ts';
 
 async function setupTest() {
-  const standIn = await createIngestStandIn({ token: 'pepys-token' });
+  const standIn = await createIngestStandIn({ token: 'pepys-token', fetch });
 
   onTestFinished(() => standIn[Symbol.asyncDispose]());
 
