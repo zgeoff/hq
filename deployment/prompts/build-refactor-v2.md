@@ -24,12 +24,13 @@ boxxy loads none of the repo's own agent instructions, so read the repo's `AGENT
 - Hold the work to the `engineering-principles` skill.
 - Fix every defect you meet in this repo in this pull request, whatever its size. Report work in `openItems` only when it needs a design of its own or its fix belongs in another repo. boxxy files each open item as an idea, and triage sets its type, so say in its body what kind of work you think it is. When the fix belongs in another repo, set its `repo` to that repo, as `owner/name`. Otherwise set `repo` to null.
 - Run a long command in the background, because your shell stops a foreground command at its time limit.
+- Wait inside your turn for each command and subagent whose result you need. When you end your turn, you end the build, even while they run. Have each one write a result file as its last step. Use a new result file for each run, because the loop would stop at once on an old one. For a command, write its exit status there, such as `<command> > <log_file> 2>&1; echo $? > <result_file>`. Wait for the file with a foreground loop, such as `until [ -s <result_file> ]; do sleep 2; done`. When the loop hits your shell's time limit, check whether the work is still running. If it is, start the loop again. If it has stopped, read its output and run it again.
 
 # When you are done
 
 1. Review the whole diff once with the `second-opinion` skill, and fix what it finds.
 2. Rebase onto the latest base branch. When the repo has a `bun verify` setup, verify your change as its `verify` skill says: drive what the change touches, record a verdict, and update a feature's map when you changed how the feature behaves. Then stop the app.
-3. Push once and open the pull request. The push runs the repo's checks, so wait for it in the background. When a push takes more than 10 minutes, note how long it took in `friction`, and carry on.
+3. Push once and open the pull request. The push runs the repo's checks, so run it in the background, and wait for it inside your turn. When a push takes more than 10 minutes, note how long it took in `friction`, and carry on.
 4. When the repo has a `bun verify` setup, publish the verify report, as the `verify` skill says.
 5. List one proof for each acceptance criterion in `evidence`, as "Proving the acceptance criteria" says.
 6. End with `built`, as "How you end" says. Don't wait for CI, apart from a job that "Proving the acceptance criteria" tells you to wait for.
