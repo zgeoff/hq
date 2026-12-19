@@ -64,7 +64,7 @@ The other agent steps, each with its input and then its outcomes. Every outcome 
 - **`triage`** takes the repo, the repos boxxy manages, the title, the body, the design mode and
   the answer to an earlier question. It ends `accepted` (item type, design mode, body, acceptance, the items it waits for),
   `duplicate` (of, adds), `declined` (reason, pull request), `needs-owner` (question) or `split` (parts as
-  open items).
+  open items, each naming a managed repo or this one).
 - **`design`** takes the repo, the title, the body and the acceptance. It ends `designed` (text,
   location, acceptance, risks, parts filed ready to build, follow-ups), `blocked` (reason) or
   `abandoned` (reason).

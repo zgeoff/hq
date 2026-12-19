@@ -121,9 +121,9 @@ and writes nothing. Add `atc({ url, token, skillsRoot, githubToken, repos, fetch
 atc's gateway URL and `token` to a bearer token whose atc grant holds the `spawn`, `read`, `kill`
 and `message` scopes. Set `skillsRoot` to the skills checkouts' folder on the atc daemon's host,
 `githubToken` to a read-only token for the metadata of every repo a flow names, and `repos` to the
-deployment's `owner/name` repos, the same list the merge job takes. The worker refuses to start a
-session in any other repo. Each of these plug-ins, `pepysSink` and `pepysFeed` takes `fetch` and
-makes every request through it, so pass the global `fetch` from the server's entry.
+server install's `owner/name` repos, the same list the merge job may write to. The worker refuses to
+start a session in any other repo. Each of these plug-ins, `pepysSink` and `pepysFeed` takes `fetch`
+and makes every request through it, so pass the global `fetch` from the server's entry.
 
 ## The doors
 

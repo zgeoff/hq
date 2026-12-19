@@ -61,11 +61,12 @@ Each port call is one of atc's fleet calls, through the gateway:
   worker adds the same line. The session runs on the recipe's target, on a try as well.
 - The `recorded` bag holds `repo`, `startCommit`, `sessionId`, `turn` and `imp`, the name of the
   session's imp.
-- The worker refuses a start with `other`, before it calls GitHub or atc, when the run names no
-  repo, when the run's repo is outside the deployment's repo list, or when the recipe names skills
-  and the deployment names no skills source. The worker takes the deployment's repo list as its
-  `repos` setting, the same list the merge job may write to, and compares repos without regard to
-  case.
+- The worker refuses a start with `other`, before it calls GitHub or atc, so the attempt fails and
+  the item goes on hold. It refuses when the run names no repo, when the run's repo is outside its
+  `repos` setting, or when the recipe names skills and the deployment names no skills source. Set
+  `repos` to the server install's repo list, the same list the merge job may write to, as
+  [the server install](./plugins.md#the-server-install) shows. The worker compares repos without
+  regard to case. To build in another repo, add it to that list.
 
 `read` reads the turn with `session.get`, on dispatch's schedule, and subscribes to no event. When
 `read` answers `gone`, dispatch returns an attempt that started as `lost`, and sends the start
@@ -91,7 +92,8 @@ counts them inside, so the worker adds them to the input tokens. `costUsd` is th
 price, and the worker passes it on as a list price. `read` reports no `touched`, because an agent's
 outcome names a pull request by repo and number, never by GitHub's own id.
 
-A start answers atc's refusals this way:
+A start answers atc's refusals this way. A start the worker refuses itself, before it calls atc,
+answers `other`, as the list above says.
 
 | atc answers                                                                                                   | The start answers                                                 |
 | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
@@ -99,7 +101,6 @@ A start answers atc's refusals this way:
 | `idempotency_key_unknown`, because atc started nothing under the key                                          | `host-unavailable`, and the next attempt starts under its own key |
 | `daemon_unavailable`, `connection_lost`, `timeout`, `outcome_unknown`, a 5xx that names no code, or no answer | `unknown`                                                         |
 | any other code, such as `unknown_target`, `unsupported_operation`, `credential_missing` or an `auth_` code    | `other`, so the attempt fails and the item goes on hold           |
-| nothing, because the run's repo is outside the deployment's repo list and the worker never calls atc          | `other`, so the attempt fails and the item goes on hold           |
 
 After `unknown`, dispatch reads the attempt, which has no session yet, so `read` answers `gone`, and
 dispatch sends the start again under the same attempt id. atc answers the resend with the session
