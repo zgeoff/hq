@@ -17,6 +17,7 @@ function setupTest() {
     token: 'reporter-token',
     skillsRoot: '/srv/skills',
     githubToken: 'github-token',
+    repos: ['acme/notes'],
     fetch,
   });
 
@@ -413,6 +414,7 @@ test('it sends a message to the gateway through the fetch in its config', async 
     token: 'reporter-token',
     skillsRoot: '/srv/skills',
     githubToken: 'github-token',
+    repos: ['acme/notes'],
     fetch: Object.assign(
       (input: string | URL | Request, init?: RequestInit) => {
         const request =

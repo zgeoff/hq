@@ -3,8 +3,7 @@
 `@zgeoff/boxxy-atc` joins boxxy to atc. Its worker, `atc-session`, runs each agent attempt as a
 headless Claude Code session that atc hosts on an imp. Its reporter, `atc-message`, sends boxxy's
 reports to an atc session as atc messages. Read [Plug-ins](./plugins.md) for how the plug-in's two
-entries split, and for the server install's configuration. The owner's server install doesn't add
-the plug-in yet, so no agent recipe runs until it does.
+entries split, and for the server install's configuration.
 
 ## The atc worker
 
@@ -62,8 +61,10 @@ Each port call is one of atc's fleet calls, through the gateway:
   worker adds the same line. The session runs on the recipe's target, on a try as well.
 - The `recorded` bag holds `repo`, `startCommit`, `sessionId`, `turn` and `imp`, the name of the
   session's imp.
-- The worker refuses a start with `other`, before it calls atc, when the run names no repo, or the
-  recipe names skills and the deployment names no skills source.
+- The worker refuses a start with `other`, before it calls GitHub or atc, when the run names no
+  repo, when the run's repo is outside the deployment's repo list, or when the recipe names skills
+  and the deployment names no skills source. The server install passes the deployment's repo list,
+  the same list the merge job may write to, and the worker compares repos in any case.
 
 `read` reads the turn with `session.get`, on dispatch's schedule, and subscribes to no event. When
 `read` answers `gone`, dispatch returns an attempt that started as `lost`, and sends the start
@@ -97,6 +98,7 @@ A start answers atc's refusals this way:
 | `idempotency_key_unknown`, because atc started nothing under the key                                          | `host-unavailable`, and the next attempt starts under its own key |
 | `daemon_unavailable`, `connection_lost`, `timeout`, `outcome_unknown`, a 5xx that names no code, or no answer | `unknown`                                                         |
 | any other code, such as `unknown_target`, `unsupported_operation`, `credential_missing` or an `auth_` code    | `other`, so the attempt fails and the item goes on hold           |
+| nothing, because the run's repo is outside the deployment's repo list and the worker never calls atc          | `other`, so the attempt fails and the item goes on hold           |
 
 After `unknown`, dispatch reads the attempt, which has no session yet, so `read` answers `gone`, and
 dispatch sends the start again under the same attempt id. atc answers the resend with the session

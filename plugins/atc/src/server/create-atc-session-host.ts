@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { atcSession } from '../atc-session.ts';
 import { pluginSettingsSchema } from '../plugin-settings-schema.ts';
 import { parseGatewayError } from './parse-gateway-error.ts';
+import { pickRepoRefusal } from './pick-repo-refusal.ts';
 import { pickStartRefusal } from './pick-start-refusal.ts';
 import { pickTurnReading } from './pick-turn-reading.ts';
 import { readDefaultBranch } from './read-default-branch.ts';
@@ -11,6 +12,10 @@ import { renderAtcPrompt } from './render-atc-prompt.ts';
 import type { Fleet } from './types.ts';
 
 export interface AtcSessionConfig {
+  // the deployment's allowlist of `owner/name` repos the worker may start a session in, the same
+  // list the merge job may write to
+  readonly repos: readonly string[];
+
   // the folder on the atc daemon's host that holds the skills source checked out at each pin, as
   // `<skillsRoot>/<ref>`
   readonly skillsRoot: string;
@@ -203,6 +208,12 @@ export function createAtcSessionHost(fleet: Fleet, config: AtcSessionConfig): Wo
 
       if (refusal !== null || repo === null) {
         return { kind: 'refused', cause: 'other', reason: refusal ?? 'the run names no repo' };
+      }
+
+      const repoRefusal = pickRepoRefusal(repo, config.repos);
+
+      if (repoRefusal !== null) {
+        return { kind: 'refused', cause: 'other', reason: repoRefusal };
       }
 
       const template = request.files[settings.prompt];
