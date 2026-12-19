@@ -154,7 +154,7 @@
     },
     "plugins/pepys-feed": {
       "name": "@zgeoff/boxxy-pepys-feed",
-      "version": "0.0.1",
+      "version": "0.1.0",
       "dependencies": {
         "@boxxy/kit": "catalog:",
         "@zgeoff/std": "catalog:",
