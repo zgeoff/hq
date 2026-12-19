@@ -1,9 +1,10 @@
 import { expect, test } from 'bun:test';
 import { buildHistory, evaluate } from '@boxxy/testing';
 import { loadHistoryWithSenders } from '../test-utils/load-history-with-senders.ts';
+import { managedRepos } from './constants.ts';
 import { ideaFlow } from './idea-flow.ts';
 
-test('it starts triage with the idea as it was filed', async () => {
+test('it starts triage with the idea as it was filed and the repos boxxy manages', async () => {
   const item = {
     key: 'idea/empty-titles',
     type: 'idea',
@@ -24,6 +25,7 @@ test('it starts triage with the idea as it was filed', async () => {
         state: 'wanted',
         input: {
           repo: 'example/notes',
+          managedRepos,
           title: 'Refuse empty note titles',
           body: 'Saving a note with an empty title stores it with no title.',
           designMode: 'agent',
@@ -266,6 +268,7 @@ test.each([
           state: 'wanted',
           input: {
             repo: 'example/notes',
+            managedRepos,
             title: 'Refuse empty note titles',
             body: 'Saving a note with an empty title stores it with no title.',
             designMode: 'agent',

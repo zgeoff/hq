@@ -61,8 +61,8 @@ export const build = defineStep({
 
 The other agent steps, each with its input and then its outcomes. Every outcome carries `friction`.
 
-- **`triage`** takes the repo, the title, the body, the design mode and the answer to an earlier
-  question. It ends `accepted` (item type, design mode, body, acceptance, the items it waits for),
+- **`triage`** takes the repo, the repos boxxy manages, the title, the body, the design mode and
+  the answer to an earlier question. It ends `accepted` (item type, design mode, body, acceptance, the items it waits for),
   `duplicate` (of, adds), `declined` (reason, pull request), `needs-owner` (question) or `split` (parts as
   open items).
 - **`design`** takes the repo, the title, the body and the acceptance. It ends `designed` (text,
@@ -148,9 +148,11 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
 1. **Ask the owner for authority, not labour.** Agents file items, rebase, fix and clean up. The
    owner decides and approves.
 2. **Agents decide.** The owner sets the high-level architecture and the stack. When an item leaves
-   either open, or its fix belongs in a repo boxxy doesn't manage, triage routes it to an attended
-   design, and never routes an attended item back to an agent. When triage can't tell what outcome
-   an item asks for, it ends `needs-owner` with its question. Every other agent makes each choice
+   either open, triage routes it to an attended design, and never routes an attended item back to
+   an agent. When triage can't tell what outcome an item asks for, it ends `needs-owner` with its
+   question. When an item's fix belongs in a repo boxxy doesn't manage, triage ends `needs-owner`
+   with what the owner needs to take the fix there: the diagnosis, the reproduction and any patch.
+   boxxy never builds, pushes or files anything in that repo. Every other agent makes each choice
    itself and records it with its reason, and never stops mid-run to ask.
 3. **Each item is the whole brief.** The next agent has nothing else, so a step's outcome hands over
    everything the next step needs.
