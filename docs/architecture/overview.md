@@ -7,8 +7,8 @@ server deploy, once the server's check passes. CI builds and checks the deployme
 request, so a change that fails to build or that `boxxy check` faults can't merge. A change that
 narrows a live contract can still merge; read the next section for why. The deployment declares its
 steps, the recipes that run them, the item types with their flows, the sources that file items, and
-the limits and pools. Read [the deployment design](../design/deployment/README.md) for the parts
-still to build.
+the limits and pools. Read [the deployment design](../design/deployment/README.md) for the audit
+flow, which is still to build.
 
 ## The path a change takes
 

@@ -206,7 +206,7 @@ commits since the last passing one, and tells the agent to get main passing agai
 cause or reverting the commit, whichever is sooner. It does not tell the agent to rerun a flaky job
 and stop.
 
-Three calls shape it:
+Keep these three choices:
 
 - boxxy owns a broken main until it passes. It merges the fix itself in the repos that its merge job
   may write to, so the fix doesn't wait for the owner. The server install passes that same list of
@@ -254,14 +254,14 @@ its own playbook, except `improvement`, which shares the feature's. The `design`
 `design-v2` for a feature, `plan-v2` for a `design` item and `investigation-v2` for an
 `investigation` item.
 
-Each agent recipe runs on [the atc worker](./atc.md#the-atc-worker), on the imp target `geoffcloud`.
-Triage runs as the atc agent entry `boxxy-read`, and every other agent recipe as `boxxy-build`, so
-add both entries to the atc daemon's configuration. Each is a Claude Code entry, and sets the
-permission mode its agents run under; the recipe's `tools` set each session's tool inventory. Keep
-each recipe's prompt as a file in `deployment/prompts/`, because a version holds only the files
-under `deployment/`. The worker renders the step's input into the prompt as JSON, through
-`{{ input }}`. The skills come from the skills source and commit that the deployment's settings pin
-for the `boxxy-atc` plug-in.
+Each agent recipe runs on [the atc worker](./atc.md#the-atc-worker), on the imp target that
+[`constants.ts`](../../deployment/src/recipes/constants.ts) sets. Triage runs as the atc agent entry
+`boxxy-read`, and every other agent recipe as `boxxy-build`, so add both entries to the atc daemon's
+configuration. Each is a Claude Code entry, and sets the permission mode its agents run under; the
+recipe's `tools` set each session's tool inventory. Keep each recipe's prompt as a file in
+`deployment/prompts/`, because a version holds only the files under `deployment/`. The worker
+renders the step's input into the prompt as JSON, through `{{ input }}`. The skills come from the
+skills source and commit that the deployment's settings pin for the `boxxy-atc` plug-in.
 
 The review runs on `proc(noslopReview)`, the changed paths on `fn(changedPaths)`, and the merge on
 `@boxxy/github`'s `merge-job` with a squash. Give a recipe a new name for any change to its prompt,

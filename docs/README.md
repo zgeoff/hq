@@ -10,5 +10,5 @@
   doors and the pepys record, and how the server install hosts them.
 - [The atc plug-in](./architecture/atc.md): the atc worker, which runs every agent attempt, and the
   atc reporter.
-- [Deployment design](./design/deployment/README.md): the design of the recipes and flows still to
-  build.
+- [Deployment design](./design/deployment/README.md): the design of the deployment, and the audit
+  flow that is still to build.
