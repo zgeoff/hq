@@ -61,22 +61,34 @@ function setupTest() {
     },
     runIDs: () => delivered.map((payload) => runIDOf.parse(payload).runID),
     waitForDelivered: (count: number) =>
-      waitFor(() => expect(delivered.length).toBeGreaterThanOrEqual(count)),
-    waitForLive: (count: number) => waitFor(() => expect(standIn.countLive()).toBe(count)),
+      waitFor(() => {
+        expect(delivered.length).toBeGreaterThanOrEqual(count);
+      }),
+    waitForLive: (count: number) =>
+      waitFor(() => {
+        expect(standIn.countLive()).toBe(count);
+      }),
 
     // waits until the feed sleeps for a restart
-    waitForRestartWait: () => waitFor(() => expect(dueIn()).toBeLessThanOrEqual(60_000)),
+    waitForRestartWait: () =>
+      waitFor(() => {
+        expect(dueIn()).toBeLessThanOrEqual(60_000);
+      }),
 
     // waits until the feed sleeps for a restart, then lets that time pass
     passNextWait: async () => {
-      await waitFor(() => expect(dueIn()).toBeLessThanOrEqual(60_000));
+      await waitFor(() => {
+        expect(dueIn()).toBeLessThanOrEqual(60_000);
+      });
 
       clock.advance(dueIn());
     },
 
     // waits until the feed sleeps for this long, then lets the time pass
     passWait: async (delayMs: number) => {
-      await waitFor(() => expect(clock.readNextDueMs()).toBe(clock.now() + delayMs));
+      await waitFor(() => {
+        expect(clock.readNextDueMs()).toBe(clock.now() + delayMs);
+      });
 
       clock.advance(delayMs);
     },
@@ -189,11 +201,15 @@ test('it logs a dropped connection, reads again, and says when pepys is back', a
 
   ctx.standIn.dropConnections();
 
-  await waitFor(() => expect(ctx.logged).toHaveLength(1));
+  await waitFor(() => {
+    expect(ctx.logged).toHaveLength(1);
+  });
 
   await ctx.passWait(1000);
 
-  await waitFor(() => expect(ctx.logged).toHaveLength(2));
+  await waitFor(() => {
+    expect(ctx.logged).toHaveLength(2);
+  });
 
   expect(ctx.logged).toStrictEqual([
     expect.stringContaining("pepys feed: can't reach pepys, which will be tried again: "),
@@ -290,7 +306,9 @@ test('it reads again when pepys sends no bytes for 2 minutes', async () => {
 
   await ctx.waitForLive(0);
 
-  await waitFor(() => expect(ctx.logged).toHaveLength(1));
+  await waitFor(() => {
+    expect(ctx.logged).toHaveLength(1);
+  });
 
   await ctx.passWait(1000);
   await ctx.waitForLive(1);
@@ -310,7 +328,9 @@ test.each([
   ctx.standIn.answerConsumerWith(status);
   ctx.startFeed();
 
-  await waitFor(() => expect(ctx.logged).toHaveLength(1));
+  await waitFor(() => {
+    expect(ctx.logged).toHaveLength(1);
+  });
 
   while (ctx.clock.now() - Date.UTC(2026, 11, 1) < 540_000) {
     await ctx.passNextWait();
@@ -330,7 +350,9 @@ test.each([
 
   await ctx.passNextWait();
 
-  await waitFor(() => expect(ctx.logged).toHaveLength(3));
+  await waitFor(() => {
+    expect(ctx.logged).toHaveLength(3);
+  });
 
   expect({
     beforeTenMinutes,
@@ -381,7 +403,9 @@ test('it reads again after a 410, and after a 503 on a stream', async () => {
 
   ctx.standIn.answerStreamWith(503);
 
-  await waitFor(() => expect(ctx.logged).toHaveLength(1));
+  await waitFor(() => {
+    expect(ctx.logged).toHaveLength(1);
+  });
 
   ctx.standIn.answerStreamWith(null);
 
@@ -456,7 +480,9 @@ test('it stops during a delivery: it waits for the answer and delivers nothing a
     isStopped = true;
   })();
 
-  await waitFor(() => expect(ctx.clock.countPending()).toBe(0));
+  await waitFor(() => {
+    expect(ctx.clock.countPending()).toBe(0);
+  });
 
   expect(isStopped).toBe(false);
 
@@ -508,7 +534,9 @@ test('it starts the wait over after a live connection breaks', async () => {
 
     ctx.standIn.dropConnections();
 
-    await waitFor(() => expect(restartWaits()).toHaveLength(count));
+    await waitFor(() => {
+      expect(restartWaits()).toHaveLength(count);
+    });
 
     ctx.clock.advance(60_000);
   }

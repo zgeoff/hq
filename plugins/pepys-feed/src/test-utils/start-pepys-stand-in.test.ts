@@ -58,14 +58,16 @@ test('it sends an appended entry to a live read as it arrives, and sees the clie
 
   const reader = answer.body?.getReader();
 
-  await waitFor(() => expect(ctx.standIn.countLive()).toBe(1));
+  await waitFor(() => {
+    expect(ctx.standIn.countLive()).toBe(1);
+  });
 
   ctx.standIn.appendEntry([buildWorkflowStatusMessage({ runID: 7 })]);
 
   const received: string[] = [];
 
   await waitFor(async () => {
-    const chunk = await reader?.read();
+    const chunk: { value?: Uint8Array } | undefined = await reader?.read();
 
     received.push(new TextDecoder().decode(chunk?.value));
 
@@ -74,7 +76,9 @@ test('it sends an appended entry to a live read as it arrives, and sees the clie
 
   controller.abort();
 
-  await waitFor(() => expect(ctx.standIn.countLive()).toBe(0));
+  await waitFor(() => {
+    expect(ctx.standIn.countLive()).toBe(0);
+  });
 });
 
 test('it answers a closed version with no messages and the closed header', async () => {

@@ -219,7 +219,9 @@ async function readLive(
 
   const decoder = new TextDecoder();
 
-  for await (const chunk of response.body) {
+  const chunks: AsyncIterable<Uint8Array> = response.body;
+
+  for await (const chunk of chunks) {
     connection.touch();
 
     for (const event of parser.push(decoder.decode(chunk, { stream: true }))) {

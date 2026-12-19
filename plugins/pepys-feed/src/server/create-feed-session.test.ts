@@ -52,7 +52,9 @@ function setupTest(repos: readonly string[] = ['wren/kite']) {
       return gate.resolve;
     },
     waitForDelivered: (count: number) =>
-      waitFor(() => expect(delivered.length).toBeGreaterThanOrEqual(count)),
+      waitFor(() => {
+        expect(delivered.length).toBeGreaterThanOrEqual(count);
+      }),
     runIDs: () => delivered.map((payload) => runIDOf.parse(payload).runID),
   };
 }
@@ -176,7 +178,9 @@ test('it delivers a row a minute after a retry, as the row is then', async () =>
 
   await ctx.waitForDelivered(1);
 
-  await waitFor(() => expect(ctx.clock.countPending()).toBe(2));
+  await waitFor(() => {
+    expect(ctx.clock.countPending()).toBe(2);
+  });
 
   ctx.session.applyMessages([buildWorkflowStatusMessage({ runID: 2, operation: 'update' })]);
 
