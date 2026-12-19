@@ -152,6 +152,18 @@
         "@zgeoff/std": "catalog:",
       },
     },
+    "plugins/pepys-feed": {
+      "name": "@zgeoff/boxxy-pepys-feed",
+      "version": "0.0.1",
+      "dependencies": {
+        "@boxxy/kit": "catalog:",
+        "@zgeoff/std": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@zgeoff/testing": "catalog:",
+      },
+    },
   },
   "catalog": {
     "@atcx/client": "10.0.0-rc.2",
@@ -813,6 +825,8 @@
     "@zgeoff/boxxy-paths": ["@zgeoff/boxxy-paths@workspace:plugins/paths"],
 
     "@zgeoff/boxxy-pepys": ["@zgeoff/boxxy-pepys@workspace:plugins/pepys"],
+
+    "@zgeoff/boxxy-pepys-feed": ["@zgeoff/boxxy-pepys-feed@workspace:plugins/pepys-feed"],
 
     "@zgeoff/bun-test-extended": ["@zgeoff/bun-test-extended@0.2.4", "", { "dependencies": { "jest-extended": "7.0.0", "jest-matcher-utils": "30.5.2" } }, "sha512-pjHhfUFSQVOG97CPobmUJ3v1xbigRe5DOD+7VDoe5IIYvAOMkctmkHznj4EKKnZSpQp0b3/jqvYuzIFrpeaZMw=="],
 
