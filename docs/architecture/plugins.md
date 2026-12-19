@@ -16,8 +16,7 @@ entry only, are [the doors](#the-doors), which name the caller of each server ca
 `@zgeoff/boxxy-atc` serves no step. Its worker, `atc-session`, runs each agent attempt as a headless
 Claude Code session that atc hosts on an imp, and every agent recipe runs on it. Its reporter,
 `atc-message`, sends boxxy's reports to an atc session, such as the lead agent's, as atc messages.
-The owner's server install doesn't add the plug-in yet, so its edge in the diagram is dashed, and no
-agent recipe runs until it does. Read [The atc plug-in](./atc.md).
+Read [The atc plug-in](./atc.md).
 
 ```mermaid
 flowchart LR
@@ -26,7 +25,7 @@ flowchart LR
   deployment --> atcMain["@zgeoff/boxxy-atc"]
   install[server install] --> noslopServer["@zgeoff/boxxy-noslop/server"]
   install --> pathsServer["@zgeoff/boxxy-paths/server"]
-  install -.-> atcServer["@zgeoff/boxxy-atc/server"]
+  install --> atcServer["@zgeoff/boxxy-atc/server"]
   noslopServer -->|"noslop review, then noslop check"| noslop
   pathsServer -->|"REST, read-only token"| github[GitHub]
   atcServer -->|"spawn, submit, get, kill, forget, message"| gateway[atc's gateway]
@@ -118,12 +117,13 @@ Pass the review body from `buildNoslopReviewBody({ env }, { spawn })` to the pro
 `workerProcess`, with the other process bodies. Give both the same `spawn`. Add
 `paths({ token, fetch })` to the install's plug-ins the way you add `@boxxy/github`'s server
 plug-in. Give it a token that reads the pull requests and the contents of every repo a flow names,
-and writes nothing. Add `atc({ url, token, skillsRoot, githubToken, fetch })`. Set `url` to atc's
-gateway URL and `token` to a bearer token whose atc grant holds the `spawn`, `read`, `kill` and
-`message` scopes. Set `skillsRoot` to the skills checkouts' folder on the atc daemon's host, and
-`githubToken` to a read-only token for the metadata of every repo a flow names. Each of these
-plug-ins, `pepysSink` and `pepysFeed` takes `fetch` and makes every request through it, so pass the
-global `fetch` from the server's entry.
+and writes nothing. Add `atc({ url, token, skillsRoot, githubToken, repos, fetch })`. Set `url` to
+atc's gateway URL and `token` to a bearer token whose atc grant holds the `spawn`, `read`, `kill`
+and `message` scopes. Set `skillsRoot` to the skills checkouts' folder on the atc daemon's host,
+`githubToken` to a read-only token for the metadata of every repo a flow names, and `repos` to the
+server install's `owner/name` repos, the same list the merge job may write to. The worker refuses to
+start a session in any other repo. Each of these plug-ins, `pepysSink` and `pepysFeed` takes `fetch`
+and makes every request through it, so pass the global `fetch` from the server's entry.
 
 ## The doors
 

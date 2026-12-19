@@ -2,6 +2,8 @@ import { expect, test } from 'bun:test';
 import type { TurnEnd } from '@atcx/contract';
 import type { Reading, StartOutcome, StartRequest } from '@boxxy/model';
 import { seedRepo } from '@zgeoff/boxxy-paths/test-utils/github-handlers';
+import { http } from 'msw';
+import { network } from '../../../../mocks/network.ts';
 import {
   atcGatewayURL,
   endAtcTurn,
@@ -24,6 +26,7 @@ function setupTest() {
     token: 'worker-token',
     skillsRoot: '/srv/skills',
     githubToken: 'github-token',
+    repos: ['acme/notes'],
     fetch,
   }).hosts['atc-session'];
 
@@ -341,6 +344,48 @@ test('it refuses a run that names no repo', async () => {
     reason: 'the run names no repo',
   });
 });
+
+test.each<[string, StartRequest['continues']]>([
+  ['a fresh start', null],
+  ['a continue', { attemptId: 'att-triage-0', session: 'stand-in.5e1f00d2.s1#1' }],
+])(
+  "it refuses %s in a repo outside the deployment's repos, before it calls GitHub or atc",
+  async (_case, continues) => {
+    const ctx = setupTest();
+    const requests: string[] = [];
+
+    seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read'] });
+    seedRepo({ repo: 'other-org/pty', defaultBranch: 'main' });
+
+    seedAtcRepo({
+      url: 'https://github.com/other-org/pty.git',
+      branches: { main: '1111111111111111111111111111111111111111' },
+    });
+
+    network.use(
+      http.all('*', (info) => {
+        requests.push(`${info.request.method} ${info.request.url}`);
+      }),
+    );
+
+    const outcome = await ctx.start(
+      buildMockStartRequest({
+        continues,
+        context: { item: 'idea-12', title: 'Fix the pty', fields: { repo: 'other-org/pty' } },
+      }),
+    );
+
+    expect({ outcome, requests }).toStrictEqual({
+      outcome: {
+        kind: 'refused',
+        cause: 'other',
+        reason:
+          "the repo other-org/pty is not one of the deployment's repos; add it to the deployment's repo list to build there",
+      },
+      requests: [],
+    });
+  },
+);
 
 test('it refuses a recipe that names skills when the deployment names no skills source', async () => {
   const ctx = setupTest();

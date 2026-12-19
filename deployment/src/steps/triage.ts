@@ -8,6 +8,9 @@ import { waited } from './waited.ts';
 
 const input = z.object({
   repo: z.string(),
+
+  // the `owner/name` repos boxxy manages; boxxy builds in no other repo
+  managedRepos: z.array(z.string()),
   title: z.string(),
   body: z.string(),
   designMode,

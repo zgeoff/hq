@@ -3,8 +3,7 @@
 `@zgeoff/boxxy-atc` joins boxxy to atc. Its worker, `atc-session`, runs each agent attempt as a
 headless Claude Code session that atc hosts on an imp. Its reporter, `atc-message`, sends boxxy's
 reports to an atc session as atc messages. Read [Plug-ins](./plugins.md) for how the plug-in's two
-entries split, and for the server install's configuration. The owner's server install doesn't add
-the plug-in yet, so no agent recipe runs until it does.
+entries split, and for the server install's configuration.
 
 ## The atc worker
 
@@ -62,8 +61,12 @@ Each port call is one of atc's fleet calls, through the gateway:
   worker adds the same line. The session runs on the recipe's target, on a try as well.
 - The `recorded` bag holds `repo`, `startCommit`, `sessionId`, `turn` and `imp`, the name of the
   session's imp.
-- The worker refuses a start with `other`, before it calls atc, when the run names no repo, or the
-  recipe names skills and the deployment names no skills source.
+- The worker refuses a start with `other`, before it calls GitHub or atc, so the attempt fails and
+  the item goes on hold. It refuses when the run names no repo, when the run's repo is outside its
+  `repos` setting, or when the recipe names skills and the deployment names no skills source. Set
+  `repos` to the server install's repo list, the same list the merge job may write to, as
+  [the server install](./plugins.md#the-server-install) shows. The worker ignores case when it
+  compares repos. To build in another repo, add it to that list.
 
 `read` reads the turn with `session.get`, on dispatch's schedule, and subscribes to no event. When
 `read` answers `gone`, dispatch returns an attempt that started as `lost`, and sends the start
@@ -89,7 +92,8 @@ counts them inside, so the worker adds them to the input tokens. `costUsd` is th
 price, and the worker passes it on as a list price. `read` reports no `touched`, because an agent's
 outcome names a pull request by repo and number, never by GitHub's own id.
 
-A start answers atc's refusals this way:
+The table shows how a start answers each of atc's refusals. When the worker refuses a start itself,
+before it calls atc, the start answers `other`, as the list above says.
 
 | atc answers                                                                                                   | The start answers                                                 |
 | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
