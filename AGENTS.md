@@ -31,7 +31,7 @@ hq is one Bun workspace.
 
 ```text
 deployment/      the deployment that boxxy builds from main
-  src/           the steps, recipes, flows, item types and policy, and the deployment's declaration
+  src/           the steps, recipes, flows, item types, sources and policy, and the deployment's declaration
   prompts/       one prompt per agent recipe; the -v1 prompts are the text boxxy's old rules ran
   parts/         the shared build text and one playbook per item type, assembled into prompts
 plugins/         one package per plug-in, each published as @zgeoff/boxxy-<tool>
