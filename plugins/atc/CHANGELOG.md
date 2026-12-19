@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.0.0](https://github.com/zgeoff/hq/compare/boxxy-atc@2.0.0...boxxy-atc@3.0.0) (2026-12-19)
+
+### ⚠ BREAKING CHANGES
+
+- **atc:** refuse a session in a repo boxxy doesn't manage
+  ([#128](https://github.com/zgeoff/hq/issues/128))
+
+### Features
+
+- **atc:** refuse a session in a repo boxxy doesn't manage
+  ([#128](https://github.com/zgeoff/hq/issues/128))
+  ([4ace8e1](https://github.com/zgeoff/hq/commit/4ace8e1bda1d0368dbf3980449941a5c3581ce6a))
+
 ## [2.0.0](https://github.com/zgeoff/hq/compare/boxxy-atc@1.0.1...boxxy-atc@2.0.0) (2026-12-18)
 
 ### ⚠ BREAKING CHANGES
