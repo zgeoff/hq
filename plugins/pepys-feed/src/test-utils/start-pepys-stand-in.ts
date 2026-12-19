@@ -30,6 +30,9 @@ export interface PepysStandIn {
   // answers each request of a stream with this status; null restores the stream
   readonly answerStreamWith: (status: number | null) => void;
 
+  // answers each live read with this status; null restores it
+  readonly answerLiveWith: (status: number | null) => void;
+
   // sends a control event to each live read
   readonly sendKeepAlive: () => void;
 
@@ -67,6 +70,7 @@ export function startPepysStandIn(options: StandInOptions = {}): PepysStandIn {
   let versionNumber = 1;
   let consumerStatus: number | null = null;
   let streamStatus: number | null = null;
+  let liveStatus: number | null = null;
 
   versions.set('v1', toEntries(options.entries ?? []));
 
@@ -88,6 +92,10 @@ export function startPepysStandIn(options: StandInOptions = {}): PepysStandIn {
     }
 
     if (url.searchParams.get('live') === 'sse') {
+      if (liveStatus !== null) {
+        return new Response('no', { status: liveStatus });
+      }
+
       return buildLiveAnswer(version, after, isClosed);
     }
 
@@ -224,6 +232,9 @@ export function startPepysStandIn(options: StandInOptions = {}): PepysStandIn {
     },
     answerStreamWith: (status) => {
       streamStatus = status;
+    },
+    answerLiveWith: (status) => {
+      liveStatus = status;
     },
     sendKeepAlive: () => {
       for (const read of liveReads) {

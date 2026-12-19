@@ -2,7 +2,6 @@ import type { Delivered, Feed } from '@boxxy/kit/server';
 import { createFeedSession } from './create-feed-session.ts';
 import { pickRestartDelayMs } from './pick-restart-delay-ms.ts';
 import { readPepysFeed } from './read-pepys-feed.ts';
-import type { ReadOutcome } from './read-pepys-feed.ts';
 import type { PepysFeedConfig } from './types.ts';
 
 // The feed of `workflow-failing`. `start` returns at once, and the feed reads pepys until `stop`.
@@ -41,17 +40,17 @@ async function runFeedLoop(config: PepysFeedConfig, run: FeedRun): Promise<void>
   let failuresInARow = 0;
 
   while (!run.signal.aborted) {
-    let reachedTail = false;
+    let openedLive = false;
 
     await readOnce(config, run, loss, () => {
-      reachedTail = true;
+      openedLive = true;
     });
 
     if (run.signal.aborted) {
       return;
     }
 
-    failuresInARow = reachedTail ? 0 : failuresInARow + 1;
+    failuresInARow = openedLive ? 0 : failuresInARow + 1;
 
     await config.clock.sleep(pickRestartDelayMs(failuresInARow), run.signal);
   }
@@ -94,8 +93,8 @@ async function readOnce(
   config: PepysFeedConfig,
   run: FeedRun,
   loss: LossLog,
-  noteReachedTail: () => void,
-): Promise<ReadOutcome> {
+  noteLive: () => void,
+): Promise<void> {
   const session = createFeedSession({
     repos: config.repos,
     clock: config.clock,
@@ -109,11 +108,11 @@ async function readOnce(
     config,
     {
       applyMessages: session.applyMessages,
-      reachTail: () => {
-        session.reachTail();
+      reachTail: session.reachTail,
+      openLive: () => {
         loss.noteReached();
 
-        noteReachedTail();
+        noteLive();
       },
     },
     run.signal,
@@ -124,6 +123,4 @@ async function readOnce(
   if (outcome.kind === 'unreachable' && !run.signal.aborted) {
     loss.noteLost(outcome.reason);
   }
-
-  return outcome;
 }

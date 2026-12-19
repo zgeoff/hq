@@ -12,20 +12,22 @@ export interface PepysReaderDependencies {
 }
 
 // `unreachable`: pepys didn't answer as the feed's protocol says, or the connection broke or went
-// quiet. `ended`: the stream or the read ended on its own, and `reachedTail` says whether the
-// session got to the feed's newest entry first.
+// quiet. `ended`: the stream closed, or the read was stopped.
 export type ReadOutcome =
   | { readonly kind: 'unreachable'; readonly reason: string }
-  | { readonly kind: 'ended'; readonly reachedTail: boolean };
+  | { readonly kind: 'ended' };
 
-type ReadSession = Pick<FeedSession, 'applyMessages' | 'reachTail'>;
+interface ReadSession extends Pick<FeedSession, 'applyMessages' | 'reachTail'> {
+  // says that pepys answered a live read
+  readonly openLive: () => void;
+}
 
 // pepys sends a keep-alive at least once a minute.
 const quietLimitMs = 120_000;
 
 // Reads the feed once from its start: through the consumer's redirect, page by page to the tail,
-// then live until the connection ends. It does the network reads and leaves each decision to the
-// session.
+// then live until the stream closes or the connection breaks. It does the network reads and leaves
+// each decision to the session.
 export async function readPepysFeed(
   dependencies: PepysReaderDependencies,
   session: ReadSession,
@@ -55,7 +57,7 @@ export async function readPepysFeed(
     });
   } catch (error) {
     if (stopSignal.aborted) {
-      return { kind: 'ended', reachedTail: false };
+      return { kind: 'ended' };
     }
 
     return {
@@ -108,7 +110,7 @@ async function followFeed(
     if (page.status === 410) {
       await page.body?.cancel();
 
-      return { kind: 'ended', reachedTail: false };
+      return { kind: 'ended' };
     }
 
     if (page.status !== 200) {
@@ -122,7 +124,7 @@ async function followFeed(
     connection.touch();
 
     if (page.headers.get('stream-closed') === 'true') {
-      return { kind: 'ended', reachedTail: false };
+      return { kind: 'ended' };
     }
 
     const messages = parseMessageList(text);
@@ -143,7 +145,7 @@ async function followFeed(
 
   session.reachTail();
 
-  return readLive(dependencies, session, connection, withQuery(streamURL, { offset, live: 'sse' }));
+  return followLive(dependencies, session, connection, { streamURL, offset });
 }
 
 function withQuery(url: URL, query: Readonly<Record<string, string>>): string {
@@ -156,21 +158,53 @@ function withQuery(url: URL, query: Readonly<Record<string, string>>): string {
   return next.href;
 }
 
+interface StreamPosition {
+  readonly streamURL: URL;
+  readonly offset: string;
+}
+
+const reconnectDelayMs = 1000;
+
+// pepys ends each live connection after a few minutes, and the session goes on from the offset it
+// reached. The log only grows, so a read from the start each time would cost more and more.
+async function followLive(
+  dependencies: PepysReaderDependencies,
+  session: ReadSession,
+  connection: Connection,
+  start: StreamPosition,
+): Promise<ReadOutcome> {
+  let offset = start.offset;
+
+  for (;;) {
+    const read = await readLive(dependencies, session, connection, { ...start, offset });
+
+    if (read.kind !== 'paused') {
+      return read;
+    }
+
+    offset = read.offset;
+
+    await dependencies.clock.sleep(reconnectDelayMs, connection.signal);
+  }
+}
+
 async function readLive(
   dependencies: PepysReaderDependencies,
   session: ReadSession,
   connection: Connection,
-  url: string,
-): Promise<ReadOutcome> {
-  const response = await dependencies.fetch(url, {
-    headers: { accept: 'text/event-stream' },
-    signal: connection.signal,
-  });
+  position: StreamPosition,
+): Promise<ReadOutcome | { readonly kind: 'paused'; readonly offset: string }> {
+  let offset = position.offset;
+
+  const response = await dependencies.fetch(
+    withQuery(position.streamURL, { offset, live: 'sse' }),
+    { headers: { accept: 'text/event-stream' }, signal: connection.signal },
+  );
 
   if (response.status === 410) {
     await response.body?.cancel();
 
-    return { kind: 'ended', reachedTail: true };
+    return { kind: 'ended' };
   }
 
   if (response.status !== 200 || response.body === null) {
@@ -178,6 +212,8 @@ async function readLive(
 
     return { kind: 'unreachable', reason: `pepys answered ${response.status} for the live read` };
   }
+
+  session.openLive();
 
   const parser = createEventParser();
 
@@ -190,16 +226,20 @@ async function readLive(
       const read = parseFeedEvent(event);
 
       if (read.kind === 'closed') {
-        return { kind: 'ended', reachedTail: true };
+        return { kind: 'ended' };
       }
 
       if (read.kind === 'messages') {
         session.applyMessages(read.messages);
       }
+
+      if (read.kind === 'offset') {
+        offset = read.offset;
+      }
     }
   }
 
-  return { kind: 'ended', reachedTail: true };
+  return { kind: 'paused', offset };
 }
 
 function describeFailure(error: unknown): string {

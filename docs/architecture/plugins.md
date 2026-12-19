@@ -180,8 +180,9 @@ deployment must name `github_workflow_status` in its `feeds`.
 The feed stores nothing. It follows `<url>/rpc/feeds/github_workflow_status` through the redirect to
 the consumer's current stream, reads each page from the start, and then reads the stream live. It
 reads the pages and the server-sent events itself with the `fetch` and the clock it is given,
-because that is one GET and a small parser. Each time the connection or the stream ends, it drops
-its rows and reads again from the consumer's path.
+because that is one GET and a small parser. pepys ends each live connection after a few minutes, and
+the feed connects again from the offset it reached. When the stream closes or the connection breaks,
+the feed drops its rows and reads again from the consumer's path.
 
 | When                                     | What the feed does                                                |
 | ---------------------------------------- | ----------------------------------------------------------------- |
@@ -194,14 +195,9 @@ its rows and reads again from the consumer's path.
 | pepys answers 404 or 503                 | counts as out of reach, and reads again after a wait              |
 | pepys sends no bytes for the quiet limit | ends the connection, and reads again                              |
 
-pepys ends each live connection after 5 minutes, and the feed then reads again from the start. So in
-practice the feed delivers every failing row about every 5 minutes, and the hourly send only fires
-against a pepys that keeps a connection longer. The source files nothing for a row it has already
-filed, so the repeat costs reads and evaluator runs, and no extra bug.
-
 The feed delivers one row at a time and waits for each answer. It reads a row's state when the row's
 turn comes, so a change that arrives during a slow delivery is never lost. The wait between reads
-starts at a second, doubles with each read that fails to reach the tail, and stops at a minute.
+starts at a second, doubles with each read that opens no live connection, and stops at a minute.
 
 The feed validates each row with a schema of its own. It logs a row that doesn't parse by its key
 and skips it, and ignores a message of another table, such as `link`. It logs a lost connection, and

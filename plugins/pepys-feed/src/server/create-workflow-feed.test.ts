@@ -201,7 +201,7 @@ test('it logs a dropped connection, reads again, and says when pepys is back', a
   ]);
 });
 
-test('it reads again from the start when pepys ends the live connection', async () => {
+test('it goes on from its offset when pepys ends the live connection, and sends only what is new', async () => {
   const ctx = setupTest();
 
   ctx.standIn.swapVersion([[buildWorkflowStatusMessage({ runID: 1 })]]);
@@ -210,14 +210,65 @@ test('it reads again from the start when pepys ends the live connection', async 
   await ctx.waitForDelivered(1);
   await ctx.waitForLive(1);
 
-  ctx.standIn.endConnections();
+  ctx.standIn.appendEntry([buildWorkflowStatusMessage({ workflowPath: 'b.yml', runID: 2 })]);
 
-  await ctx.passWait(1000);
   await ctx.waitForDelivered(2);
 
-  expect({ runIDs: ctx.runIDs(), logged: ctx.logged }).toStrictEqual({
-    runIDs: [1, 1],
+  ctx.standIn.endConnections();
+  ctx.standIn.appendEntry([buildWorkflowStatusMessage({ workflowPath: 'c.yml', runID: 3 })]);
+
+  const requestsBefore = ctx.standIn.requests.length;
+
+  await ctx.passWait(1000);
+  await ctx.waitForDelivered(3);
+
+  expect({
+    runIDs: ctx.runIDs(),
+    requests: ctx.standIn.requests.slice(requestsBefore),
+    logged: ctx.logged,
+  }).toStrictEqual({
+    runIDs: [1, 2, 3],
+    requests: ['/rpc/feeds/github_workflow_status/v2?offset=0000000000000002&live=sse'],
     logged: [],
+  });
+});
+
+test('it reads the new version from the start when the version changes between two connections', async () => {
+  const ctx = setupTest();
+
+  ctx.startFeed();
+
+  await ctx.waitForLive(1);
+
+  ctx.standIn.endConnections();
+  ctx.standIn.swapVersion([[buildWorkflowStatusMessage({ runID: 4 })]]);
+
+  await ctx.passWait(1000);
+  await ctx.passWait(1000);
+  await ctx.waitForDelivered(1);
+
+  expect({ runIDs: ctx.runIDs(), logged: ctx.logged }).toStrictEqual({ runIDs: [4], logged: [] });
+});
+
+test('it waits longer each time when pepys serves the pages and refuses each live read', async () => {
+  const ctx = setupTest();
+
+  ctx.standIn.answerLiveWith(503);
+  ctx.startFeed();
+
+  await ctx.passNextWait();
+  await ctx.passNextWait();
+  await ctx.passNextWait();
+  await ctx.waitForRestartWait();
+
+  expect({
+    waits: ctx.clock.delays.filter((delayMs) => delayMs <= 60_000),
+    logged: ctx.logged,
+  }).toStrictEqual({
+    waits: [1000, 2000, 4000, 8000],
+    logged: [
+      "pepys feed: can't reach pepys, which will be tried again: pepys answered 503 for the live read",
+    ],
   });
 });
 
@@ -444,7 +495,7 @@ test('it delivers nothing after stop is called, even when the delivery in hand i
   expect(ctx.runIDs()).toStrictEqual([1]);
 });
 
-test('it starts the wait over after a connection that reached the tail breaks', async () => {
+test('it starts the wait over after a live connection breaks', async () => {
   const ctx = setupTest();
 
   ctx.standIn.swapVersion([[buildWorkflowStatusMessage({ runID: 1 })]]);

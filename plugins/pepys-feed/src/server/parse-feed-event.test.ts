@@ -17,7 +17,12 @@ test.each<[string, { event: string; data: string }, FeedEvent]>([
     { kind: 'closed' },
   ],
   [
-    'a control event at the tail',
+    'a control event with an offset',
+    { event: 'control', data: '{"streamNextOffset":"0000000000000004","upToDate":true}' },
+    { kind: 'offset', offset: '0000000000000004' },
+  ],
+  [
+    'a control event with no offset',
     { event: 'control', data: '{"upToDate":true}' },
     { kind: 'ignored' },
   ],
