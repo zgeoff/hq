@@ -5,7 +5,7 @@ The deployment routes each item to a flow by its item type, and the flow puts th
 that builds runs rounds of build, review and changed-paths until a merge lands it, or until it needs
 the owner, and a `feature` runs the design step first. A `design` or an `investigation` ends with
 its design and builds nothing. A `rollout` files one item per repo and reports once they have all
-ended. Most items end silently.
+ended. A source files a `bug` when a repo's main breaks. Most items end silently.
 
 The owner hears of an item only through a report or a hold, and every flow binds both to
 `@boxxy/reporter-jsonl`, so each one lands as a line in that reporter's file. He reads the file, and
@@ -187,6 +187,65 @@ reason, then ends `reported`. A child closed by hand as `flagged`, with no pull 
 counts among the other ends. A repo named twice gets one child, and appears once in the summary. A
 child that holds keeps the rollout waiting, and its own hold reaches the owner.
 
+## The red-main source
+
+The `red-main` source files an urgent `bug` when a repo's `.github/workflows/main.yml` fails on its
+default branch, and the bug flow builds, reviews and merges the fix. It fires on the event
+`workflow-failing` of [the pepys feed](./plugins.md#the-pepys-feed), which delivers the failing rows
+of every workflow, and it files only for `main.yml`. pepys's change feed supplies the failures, so
+no repo needs a workflow and nothing polls GitHub. A change to the rule for what to file is a merge
+here.
+
+A break starts at the first failed run after a passing one, and a push break and a scheduled break
+of one repo are two breaks. The source files one bug for each break, keyed
+`red-main/<repo>/<event>/<failingSince>/<run ID>/<run attempt>`, and files nothing for a later
+failure of that break while a bug of it is open, one that a person holds included. When that bug
+ends and the next run still fails, the source files another bug, for that run. A new break gets its
+own bug, even while a bug of an earlier break is held. The bug's body links the failed run and the
+commits since the last passing one, and tells the agent to get main passing again by fixing the
+cause or reverting the commit, whichever is sooner. It does not tell the agent to rerun a flaky job
+and stop.
+
+Keep these three choices:
+
+- boxxy owns a broken main until it passes. It merges the fix itself in the repos that its merge job
+  may write to, so the fix doesn't wait for the owner. The server install passes that same list of
+  repos to the feed, so boxxy files no bug that it couldn't merge.
+- The agent chooses between a fix, a revert and a repair of a flaky test, because it has the log. No
+  check holds back a fix that weakens a test. The owner audits the work afterwards.
+- The build agents' GitHub role can't start, rerun or cancel a run, because some workflows hand a
+  secret to the code of the branch they run on. An agent can't run a job that only main runs before
+  the merge, so the run on main is the test.
+
+Only `main.yml` counts. A repo with no such workflow gets no bug, and no other workflow, such as a
+release check or a repo sync, files one. The source never closes a bug when main passes again, and
+nothing stops a merge while main is broken.
+
+The accepted risks, each with how the owner notices:
+
+- The first delivery files a bug for every main that is failing then. Each hourly resend files one
+  only for a failing main that has no open bug for its break and no earlier bug for that run. The
+  owner sees them all in boxxy, and a closed bug never comes back for the same run.
+- A run that started before a fix merged can file a spare bug. One agent session finds nothing to
+  fix and ends `blocked`, and the owner sees the held bug and closes it.
+- A held bug blocks another bug for the same break, and stays open after main passes, such as a bug
+  that waits on someone's open pull request. The owner sees it with every other held item, and
+  retries or closes it.
+- When GitHub's events arrive out of order, pepys drops a passing run that arrives after a newer
+  failure, so two breaks look like one, and a held bug of the first blocks the second. The owner
+  sees main failing and a held bug with that title, and closes the bug. The next send files a new
+  one.
+- A fix that only main can test may be wrong. Main stays broken, and the source files a bug for the
+  new run. The owner sees each try in boxxy, and nothing limits the number of tries.
+- No bug gets filed while the plug-in can't reach pepys. The owner sees a red main with no bug, and
+  finds the reason in the server's log. The plug-in files for each main that is still failing once
+  it connects.
+- Three agent sessions run at once, so an urgent bug can wait for one to end. The owner sees the
+  queue in boxxy and can raise the limit.
+- The build agents' role has no Actions permission, so an agent can't read a failed run's log on a
+  private repo through its own credential. It works from the commits and from running the commands
+  itself, and the owner sees that in the attempt's evidence.
+
 ## Recipes
 
 Each item type that builds has its own build recipe, `build-<type>-v2`, whose prompt
@@ -195,14 +254,14 @@ its own playbook, except `improvement`, which shares the feature's. The `design`
 `design-v2` for a feature, `plan-v2` for a `design` item and `investigation-v2` for an
 `investigation` item.
 
-Each agent recipe runs on [the atc worker](./atc.md#the-atc-worker), on the imp target `geoffcloud`.
-Triage runs as the atc agent entry `boxxy-read`, and every other agent recipe as `boxxy-build`, so
-add both entries to the atc daemon's configuration. Each is a Claude Code entry, and sets the
-permission mode its agents run under; the recipe's `tools` set each session's tool inventory. Keep
-each recipe's prompt as a file in `deployment/prompts/`, because a version holds only the files
-under `deployment/`. The worker renders the step's input into the prompt as JSON, through
-`{{ input }}`. The skills come from the skills source and commit that the deployment's settings pin
-for the `boxxy-atc` plug-in.
+Each agent recipe runs on [the atc worker](./atc.md#the-atc-worker), on the imp target that
+[`constants.ts`](../../deployment/src/recipes/constants.ts) sets. Triage runs as the atc agent entry
+`boxxy-read`, and every other agent recipe as `boxxy-build`, so add both entries to the atc daemon's
+configuration. Each is a Claude Code entry, and sets the permission mode its agents run under; the
+recipe's `tools` set each session's tool inventory. Keep each recipe's prompt as a file in
+`deployment/prompts/`, because a version holds only the files under `deployment/`. The worker
+renders the step's input into the prompt as JSON, through `{{ input }}`. The skills come from the
+skills source and commit that the deployment's settings pin for the `boxxy-atc` plug-in.
 
 The review runs on `proc(noslopReview)`, the changed paths on `fn(changedPaths)`, and the merge on
 `@boxxy/github`'s `merge-job` with a squash. Give a recipe a new name for any change to its prompt,

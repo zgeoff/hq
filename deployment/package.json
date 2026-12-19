@@ -17,6 +17,7 @@
     "@zgeoff/boxxy-atc": "workspace:*",
     "@zgeoff/boxxy-noslop": "workspace:*",
     "@zgeoff/boxxy-paths": "workspace:*",
+    "@zgeoff/boxxy-pepys-feed": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {

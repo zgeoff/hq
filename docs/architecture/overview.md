@@ -6,8 +6,9 @@ of each merge puts the tip of `main` on the server, so a merge changes what boxx
 server deploy, once the server's check passes. CI builds and checks the deployment on every pull
 request, so a change that fails to build or that `boxxy check` faults can't merge. A change that
 narrows a live contract can still merge; read the next section for why. The deployment declares its
-steps, the recipes that run them, the item types with their flows, and the limits and pools. Read
-[the deployment design](../design/deployment/README.md) for the parts still to build.
+steps, the recipes that run them, the item types with their flows, the sources that file items, and
+the limits and pools. Read [the deployment design](../design/deployment/README.md) for the audit
+flow, which is still to build.
 
 ## The path a change takes
 
@@ -64,7 +65,7 @@ this repo's plug-ins, except `@zgeoff/boxxy-pepys`, whose main entry is a pepys 
 bundler refuses. The two doors have no main entry, so the deployment imports neither. The server's
 check refuses a bundle that imports a `/server` entry. Read [Steps](./steps.md) for the steps it
 declares and the rules their contracts keep, and [Flows](./flows.md) for the item types, flows,
-recipes, limits and pools.
+recipes, sources, limits and pools.
 
 ## Prompts and parts
 

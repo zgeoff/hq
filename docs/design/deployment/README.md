@@ -5,7 +5,7 @@
   The kit, flows, reports and messages, the worker port and the facts are boxxy's, and this design
   uses their words.
 
-This repo becomes the owner's deployment of boxxy: his coding engine, written with boxxy's kit, and
+This repo is the owner's deployment of boxxy: his coding engine, written with boxxy's kit, and
 the plug-ins for his own tools. An idea is triaged, designed when it needs a design, built, reviewed
 and merged, and the owner hears only what needs him. boxxy's core knows none of it: every step,
 prompt, flow and rule of policy lives here, except the `merge` step that `@boxxy/github` serves, and
@@ -58,6 +58,7 @@ plugins/
   imp-auth/            @zgeoff/boxxy-imp-auth: the imp caller proof
   passkey/             @zgeoff/boxxy-passkey: the passkey door
   pepys/               @zgeoff/boxxy-pepys: the pepys sink, and the pepys plug-in that stores the record
+  pepys-feed/          @zgeoff/boxxy-pepys-feed: the feed that reports each failing workflow run
 ```
 
 | Package                   | Imported by                     | Reaches the server by                         |
@@ -83,8 +84,8 @@ configuration.
 A bug report, an idea or a request reaches the owner's lead agent, which files an `idea` item with
 boxxy's `item.file`, under a key it derives from the report, so a repeat files nothing. Triage then
 files the item the idea becomes, as [the idea flow](./flows.md#the-idea-flow) shows. The weekly
-audits come from a schedule, after the first build. A repo's broken main
-becomes a bug through a boxxy source, as [Red main](../red-main.md) shows.
+audits come from a schedule, after the first build. A source, not the lead agent, files a bug when a
+repo's main breaks, as [the red-main source](../../architecture/flows.md#the-red-main-source) shows.
 
 ### What replaces each part of `rules.yaml`
 
