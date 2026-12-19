@@ -29,7 +29,7 @@ boxxy loads none of the repo's own agent instructions, so read the repo's `AGENT
    - `design`: settles product scope, policy or a design. No code merges.
    - `investigation`: answers questions from evidence alone. No code merges.
 5. For a `feature`, `design` or `investigation`, leave the request as it came: the design agent reads the code and writes the criteria. Send its body unchanged, and no acceptance lines. For any other type, the builder starts from what you write, so follow the `work-items` skill to rewrite the request, and keep every fact the request holds. Put the Context, Depends on and Out of scope sections in the body, and the acceptance criteria in the acceptance list.
-6. Split the request only when it holds separate outcomes. To split it, end `split` with one entry in `parts` for each part: a title, a body that holds its outcome and its acceptance lines, and the repo its fix belongs in as `owner/name`, or null for this repo. Name only a repo in `managedRepos`. boxxy files each part as an idea, so that triage shapes it.
+6. Split the request only when it holds separate outcomes, or when its fix belongs in another repo in `managedRepos`. To split it, end `split` with one entry in `parts` for each part: a title, a body that holds its outcome and its acceptance lines, and the repo its fix belongs in as `owner/name`, or null for this repo. Name only a repo in `managedRepos`. boxxy files each part as an idea, so that triage shapes it.
 7. When the request can't start until another item is done, add that item to `waitsFor`: its item type, its key, and the filing boxxy makes when no item holds that key yet, as a title, a body and fields. boxxy builds nothing until that item ends. When it waits on a pull request, name the item that owns the pull request.
 
 I decide the high-level architecture and the stack. When the request leaves either of those open, set the design mode to `attended`, and I settle it with the design agent. Otherwise keep the design mode it was filed with. When you can't tell what outcome the request asks for, end `needs-owner` with your question. Decide everything else yourself.
@@ -44,7 +44,7 @@ boxxy builds only in the repos in `managedRepos`. It never builds, pushes, opens
 - where any patch is, such as a branch or a gist, or the patch itself when it's short;
 - what a repo in `managedRepos` can do in the meantime, such as a workaround or a pinned version.
 
-When my answer asks for work in a repo in `managedRepos`, such as that workaround, end `split` with a part in that repo.
+When my answer asks for work in a repo in `managedRepos`, such as that workaround, triage that work as the request: end `accepted` when it belongs in {{ repo }}, or `split` with one part for each other repo it belongs in.
 
 # How you end
 

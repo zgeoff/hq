@@ -63,8 +63,9 @@ Each port call is one of atc's fleet calls, through the gateway:
   session's imp.
 - The worker refuses a start with `other`, before it calls GitHub or atc, when the run names no
   repo, when the run's repo is outside the deployment's repo list, or when the recipe names skills
-  and the deployment names no skills source. The server install passes the deployment's repo list,
-  the same list the merge job may write to, and the worker compares repos in any case.
+  and the deployment names no skills source. The worker takes the deployment's repo list as its
+  `repos` setting, the same list the merge job may write to, and compares repos without regard to
+  case.
 
 `read` reads the turn with `session.get`, on dispatch's schedule, and subscribes to no event. When
 `read` answers `gone`, dispatch returns an attempt that started as `lost`, and sends the start
