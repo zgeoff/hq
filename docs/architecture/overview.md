@@ -60,10 +60,11 @@ whose check names a worker, process, function or reporter it can't host, an
 The `deployment` package is the bundle the server builds. `deployment/deployment.ts` is the file
 `boxxy build` starts from, and it re-exports the declaration in `src/index.ts`. The deployment
 imports only `@boxxy/kit`, zod, and the main entries of `@boxxy/github`, `@boxxy/reporter-jsonl` and
-this repo's plug-ins. The two doors have no main entry, so the deployment imports neither. The
-server's check refuses a bundle that imports a `/server` entry. Read [Steps](./steps.md) for the
-steps it declares and the rules their contracts keep, and [Flows](./flows.md) for the item types,
-flows, recipes, limits and pools.
+this repo's plug-ins, except `@zgeoff/boxxy-pepys`, whose main entry is a pepys plug-in that boxxy's
+bundler refuses. The two doors have no main entry, so the deployment imports neither. The server's
+check refuses a bundle that imports a `/server` entry. Read [Steps](./steps.md) for the steps it
+declares and the rules their contracts keep, and [Flows](./flows.md) for the item types, flows,
+recipes, limits and pools.
 
 ## Prompts and parts
 

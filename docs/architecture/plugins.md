@@ -36,8 +36,9 @@ flowchart LR
 ```
 
 `@zgeoff/boxxy-pepys` serves no step. Its server entry adds a sink that sends boxxy's record to
-pepys. Its main entry declares a pepys plug-in, which the pepys deployment imports and boxxy's
-deployment never does. Read [the pepys record](#the-pepys-record).
+pepys. Its main entry declares a pepys plug-in, so only the pepys deployment imports it. Boxxy's
+deployment bundle never does, and boxxy's bundler refuses it. Read
+[the pepys record](#the-pepys-record).
 
 `@zgeoff/boxxy-pepys-feed` serves no step. Its server entry adds a feed that reports each failing
 workflow from pepys's change feed. Its main entry declares the event `workflow-failing`, and imports
@@ -121,8 +122,8 @@ and writes nothing. Add `atc({ url, token, skillsRoot, githubToken, fetch })`. S
 gateway URL and `token` to a bearer token whose atc grant holds the `spawn`, `read`, `kill` and
 `message` scopes. Set `skillsRoot` to the skills checkouts' folder on the atc daemon's host, and
 `githubToken` to a read-only token for the metadata of every repo a flow names. Each of these
-plug-ins, and `pepysSink`, takes `fetch` and makes every request through it, so pass the global
-`fetch` from the server's entry.
+plug-ins, `pepysSink` and `pepysFeed` takes `fetch` and makes every request through it, so pass the
+global `fetch` from the server's entry.
 
 ## The doors
 
@@ -180,9 +181,10 @@ deployment must name `github_workflow_status` in its `feeds`.
 The feed stores nothing. It follows `<url>/rpc/feeds/github_workflow_status` through the redirect to
 the consumer's current stream, reads each page from the start, and then reads the stream live. It
 reads the pages and the server-sent events itself with the `fetch` and the clock it is given,
-because that is one GET and a small parser. pepys ends each live connection after a few minutes, and
-the feed connects again from the offset it reached. When the stream closes or the connection breaks,
-the feed drops its rows and reads again from the consumer's path.
+because that is one GET and a small parser. pepys ends each live connection after a few minutes.
+That is no closed stream: the feed connects again from the offset it reached and keeps its rows.
+When the stream itself closes, or a connection breaks, the feed drops its rows and reads again from
+the consumer's path.
 
 | When                                     | What the feed does                                                |
 | ---------------------------------------- | ----------------------------------------------------------------- |

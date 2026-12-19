@@ -4,7 +4,8 @@ When a repo's Main workflow fails on its default branch, nothing starts work on 
 stay broken for a day or more. A boxxy source in this deployment files an urgent bug for each broken
 main, and the bug flow builds, reviews and merges the fix. The failures come from a new plug-in,
 `@zgeoff/boxxy-pepys-feed`, which follows pepys's change feed. The owner steps in only when boxxy
-holds the bug or asks for a go-ahead.
+holds the bug or asks for a go-ahead. The owner and the agent that builds or reviews the source and
+the plug-in read this doc.
 
 This design builds on three docs:
 
@@ -91,7 +92,9 @@ Filing:
 - One break of one repo has at most one open bug for push runs and one for scheduled runs. A break
   starts at the first failed run after a passing one.
 - When a bug ends and the next run still fails, the source files another bug for that run.
-- A new break gets its own bug, even while a bug from an earlier break is held.
+- A new break gets its own bug, even while a bug from an earlier break is held. The one exception
+  is in [Accepted risks](#accepted-risks): when GitHub's events arrive out of order, two breaks can
+  look like one.
 
 The plug-in's own rules for following pepys are in [the pepys feed](../architecture/plugins.md#the-pepys-feed).
 It delivers the failing rows of every workflow, and the source picks Main.
@@ -139,13 +142,11 @@ Roll it out in this order, each step after the one before:
   all in boxxy. A closed bug never comes back for the same run.
 - **A run that started before a fix merged can file a spare bug.** One agent session finds nothing
   to fix and ends `blocked`. The owner sees the held bug and closes it.
-- **A held bug blocks another bug for the same break, and stays open after main passes.** One
-  example
+- **A held bug blocks another bug for the same break, and stays open after main passes.** One example
   is a bug that waits on someone's open pull request. The owner sees it with every other held item,
   and retries or closes it.
 - **A held bug can also block the next break's bug, when GitHub's events arrive out of order.**
-  pepys
-  drops a passing run that arrives after a newer failure, so two breaks look like one. The owner
+  pepys drops a passing run that arrives after a newer failure, so two breaks look like one. The owner
   sees main failing and a held bug with that title, and closes the bug. The next send files a new
   one.
 - **A fix that only main can test may be wrong.** Main stays broken, and the source files a bug for
