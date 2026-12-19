@@ -12,6 +12,7 @@
     "plugins/noslop": {},
     "plugins/passkey": {},
     "plugins/paths": {},
-    "plugins/pepys": {}
+    "plugins/pepys": {},
+    "plugins/pepys-feed": {}
   }
 }

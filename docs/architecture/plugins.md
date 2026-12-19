@@ -36,8 +36,14 @@ flowchart LR
 ```
 
 `@zgeoff/boxxy-pepys` serves no step. Its server entry adds a sink that sends boxxy's record to
-pepys. Its main entry declares a pepys plug-in, which the pepys deployment imports and boxxy's
-deployment never does. Read [the pepys record](#the-pepys-record).
+pepys. Its main entry declares a pepys plug-in, so only the pepys deployment imports it. Boxxy's
+deployment bundle never does, and boxxy's bundler refuses it. Read
+[the pepys record](#the-pepys-record).
+
+`@zgeoff/boxxy-pepys-feed` serves no step. Its server entry adds a feed that reports each failing
+workflow from pepys's change feed. Its main entry declares the event `workflow-failing`, and imports
+only `@boxxy/kit` and `zod`, so the deployment's bundle can import it. Read
+[the pepys feed](#the-pepys-feed).
 
 Read [Overview](./overview.md) for how a plug-in reaches npm and the server.
 
@@ -116,8 +122,8 @@ and writes nothing. Add `atc({ url, token, skillsRoot, githubToken, fetch })`. S
 gateway URL and `token` to a bearer token whose atc grant holds the `spawn`, `read`, `kill` and
 `message` scopes. Set `skillsRoot` to the skills checkouts' folder on the atc daemon's host, and
 `githubToken` to a read-only token for the metadata of every repo a flow names. Each of these
-plug-ins, and `pepysSink`, takes `fetch` and makes every request through it, so pass the global
-`fetch` from the server's entry.
+plug-ins, `pepysSink` and `pepysFeed` takes `fetch` and makes every request through it, so pass the
+global `fetch` from the server's entry.
 
 ## The doors
 
@@ -163,6 +169,45 @@ token with the door's `verifyToken`, which answers who holds the token: a `passk
   call on unnamed, whatever scopes the client holds. It does the same for a call with a token the
   door never issued. Put `door.middleware` after the passkey middleware, so `door.middleware` names
   the service client `service:<name>`.
+
+## The pepys feed
+
+`pepysFeed({ url, repos, fetch, clock, log })` gives the server one feed, for the event
+`workflow-failing`. The event's payload is one failing row of pepys's `github_workflow_status`
+table. `repos` holds exact `owner/name` values, and the feed sends the rows of those repos only. The
+install passes the list its merge job takes, so boxxy files no bug that it couldn't merge. The pepys
+deployment must name `github_workflow_status` in its `feeds`.
+
+The feed stores nothing. It follows `<url>/rpc/feeds/github_workflow_status` through the redirect to
+the consumer's current stream, reads each page from the start, and then reads the stream live. It
+reads the pages and the server-sent events itself with the `fetch` and the clock it is given,
+because that is one GET and a small parser. pepys ends each live connection after a few minutes.
+That is no closed stream: the feed connects again from the offset it reached and keeps its rows.
+When the stream itself closes, or a connection breaks, the feed drops its rows and reads again from
+the consumer's path.
+
+| When                                     | What the feed does                                                |
+| ---------------------------------------- | ----------------------------------------------------------------- |
+| it reads up to the stream's tail         | delivers each failing row, in feed order                          |
+| a row changes after the tail             | delivers the row if it is failing                                 |
+| an hour passes since the tail            | delivers every failing row, and again each hour                   |
+| boxxy answers `retry`                    | delivers the row again a minute later, as it is then, if it fails |
+| boxxy answers `refused`                  | logs it once for that row state, and carries on                   |
+| the stream closes, or pepys sends 410    | reads again from the consumer's path                              |
+| pepys answers 404 or 503                 | counts as out of reach, and reads again after a wait              |
+| pepys sends no bytes for the quiet limit | ends the connection, and reads again                              |
+
+The feed delivers one row at a time and waits for each answer. It reads a row's state when the row's
+turn comes, so a change that arrives during a slow delivery is never lost. The wait between reads
+starts at a second, doubles with each read that opens no live connection, and stops at a minute.
+
+The feed validates each row with a schema of its own. It logs a row that doesn't parse by its key
+and skips it, and ignores a message of another table, such as `link`. It logs a lost connection, and
+logs again at a fixed interval while pepys stays out of reach. A log line holds the repo, the
+workflow path and the run's ID, and never a payload.
+
+`stop` ends the open connection and each timer, waits for the delivery in hand, and delivers nothing
+after that.
 
 ## The pepys record
 
@@ -272,3 +317,7 @@ start request built from the flow's evaluation as dispatch builds it.
 The pepys plug-in's tests run pepys's real ingest routes over a fact log in memory, with
 `createIngestStandIn`, and its cost query reads only what ingest stored, through pepys's test store.
 A sink test points the sink at the stand-in through the mock network.
+
+The pepys feed's tests read a local stand-in of pepys's change feed, which speaks its redirect,
+pages, server-sent events, keep-alive and closed streams. The feed's rows and its choice of what to
+deliver are plain functions, tested with plain data. The tests pass a fake clock, so none sleeps.

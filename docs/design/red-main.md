@@ -4,15 +4,16 @@ When a repo's Main workflow fails on its default branch, nothing starts work on 
 stay broken for a day or more. A boxxy source in this deployment files an urgent bug for each broken
 main, and the bug flow builds, reviews and merges the fix. The failures come from a new plug-in,
 `@zgeoff/boxxy-pepys-feed`, which follows pepys's change feed. The owner steps in only when boxxy
-holds the bug or asks for a go-ahead.
+holds the bug or asks for a go-ahead. The owner and the agent that builds or reviews the source and
+the plug-in read this doc.
 
-This design builds on three others:
+This design builds on three docs:
 
-- [item sources](https://github.com/zgeoff/boxxy/blob/main/docs/design/item-sources.md) in boxxy,
-  which runs the source and starts the feed;
-- [the change feed](https://github.com/zgeoff/pepys/blob/main/docs/design/pepys/change-feed.md) in
-  pepys;
-- [GitHub workflow status](https://github.com/zgeoff/pepys/blob/main/docs/design/github-workflow-status.md)
+- [item sources](https://github.com/zgeoff/boxxy/blob/main/docs/architecture/work/item-sources.md)
+  in boxxy, which runs the source and starts the feed;
+- [the change feed](https://github.com/zgeoff/pepys/blob/main/docs/architecture/reads/change-feed.md)
+  in pepys;
+- [workflow status](https://github.com/zgeoff/pepys/blob/main/modules/source-github/README.md#workflow-status)
   in pepys, the table that the plug-in follows.
 
 ## Shape
@@ -28,47 +29,9 @@ flowchart LR
 
 ## Contracts
 
-Declare the event in the plug-in's main entry:
-
-```ts
-// @zgeoff/boxxy-pepys-feed
-export const workflowFailing = {
-  kind: 'event',
-  name: 'workflow-failing',
-
-  // one failing row of pepys's `github_workflow_status` table
-  payload: z.object({
-    repository: z.string(), // owner/name
-    workflowPath: z.string(),
-    event: z.enum(['push', 'schedule']),
-    runID: z.number(),
-    runAttempt: z.number(),
-    runURL: z.string(),
-    headSHA: z.string(),
-    lastPassingSHA: z.string().nullable(),
-    failingSince: z.string(),
-  }),
-} as const;
-
-export const pepysFeedPlugin = definePlugin({
-  name: 'boxxy-pepys-feed',
-  events: [workflowFailing],
-});
-```
-
-Add the server part to the owner's server install:
-
-```ts
-// @zgeoff/boxxy-pepys-feed/server
-pepysFeed({
-  url: 'http://pepys-api.example.test', // the base URL of pepys's private API
-  repos: ['wren/kite'], // the install's one list of repos, which its merge job takes too
-  fetch,
-  clock,
-  log, // (line: string) => void
-});
-// → a ServerPlugin with one feed, `workflow-failing`, which sends failures in `repos` alone
-```
+`@zgeoff/boxxy-pepys-feed` declares the event `workflow-failing`, whose payload is one failing row of
+pepys's `github_workflow_status` table, and its server entry feeds it. Read
+[the pepys feed](../architecture/plugins.md#the-pepys-feed) for the plug-in.
 
 Declare the source in the deployment:
 
@@ -120,22 +83,7 @@ that broke it, whichever gets main passing sooner.
   end with `blocked` and say so.
 ```
 
-The source files its text in the item's top-level `body`, because boxxy refuses `fields.body` in
-every release above 0.10.1. The bug type reads `fields.body` today, so every build item moves first:
-
-```ts
-// deployment
-const buildInput = z.object({
-  // …existing fields
-  body: z.string().optional(), // only an item filed before the move holds its text here
-});
-
-// what `waitsFor` holds for each item
-const filing = z.object({
-  // …existing fields
-  body: z.string().optional(), // required would narrow triage's live outcome, and fail the put
-});
-```
+The source files its text in the item's top-level `body`.
 
 ## Constraints
 
@@ -144,44 +92,23 @@ Filing:
 - One break of one repo has at most one open bug for push runs and one for scheduled runs. A break
   starts at the first failed run after a passing one.
 - When a bug ends and the next run still fails, the source files another bug for that run.
-- A new break gets its own bug, even while a bug from an earlier break is held.
+- A new break gets its own bug, even while a bug from an earlier break is held. The one exception
+  is in [Accepted risks](#accepted-risks): when GitHub's events arrive out of order, two breaks can
+  look like one.
 
-Following pepys:
-
-- The plug-in stores nothing on disk. When it starts, and each time its connection or the stream
-  ends, it drops its rows and reads the feed from the start.
-- The plug-in delivers nothing until it has read up to the feed's newest entry, so it never sends a
-  failure that a later entry ends. It then delivers each row that is failing.
-- After that, the plug-in delivers a failing row each time the row changes, and every failing row
-  once an hour. The hourly send covers a run that failed while an earlier bug was still open, and an
-  event that boxxy refused.
-- When boxxy answers `retry`, the plug-in delivers the row again a minute later, as the row is then.
-  It drops the row when it is passing by then.
-- The plug-in connects again when pepys sends no bytes for 2 minutes, because pepys sends a
-  keep-alive at least once a minute.
-- The plug-in logs a lost connection, and logs again every 10 minutes while it can't reach pepys.
-- The plug-in delivers the failing rows of every workflow. The source picks Main.
-
-Moving the text of build items:
-
-- In hq, file every build item with a top-level `body`, and nothing in `fields.body`.
-- A flow reads the top-level `body`, and reads `fields.body` when the top-level one is empty.
-- A flow that files an item from an older `waitsFor` entry moves its `fields.body` to the top level.
-- The move runs on boxxy 0.10.1 and on later releases, so it merges before any boxxy upgrade.
+The plug-in's own rules for following pepys are in [the pepys feed](../architecture/plugins.md#the-pepys-feed).
+It delivers the failing rows of every workflow, and the source picks Main.
 
 Roll it out in this order, each step after the one before:
 
-1. Merge the move of the build items' text.
-2. Release boxxy with item sources, and pepys with the feed and the table.
-3. Publish the plug-in, built on that boxxy release. The owner publishes its first version by hand.
-4. In the owner's cloud repo:
+1. Publish the plug-in. The owner publishes its first version by hand.
+2. In the owner's cloud repo:
    - name the `github_workflow_status` feed in the pepys deployment;
-   - move the server install to that boxxy release, add the plug-in to it, and add the plug-in to
-  the
-     list of those a deployment may import;
+   - move the server install to boxxy 0.12.0, add the plug-in to it, and add the plug-in to the list
+     of those a deployment may import;
    - give the build agents' GitHub role `actions: read`, while boxxy runs no build, because a change
      of its permissions takes the secret away from each running session.
-5. Merge the source, with the plug-in in the deployment's `plugins`.
+3. Merge the source, with the plug-in in the deployment's `plugins`.
 
 ## Decisions
 
@@ -215,13 +142,11 @@ Roll it out in this order, each step after the one before:
   all in boxxy. A closed bug never comes back for the same run.
 - **A run that started before a fix merged can file a spare bug.** One agent session finds nothing
   to fix and ends `blocked`. The owner sees the held bug and closes it.
-- **A held bug blocks another bug for the same break, and stays open after main passes.** One
-  example
+- **A held bug blocks another bug for the same break, and stays open after main passes.** One example
   is a bug that waits on someone's open pull request. The owner sees it with every other held item,
   and retries or closes it.
 - **A held bug can also block the next break's bug, when GitHub's events arrive out of order.**
-  pepys
-  drops a passing run that arrives after a newer failure, so two breaks look like one. The owner
+  pepys drops a passing run that arrives after a newer failure, so two breaks look like one. The owner
   sees main failing and a held bug with that title, and closes the bug. The next send files a new
   one.
 - **A fix that only main can test may be wrong.** Main stays broken, and the source files a bug for
