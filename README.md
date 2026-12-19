@@ -30,6 +30,8 @@ It unifies my whole ecosystem:
 - [`@zgeoff/boxxy-passkey`](./plugins/passkey/README.md) — lets me sign in with a passkey
 - [`@zgeoff/boxxy-paths`](./plugins/paths/README.md) — finds out which files changed
 - [`@zgeoff/boxxy-pepys`](./plugins/pepys/README.md) — feeds boxxy's records into pepys
+- [`@zgeoff/boxxy-pepys-feed`](./plugins/pepys-feed/README.md) — reports failing workflows from
+  pepys
 
 ## Quick start
 

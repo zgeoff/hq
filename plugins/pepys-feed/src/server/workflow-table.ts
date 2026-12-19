@@ -34,7 +34,7 @@ const stateMessage = z.object({
 
 // `ignored`: a message of another table, such as `link`. `rejected`: a message of this table that
 // doesn't parse; `key` is null when the message has no key to name.
-export type AppliedMessage =
+type AppliedMessage =
   | { readonly kind: 'ignored' }
   | { readonly kind: 'rejected'; readonly key: string | null }
   | { readonly kind: 'changed'; readonly key: string };
