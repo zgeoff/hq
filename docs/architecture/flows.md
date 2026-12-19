@@ -71,9 +71,9 @@ it from there when the item's own body is empty.
 The flow starts triage with the idea and the repos boxxy manages. Keep that list in
 `deployment/src/flows/constants.ts` equal to the server install's repo list, `BOXXY_REPOS` in
 zgeoff/cloud, because the deployment can't read the server's settings. When an idea's fix belongs in
-a repo outside the list, triage ends `needs-owner`, and its question hands you the diagnosis, the
-reproduction and any patch, so you can take the fix there yourself. boxxy never builds, pushes or
-files anything in that repo.
+a repo outside the list, triage ends `needs-owner` and asks you to take the fix there yourself, with
+the diagnosis, the reproduction and any patch. boxxy never builds, pushes or files anything in that
+repo.
 
 The flow acts on each outcome of triage this way:
 

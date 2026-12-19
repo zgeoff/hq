@@ -54,7 +54,8 @@ import { atcMessage } from '@zgeoff/boxxy-atc';
 const toLead = { via: atcMessage, settings: { session: 'home.3c9a71d2.lead' } };
 ```
 
-Add the server plug-in to the server install, with the repos its worker may start a session in:
+Add the server plug-in to the server install, and set `repos` to the repos its worker may start a
+session in:
 
 ```ts
 import { atc } from '@zgeoff/boxxy-atc/server';

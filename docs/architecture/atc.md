@@ -65,8 +65,8 @@ Each port call is one of atc's fleet calls, through the gateway:
   the item goes on hold. It refuses when the run names no repo, when the run's repo is outside its
   `repos` setting, or when the recipe names skills and the deployment names no skills source. Set
   `repos` to the server install's repo list, the same list the merge job may write to, as
-  [the server install](./plugins.md#the-server-install) shows. The worker compares repos without
-  regard to case. To build in another repo, add it to that list.
+  [the server install](./plugins.md#the-server-install) shows. The worker ignores case when it
+  compares repos. To build in another repo, add it to that list.
 
 `read` reads the turn with `session.get`, on dispatch's schedule, and subscribes to no event. When
 `read` answers `gone`, dispatch returns an attempt that started as `lost`, and sends the start
@@ -92,8 +92,8 @@ counts them inside, so the worker adds them to the input tokens. `costUsd` is th
 price, and the worker passes it on as a list price. `read` reports no `touched`, because an agent's
 outcome names a pull request by repo and number, never by GitHub's own id.
 
-A start answers atc's refusals this way. A start the worker refuses itself, before it calls atc,
-answers `other`, as the list above says.
+The table shows how a start answers each of atc's refusals. When the worker refuses a start itself,
+before it calls atc, the start answers `other`, as the list above says.
 
 | atc answers                                                                                                   | The start answers                                                 |
 | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
