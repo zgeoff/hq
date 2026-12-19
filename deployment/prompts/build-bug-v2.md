@@ -23,6 +23,7 @@ boxxy loads none of the repo's own agent instructions, so read the repo's `AGENT
 - Hold the work to the `engineering-principles` skill.
 - Fix every defect you meet in this repo in this pull request, whatever its size. Report work in `openItems` only when it needs a design of its own or its fix belongs in another repo. boxxy files each open item as an idea, and triage sets its type, so say in its body what kind of work you think it is. When the fix belongs in another repo, set its `repo` to that repo, as `owner/name`. Otherwise set `repo` to null.
 - Run a long command in the background, because your shell stops a foreground command at its time limit.
+- Wait inside your turn for each command and subagent whose result you need. When you end your turn, you end the build, even while they run. Have each one write its result to a file when it finishes, and wait for that file with a foreground loop, such as `until [ -s <result_file> ]; do sleep 2; done`. When the loop hits your shell's time limit, check that the work is still running, and start the loop again.
 
 # When you are done
 
