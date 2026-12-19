@@ -4,6 +4,7 @@ import { reporterJsonlPlugin } from '@boxxy/reporter-jsonl';
 import { atcPlugin } from '@zgeoff/boxxy-atc';
 import { noslopPlugin } from '@zgeoff/boxxy-noslop';
 import { pathsPlugin } from '@zgeoff/boxxy-paths';
+import { pepysFeedPlugin } from '@zgeoff/boxxy-pepys-feed';
 import { bug } from './item-types/bug.ts';
 import { chore } from './item-types/chore.ts';
 import { design as designType } from './item-types/design.ts';
@@ -18,13 +19,22 @@ import { refactor } from './item-types/refactor.ts';
 import { rollout } from './item-types/rollout.ts';
 import { limits } from './policy/limits.ts';
 import { pools } from './policy/pools.ts';
+import { redMain } from './sources/red-main.ts';
 import { build } from './steps/build.ts';
 import { design } from './steps/design.ts';
 import { triage } from './steps/triage.ts';
 
 export default defineDeployment({
   name: 'hq',
-  plugins: [githubPlugin, noslopPlugin, pathsPlugin, atcPlugin, reporterJsonlPlugin],
+  plugins: [
+    githubPlugin,
+    noslopPlugin,
+    pathsPlugin,
+    pepysFeedPlugin,
+    atcPlugin,
+    reporterJsonlPlugin,
+  ],
+  sources: [redMain],
   steps: [triage, design, build],
   itemTypes: [
     idea,

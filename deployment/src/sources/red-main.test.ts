@@ -1,0 +1,113 @@
+import { expect, test } from 'bun:test';
+import { workflowFailing } from '@zgeoff/boxxy-pepys-feed';
+import { bug } from '../item-types/bug.ts';
+import { redMain } from './red-main.ts';
+import { renderRedMainBody } from './render-red-main-body.ts';
+
+function setupTest() {
+  const row = {
+    repository: 'wren/kite',
+    workflowPath: '.github/workflows/main.yml',
+    event: 'push',
+    runID: 50_103_693_619,
+    runAttempt: 1,
+    runURL: 'https://github.com/wren/kite/actions/runs/50103693619',
+    headSHA: 'a4c8d8436f1e2b7c9d0a1b2c3d4e5f6a7b8c9d0e',
+    lastPassingSHA: 'f8d09579b0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5',
+    failingSince: '2026-12-19T08:30:00.000Z',
+  };
+
+  const buildPayload = (overrides: Record<string, unknown> = {}) =>
+    workflowFailing.payload.parse({ ...row, ...overrides });
+
+  const fileRow = (overrides: Record<string, unknown> = {}, live: readonly string[] = []) =>
+    redMain.file({ at: '2026-12-19T10:00:00.000Z', live, payload: buildPayload(overrides) });
+
+  return {
+    pushBreakKey: 'red-main/wren/kite/push/2026-12-19T08:30:00.000Z/',
+    buildPayload,
+    fileRow,
+  };
+}
+
+test('it files one urgent bug for a failing main.yml, with its key, title, body and fields', () => {
+  const setup = setupTest();
+
+  expect(setup.fileRow()).toStrictEqual([
+    {
+      key: `${setup.pushBreakKey}50103693619/1`,
+      type: 'bug',
+      title: 'Main is failing in wren/kite',
+      body: renderRedMainBody(setup.buildPayload()),
+      fields: {
+        repo: 'wren/kite',
+        urgent: true,
+        acceptance: [
+          'The cause of each failed job is fixed or reverted, and the pull request shows the proof or says why only main can show it.',
+        ],
+      },
+    },
+  ]);
+});
+
+test("it files fields that fit the bug item type's input", () => {
+  const setup = setupTest();
+  const [filing] = setup.fileRow();
+
+  expect(bug.schema.parse(filing?.fields)).toMatchObject({ repo: 'wren/kite', urgent: true });
+});
+
+test('it files nothing for a row of another workflow', () => {
+  const setup = setupTest();
+
+  expect(setup.fileRow({ workflowPath: '.github/workflows/release.yml' })).toStrictEqual([]);
+});
+
+test('it files nothing for a later failure of a break while a bug of that break is live', () => {
+  const setup = setupTest();
+
+  const filings = setup.fileRow({ runID: 50_103_700_000, runAttempt: 2 }, [
+    `${setup.pushBreakKey}50103693619/1`,
+  ]);
+
+  expect(filings).toStrictEqual([]);
+});
+
+test('it files a bug with the new run key once the bug of that break is not live', () => {
+  const setup = setupTest();
+  const filings = setup.fileRow({ runID: 50_103_700_000, runAttempt: 2 });
+
+  expect(filings).toMatchObject([{ key: `${setup.pushBreakKey}50103700000/2` }]);
+});
+
+test('it files a bug for a scheduled break while a bug of the push break of the repo is live', () => {
+  const setup = setupTest();
+
+  const filings = setup.fileRow({ event: 'schedule', runID: 50_103_800_000 }, [
+    `${setup.pushBreakKey}50103693619/1`,
+  ]);
+
+  expect(filings).toMatchObject([
+    { key: 'red-main/wren/kite/schedule/2026-12-19T08:30:00.000Z/50103800000/1' },
+  ]);
+});
+
+test('it files a bug for a new break while a bug of an earlier break is live', () => {
+  const setup = setupTest();
+
+  const filings = setup.fileRow(
+    { failingSince: '2026-12-19T09:45:00.000Z', runID: 50_103_900_000 },
+    [`${setup.pushBreakKey}50103693619/1`],
+  );
+
+  expect(filings).toMatchObject([
+    { key: 'red-main/wren/kite/push/2026-12-19T09:45:00.000Z/50103900000/1' },
+  ]);
+});
+
+test('it files a bug for a push break after a scheduled break of the repo is live', () => {
+  const setup = setupTest();
+  const filings = setup.fileRow({}, ['red-main/wren/kite/schedule/2026-12-19T08:30:00.000Z/1/1']);
+
+  expect(filings).toMatchObject([{ key: `${setup.pushBreakKey}50103693619/1` }]);
+});
