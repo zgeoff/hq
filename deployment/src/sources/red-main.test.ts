@@ -5,6 +5,12 @@ import { redMain } from './red-main.ts';
 import { renderRedMainBody } from './render-red-main-body.ts';
 
 function setupTest() {
+  return { file: redMain.file };
+}
+
+test('it files one urgent bug for a failing main.yml, with its key, title, body and fields', () => {
+  const ctx = setupTest();
+
   const row = {
     repository: 'wren/kite',
     workflowPath: '.github/workflows/main.yml',
@@ -17,28 +23,14 @@ function setupTest() {
     failingSince: '2026-12-19T08:30:00.000Z',
   };
 
-  const buildPayload = (overrides: Record<string, unknown> = {}) =>
-    workflowFailing.payload.parse({ ...row, ...overrides });
+  const payload = workflowFailing.payload.parse(row);
 
-  const fileRow = (overrides: Record<string, unknown> = {}, live: readonly string[] = []) =>
-    redMain.file({ at: '2026-12-19T10:00:00.000Z', live, payload: buildPayload(overrides) });
-
-  return {
-    pushBreakKey: 'red-main/wren/kite/push/2026-12-19T08:30:00.000Z/',
-    buildPayload,
-    fileRow,
-  };
-}
-
-test('it files one urgent bug for a failing main.yml, with its key, title, body and fields', () => {
-  const setup = setupTest();
-
-  expect(setup.fileRow()).toStrictEqual([
+  expect(ctx.file({ at: '2026-12-19T10:00:00.000Z', live: [], payload })).toStrictEqual([
     {
-      key: `${setup.pushBreakKey}50103693619/1`,
+      key: 'red-main/wren/kite/push/2026-12-19T08:30:00.000Z/50103693619/1',
       type: 'bug',
       title: 'Main is failing in wren/kite',
-      body: renderRedMainBody(setup.buildPayload()),
+      body: renderRedMainBody(payload),
       fields: {
         repo: 'wren/kite',
         urgent: true,
@@ -51,41 +43,130 @@ test('it files one urgent bug for a failing main.yml, with its key, title, body 
 });
 
 test("it files fields that fit the bug item type's input", () => {
-  const setup = setupTest();
-  const [filing] = setup.fileRow();
+  const ctx = setupTest();
 
-  expect(bug.schema.parse(filing?.fields)).toMatchObject({ repo: 'wren/kite', urgent: true });
+  const row = {
+    repository: 'wren/kite',
+    workflowPath: '.github/workflows/main.yml',
+    event: 'push',
+    runID: 50_103_693_619,
+    runAttempt: 1,
+    runURL: 'https://github.com/wren/kite/actions/runs/50103693619',
+    headSHA: 'a4c8d8436f1e2b7c9d0a1b2c3d4e5f6a7b8c9d0e',
+    lastPassingSHA: 'f8d09579b0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5',
+    failingSince: '2026-12-19T08:30:00.000Z',
+  };
+
+  const filings = ctx.file({
+    at: '2026-12-19T10:00:00.000Z',
+    live: [],
+    payload: workflowFailing.payload.parse(row),
+  });
+
+  expect(bug.schema.parse(filings[0]?.fields)).toMatchObject({ repo: 'wren/kite', urgent: true });
 });
 
 test('it files nothing for a row of another workflow', () => {
-  const setup = setupTest();
+  const ctx = setupTest();
 
-  expect(setup.fileRow({ workflowPath: '.github/workflows/release.yml' })).toStrictEqual([]);
+  const row = {
+    repository: 'wren/kite',
+    workflowPath: '.github/workflows/main.yml',
+    event: 'push',
+    runID: 50_103_693_619,
+    runAttempt: 1,
+    runURL: 'https://github.com/wren/kite/actions/runs/50103693619',
+    headSHA: 'a4c8d8436f1e2b7c9d0a1b2c3d4e5f6a7b8c9d0e',
+    lastPassingSHA: 'f8d09579b0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5',
+    failingSince: '2026-12-19T08:30:00.000Z',
+  };
+
+  const filings = ctx.file({
+    at: '2026-12-19T10:00:00.000Z',
+    live: [],
+    payload: workflowFailing.payload.parse({
+      ...row,
+      workflowPath: '.github/workflows/release.yml',
+    }),
+  });
+
+  expect(filings).toStrictEqual([]);
 });
 
 test('it files nothing for a later failure of a break while a bug of that break is live', () => {
-  const setup = setupTest();
+  const ctx = setupTest();
 
-  const filings = setup.fileRow({ runID: 50_103_700_000, runAttempt: 2 }, [
-    `${setup.pushBreakKey}50103693619/1`,
-  ]);
+  const row = {
+    repository: 'wren/kite',
+    workflowPath: '.github/workflows/main.yml',
+    event: 'push',
+    runID: 50_103_693_619,
+    runAttempt: 1,
+    runURL: 'https://github.com/wren/kite/actions/runs/50103693619',
+    headSHA: 'a4c8d8436f1e2b7c9d0a1b2c3d4e5f6a7b8c9d0e',
+    lastPassingSHA: 'f8d09579b0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5',
+    failingSince: '2026-12-19T08:30:00.000Z',
+  };
+
+  const filings = ctx.file({
+    at: '2026-12-19T10:00:00.000Z',
+    live: ['red-main/wren/kite/push/2026-12-19T08:30:00.000Z/50103693619/1'],
+    payload: workflowFailing.payload.parse({ ...row, runID: 50_103_700_000, runAttempt: 2 }),
+  });
 
   expect(filings).toStrictEqual([]);
 });
 
 test('it files a bug with the new run key once the bug of that break is not live', () => {
-  const setup = setupTest();
-  const filings = setup.fileRow({ runID: 50_103_700_000, runAttempt: 2 });
+  const ctx = setupTest();
 
-  expect(filings).toMatchObject([{ key: `${setup.pushBreakKey}50103700000/2` }]);
+  const row = {
+    repository: 'wren/kite',
+    workflowPath: '.github/workflows/main.yml',
+    event: 'push',
+    runID: 50_103_693_619,
+    runAttempt: 1,
+    runURL: 'https://github.com/wren/kite/actions/runs/50103693619',
+    headSHA: 'a4c8d8436f1e2b7c9d0a1b2c3d4e5f6a7b8c9d0e',
+    lastPassingSHA: 'f8d09579b0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5',
+    failingSince: '2026-12-19T08:30:00.000Z',
+  };
+
+  const filings = ctx.file({
+    at: '2026-12-19T10:00:00.000Z',
+    live: [],
+    payload: workflowFailing.payload.parse({ ...row, runID: 50_103_700_000, runAttempt: 2 }),
+  });
+
+  expect(filings).toMatchObject([
+    { key: 'red-main/wren/kite/push/2026-12-19T08:30:00.000Z/50103700000/2' },
+  ]);
 });
 
 test('it files a bug for a scheduled break while a bug of the push break of the repo is live', () => {
-  const setup = setupTest();
+  const ctx = setupTest();
 
-  const filings = setup.fileRow({ event: 'schedule', runID: 50_103_800_000 }, [
-    `${setup.pushBreakKey}50103693619/1`,
-  ]);
+  const row = {
+    repository: 'wren/kite',
+    workflowPath: '.github/workflows/main.yml',
+    event: 'push',
+    runID: 50_103_693_619,
+    runAttempt: 1,
+    runURL: 'https://github.com/wren/kite/actions/runs/50103693619',
+    headSHA: 'a4c8d8436f1e2b7c9d0a1b2c3d4e5f6a7b8c9d0e',
+    lastPassingSHA: 'f8d09579b0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5',
+    failingSince: '2026-12-19T08:30:00.000Z',
+  };
+
+  const filings = ctx.file({
+    at: '2026-12-19T10:00:00.000Z',
+    live: ['red-main/wren/kite/push/2026-12-19T08:30:00.000Z/50103693619/1'],
+    payload: workflowFailing.payload.parse({
+      ...row,
+      event: 'schedule',
+      runID: 50_103_800_000,
+    }),
+  });
 
   expect(filings).toMatchObject([
     { key: 'red-main/wren/kite/schedule/2026-12-19T08:30:00.000Z/50103800000/1' },
@@ -93,12 +174,29 @@ test('it files a bug for a scheduled break while a bug of the push break of the 
 });
 
 test('it files a bug for a new break while a bug of an earlier break is live', () => {
-  const setup = setupTest();
+  const ctx = setupTest();
 
-  const filings = setup.fileRow(
-    { failingSince: '2026-12-19T09:45:00.000Z', runID: 50_103_900_000 },
-    [`${setup.pushBreakKey}50103693619/1`],
-  );
+  const row = {
+    repository: 'wren/kite',
+    workflowPath: '.github/workflows/main.yml',
+    event: 'push',
+    runID: 50_103_693_619,
+    runAttempt: 1,
+    runURL: 'https://github.com/wren/kite/actions/runs/50103693619',
+    headSHA: 'a4c8d8436f1e2b7c9d0a1b2c3d4e5f6a7b8c9d0e',
+    lastPassingSHA: 'f8d09579b0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5',
+    failingSince: '2026-12-19T08:30:00.000Z',
+  };
+
+  const filings = ctx.file({
+    at: '2026-12-19T10:00:00.000Z',
+    live: ['red-main/wren/kite/push/2026-12-19T08:30:00.000Z/50103693619/1'],
+    payload: workflowFailing.payload.parse({
+      ...row,
+      failingSince: '2026-12-19T09:45:00.000Z',
+      runID: 50_103_900_000,
+    }),
+  });
 
   expect(filings).toMatchObject([
     { key: 'red-main/wren/kite/push/2026-12-19T09:45:00.000Z/50103900000/1' },
@@ -106,8 +204,27 @@ test('it files a bug for a new break while a bug of an earlier break is live', (
 });
 
 test('it files a bug for a push break after a scheduled break of the repo is live', () => {
-  const setup = setupTest();
-  const filings = setup.fileRow({}, ['red-main/wren/kite/schedule/2026-12-19T08:30:00.000Z/1/1']);
+  const ctx = setupTest();
 
-  expect(filings).toMatchObject([{ key: `${setup.pushBreakKey}50103693619/1` }]);
+  const row = {
+    repository: 'wren/kite',
+    workflowPath: '.github/workflows/main.yml',
+    event: 'push',
+    runID: 50_103_693_619,
+    runAttempt: 1,
+    runURL: 'https://github.com/wren/kite/actions/runs/50103693619',
+    headSHA: 'a4c8d8436f1e2b7c9d0a1b2c3d4e5f6a7b8c9d0e',
+    lastPassingSHA: 'f8d09579b0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5',
+    failingSince: '2026-12-19T08:30:00.000Z',
+  };
+
+  const filings = ctx.file({
+    at: '2026-12-19T10:00:00.000Z',
+    live: ['red-main/wren/kite/schedule/2026-12-19T08:30:00.000Z/1/1'],
+    payload: workflowFailing.payload.parse(row),
+  });
+
+  expect(filings).toMatchObject([
+    { key: 'red-main/wren/kite/push/2026-12-19T08:30:00.000Z/50103693619/1' },
+  ]);
 });

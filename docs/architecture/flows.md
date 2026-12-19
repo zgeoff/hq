@@ -213,9 +213,9 @@ Three calls shape it:
   repos to the feed, so boxxy files no bug that it couldn't merge.
 - The agent chooses between a fix, a revert and a repair of a flaky test, because it has the log. No
   check holds back a fix that weakens a test. The owner audits the work afterwards.
-- The build agents' GitHub role reads Actions and can't start, rerun or cancel a run, because some
-  workflows hand a secret to the code of the branch they run on. An agent can't run a job that only
-  main runs before the merge, so the run on main is the test.
+- The build agents' GitHub role can't start, rerun or cancel a run, because some workflows hand a
+  secret to the code of the branch they run on. An agent can't run a job that only main runs before
+  the merge, so the run on main is the test.
 
 Only `main.yml` counts. A repo with no such workflow gets no bug, and no other workflow, such as a
 release check or a repo sync, files one. The source never closes a bug when main passes again, and
@@ -223,7 +223,8 @@ nothing stops a merge while main is broken.
 
 The accepted risks, each with how the owner notices:
 
-- The first delivery, and each hourly resend, files a bug for every main that is failing then. The
+- The first delivery files a bug for every main that is failing then. Each hourly resend files one
+  only for a failing main that has no open bug for its break and no earlier bug for that run. The
   owner sees them all in boxxy, and a closed bug never comes back for the same run.
 - A run that started before a fix merged can file a spare bug. One agent session finds nothing to
   fix and ends `blocked`, and the owner sees the held bug and closes it.
@@ -241,9 +242,9 @@ The accepted risks, each with how the owner notices:
   it connects.
 - Three agent sessions run at once, so an urgent bug can wait for one to end. The owner sees the
   queue in boxxy and can raise the limit.
-- Until the build agents' role has `actions: read`, an agent can't read a failed run's log on a
-  private repo through its own credential, and works from the commits and from running the commands
-  itself. The owner sees it in the attempt's evidence.
+- The build agents' role has no Actions permission, so an agent can't read a failed run's log on a
+  private repo through its own credential. It works from the commits and from running the commands
+  itself, and the owner sees that in the attempt's evidence.
 
 ## Recipes
 
