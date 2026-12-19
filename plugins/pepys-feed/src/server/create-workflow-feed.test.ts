@@ -420,3 +420,47 @@ test('it stops during a delivery: it waits for the answer and delivers nothing a
     pending: 0,
   });
 });
+
+test('it delivers nothing after stop is called, even when the delivery in hand is answered at once', async () => {
+  const ctx = setupTest();
+  const release = ctx.holdNextDelivery();
+
+  ctx.standIn.swapVersion([
+    [buildWorkflowStatusMessage({ workflowPath: 'a.yml', runID: 1 })],
+    [buildWorkflowStatusMessage({ workflowPath: 'b.yml', runID: 2 })],
+    [buildWorkflowStatusMessage({ workflowPath: 'c.yml', runID: 3 })],
+  ]);
+
+  const running = ctx.startFeed();
+
+  await ctx.waitForDelivered(1);
+
+  const stopping = running.stop();
+
+  release({ kind: 'retry', reason: 'later' });
+
+  await stopping;
+
+  expect(ctx.runIDs()).toStrictEqual([1]);
+});
+
+test('it starts the wait over after a connection that reached the tail breaks', async () => {
+  const ctx = setupTest();
+
+  ctx.standIn.swapVersion([[buildWorkflowStatusMessage({ runID: 1 })]]);
+  ctx.startFeed();
+
+  const restartWaits = () => ctx.clock.delays.filter((delayMs) => delayMs <= 60_000);
+
+  for (let count = 1; count <= 4; count += 1) {
+    await ctx.waitForLive(1);
+
+    ctx.standIn.dropConnections();
+
+    await waitFor(() => expect(restartWaits()).toHaveLength(count));
+
+    ctx.clock.advance(60_000);
+  }
+
+  expect(restartWaits()).toStrictEqual([1000, 1000, 1000, 1000]);
+});

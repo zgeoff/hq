@@ -24,6 +24,7 @@ function setupTest(repos: readonly string[] = ['wren/kite']) {
       logged.push(line);
     },
     refusedLogged,
+    signal: new AbortController().signal,
     deliver: async (payload) => {
       delivered.push(payload);
 

@@ -41,13 +41,17 @@ async function runFeedLoop(config: PepysFeedConfig, run: FeedRun): Promise<void>
   let failuresInARow = 0;
 
   while (!run.signal.aborted) {
-    const outcome = await readOnce(config, run, loss);
+    let reachedTail = false;
+
+    await readOnce(config, run, loss, () => {
+      reachedTail = true;
+    });
 
     if (run.signal.aborted) {
       return;
     }
 
-    failuresInARow = outcome.kind === 'ended' && outcome.reachedTail ? 0 : failuresInARow + 1;
+    failuresInARow = reachedTail ? 0 : failuresInARow + 1;
 
     await config.clock.sleep(pickRestartDelayMs(failuresInARow), run.signal);
   }
@@ -90,6 +94,7 @@ async function readOnce(
   config: PepysFeedConfig,
   run: FeedRun,
   loss: LossLog,
+  noteReachedTail: () => void,
 ): Promise<ReadOutcome> {
   const session = createFeedSession({
     repos: config.repos,
@@ -97,6 +102,7 @@ async function readOnce(
     log: config.log,
     deliver: run.deliver,
     refusedLogged: run.refusedLogged,
+    signal: run.signal,
   });
 
   const outcome = await readPepysFeed(
@@ -106,6 +112,8 @@ async function readOnce(
       reachTail: () => {
         session.reachTail();
         loss.noteReached();
+
+        noteReachedTail();
       },
     },
     run.signal,

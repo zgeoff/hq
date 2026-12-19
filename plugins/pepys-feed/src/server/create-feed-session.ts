@@ -13,6 +13,9 @@ export interface FeedSessionDependencies {
   // The payload of each row that boxxy refused and the feed logged, by row key. The caller keeps it
   // across sessions, so a read that starts again doesn't log a refusal it logged before.
   readonly refusedLogged: Map<string, string>;
+
+  // When it aborts, the session delivers nothing more, even before `close` is called.
+  readonly signal: AbortSignal;
 }
 
 export interface FeedSession {
@@ -48,6 +51,7 @@ export function createFeedSession(dependencies: FeedSessionDependencies): FeedSe
 
   let isLive = false;
   let isClosed = false;
+  const isOver = (): boolean => isClosed || dependencies.signal.aborted;
   let isSending = false;
   let sending: Promise<void> = Promise.resolve();
 
@@ -57,7 +61,7 @@ export function createFeedSession(dependencies: FeedSessionDependencies): FeedSe
       key !== undefined;
       key = queue.values().next().value
     ) {
-      if (isClosed) {
+      if (isOver()) {
         break;
       }
 
@@ -78,7 +82,7 @@ export function createFeedSession(dependencies: FeedSessionDependencies): FeedSe
   const enqueue = (key: string): void => {
     queue.add(key);
 
-    if (!isSending && !isClosed) {
+    if (!isSending && !isOver()) {
       isSending = true;
       sending = sendQueued();
     }
@@ -116,7 +120,7 @@ export function createFeedSession(dependencies: FeedSessionDependencies): FeedSe
   ): void => {
     const subject = `${payload.repository} ${payload.workflowPath}, run ${payload.runID}`;
 
-    if (answer.kind === 'retry' && !isClosed) {
+    if (answer.kind === 'retry' && !isOver()) {
       log(`pepys feed: boxxy asked for ${subject} again in a minute: ${answer.reason}`);
 
       schedule(() => {

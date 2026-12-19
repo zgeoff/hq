@@ -194,6 +194,11 @@ its rows and reads again from the consumer's path.
 | pepys answers 404 or 503                 | counts as out of reach, and reads again after a wait              |
 | pepys sends no bytes for the quiet limit | ends the connection, and reads again                              |
 
+pepys ends each live connection after 5 minutes, and the feed then reads again from the start. So in
+practice the feed delivers every failing row about every 5 minutes, and the hourly send only fires
+against a pepys that keeps a connection longer. The source files nothing for a row it has already
+filed, so the repeat costs reads and evaluator runs, and no extra bug.
+
 The feed delivers one row at a time and waits for each answer. It reads a row's state when the row's
 turn comes, so a change that arrives during a slow delivery is never lost. The wait between reads
 starts at a second, doubles with each read that fails to reach the tail, and stops at a minute.
