@@ -5,5 +5,5 @@
   "plugins/passkey": "1.0.0",
   "plugins/paths": "1.0.0",
   "plugins/pepys": "1.1.0",
-  "plugins/pepys-feed": "0.0.1"
+  "plugins/pepys-feed": "0.1.0"
 }
