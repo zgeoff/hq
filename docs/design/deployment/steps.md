@@ -102,7 +102,8 @@ with the playbook of its type, as `parts/assemble.py` builds them; `improvement`
 feature's playbook. `again` is `abandoned` on each recipe of a step that has that outcome, `failed`
 on the review and changed-paths recipes, and empty on the triage and audit recipes. Give each agent
 recipe the same skill list as its recipe in
-[the last `rules.yaml`](https://github.com/zgeoff/hq/blob/d6656b7d01308a4990cf9da304cac0c3408719e4/rules.yaml).
+[the last `rules.yaml`](https://github.com/zgeoff/hq/blob/d6656b7d01308a4990cf9da304cac0c3408719e4/rules.yaml),
+and add `ecosystem` to the triage, design, plan and investigation recipes.
 
 ### The prompt contract
 
@@ -130,7 +131,7 @@ End with the step's outcome as structured output in place of the close-out. Drop
 | `plan-v1`                                   | `design`, `plan-v2`          | The follow-ups become `designed`'s parts and follow-ups.                                                             |
 | `investigation-v1`                          | `design`, `investigation-v2` | The answers become `designed`'s text.                                                                                |
 | the six `build-<type>-v1` prompts           | `build`, `build-<type>-v2`   | `evidence`, `openItems` and `friction` are fields of `built`. `findings` arrive as an input field on a send-back.    |
-| `design-attended-v1` and `plan-attended-v1` | none                         | The owner runs them in his own session, outside boxxy. boxxy sends `designWanted` and awaits the `designed` message. |
+| `design-attended-v1` and `plan-attended-v1` | none                         | The owner runs them in his own session, outside boxxy. boxxy sends `designWanted` with the prompt and awaits `attendedDesign`. |
 | `merge-v1`                                  | none                         | `@boxxy/github`'s `merge` step merges, and its recipe and the flow hold the merge rules.                             |
 | `review-run`                                | none                         | The noslop review process replaces it.                                                                               |
 | none                                        | `audit`, `audit-v1`          | A new prompt, after the first build. It loads the audit skill that the input names.                                  |

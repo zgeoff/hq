@@ -51,7 +51,7 @@ design mode and `urgent`. `rollout` takes the repos, the item type of its childr
 | `idea`                                                                             | `idea`                                          | `question`                                |
 | `bug`, `improvement`, `chore`, `refactor`, `perf`, `hillclimb`, `designed-feature` | `build-<type>`, on its `build-<type>-v2` recipe | `designWanted`, `goAheadNeeded`, `landed` |
 | `feature`                                                                          | `build-feature`, which designs first            | `designWanted`, `goAheadNeeded`, `landed` |
-| `design`, `investigation`                                                          | `design-only`                                   | `designWanted`, `followUps`               |
+| `design`, `investigation`                                                          | `design-only`                                   | `designWanted`                            |
 | `rollout`                                                                          | `rollout`                                       | `summary`                                 |
 
 One function makes every build flow, so the build flows differ only in their build recipe, and in

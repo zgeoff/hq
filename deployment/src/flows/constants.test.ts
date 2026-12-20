@@ -58,3 +58,13 @@ test.each<[string, 'text' | 'reason' | 'parts']>([
 
   expect(issues.map((issue) => issue.path[0])).toContain(field);
 });
+
+test('it takes a dropped design that carries a leftover part that links the item, and keeps only the reason', () => {
+  const ctx = setupTest();
+  const part = { ...ctx.part, repo: null, blocks: ['item'] };
+
+  expect(attendedPlanMessage.parse({ ...ctx.dropped, parts: [part] })).toStrictEqual({
+    outcome: 'dropped',
+    reason: 'Not needed.',
+  });
+});
