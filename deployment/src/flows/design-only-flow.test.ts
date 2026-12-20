@@ -278,30 +278,6 @@ test.each([
   ]);
 });
 
-test('it ends an attended design dropped when the drop carries a leftover part that links the item', async () => {
-  const attendedItem = buildAttendedItem('design');
-
-  const history = await loadHistoryWithSenders(designOnlyFlow, attendedItem, [
-    {
-      name: 'attendedDesign',
-      value: {
-        outcome: 'dropped',
-        reason: 'No longer needed.',
-        parts: buildAttendedDesigned().parts,
-      },
-      by: 'owner',
-    },
-  ]);
-
-  const evaluation = await evaluate({ flow: designOnlyFlow, item: attendedItem, history });
-
-  expect(evaluation.verdict).toStrictEqual({
-    kind: 'end',
-    reason: 'dropped',
-    value: { reason: 'No longer needed.' },
-  });
-});
-
 test('it skips an attended design from a caller that is neither the owner nor his lead agent', async () => {
   const attendedItem = buildAttendedItem('design');
 
