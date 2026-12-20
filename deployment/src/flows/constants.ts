@@ -7,7 +7,6 @@ import { design } from '../steps/design.ts';
 export const toJsonl: ReporterBinding = { via: jsonlFile, settings: {} };
 const lines = z.array(z.string());
 
-// the report that asks the owner for an attended design, and the message that answers it
 // the report that asks for an attended design session, and the message that answers it. The prompt
 // is the session's, already filled in for the item.
 export const designWantedReport = z.object({
@@ -43,6 +42,25 @@ export const attendedDesignMessage = design.outcomes.designed
       }
     }
   });
+
+// The message for an item that only designs: it has no build for a part to block and nothing for a
+// part to wait on, so a designed outcome whose part links `item` is refused, with the reason sent back.
+export const attendedPlanMessage = attendedDesignMessage.superRefine((value, ctx) => {
+  if (value.outcome !== 'designed') {
+    return;
+  }
+
+  for (const [index, part] of (value.parts ?? []).entries()) {
+    if (part.blocks.includes('item') || part.blockedBy.includes('item')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['parts', index],
+        message:
+          'a part of an item that only designs links no item: drop "item" from its blocks and blockedBy',
+      });
+    }
+  }
+});
 
 // No flow reads this message since `attendedDesign` replaced it. It stays in each flow's `receives`
 // because a live item may wait on it, and the server refuses a version that removes a message an

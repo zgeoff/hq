@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { buildHistory, evaluate } from '@boxxy/testing';
 import { buildAttendedDesigned, buildAttendedItem } from '../test-utils/build-attended-item.ts';
 import { loadHistoryWithSenders } from '../test-utils/load-history-with-senders.ts';
+import { attendedPlanMessage } from './constants.ts';
 import { designOnlyFlow } from './design-only-flow.ts';
 
 test.each([
@@ -276,24 +277,48 @@ test('it ends an attended design item dropped, with the reason, and files nothin
 test.each([
   ['blocks', { blocks: ['item'], blockedBy: [] }],
   ['is blocked by', { blocks: [], blockedBy: ['item'] }],
-])('it skips an attended design with a part that %s the item', async (_, links) => {
+])('it refuses an attended design with a part that %s the item, and says why', (_, links) => {
+  const sentDesign = buildAttendedDesigned(false);
+
+  const parsed = attendedPlanMessage.safeParse({
+    ...sentDesign,
+    parts: [{ ...sentDesign.parts[0], ...links }],
+  });
+
+  expect(
+    parsed.error?.issues.map((issue) => ({ path: issue.path, message: issue.message })),
+  ).toStrictEqual([
+    {
+      path: ['parts', 0],
+      message:
+        'a part of an item that only designs links no item: drop "item" from its blocks and blockedBy',
+    },
+  ]);
+});
+
+test('it ends an attended design dropped when the drop carries a leftover part that links the item', async () => {
   const attendedItem = buildAttendedItem('design');
   const sentDesign = buildAttendedDesigned(false);
 
   const history = await loadHistoryWithSenders(designOnlyFlow, attendedItem, [
     {
       name: 'attendedDesign',
-      value: { ...sentDesign, parts: [{ ...sentDesign.parts[0], ...links }] },
+      value: {
+        outcome: 'dropped',
+        reason: 'No longer needed.',
+        parts: [{ ...sentDesign.parts[0], blocks: ['item'] }],
+      },
       by: 'owner',
     },
   ]);
 
   const evaluation = await evaluate({ flow: designOnlyFlow, item: attendedItem, history });
 
-  expect({
-    filed: evaluation.intents.filter((intent) => intent.kind === 'file'),
-    verdict: evaluation.verdict,
-  }).toStrictEqual({ filed: [], verdict: { kind: 'waiting' } });
+  expect(evaluation.verdict).toStrictEqual({
+    kind: 'end',
+    reason: 'dropped',
+    value: { reason: 'No longer needed.' },
+  });
 });
 
 test('it skips an attended design from a caller that is neither the owner nor his lead agent', async () => {
