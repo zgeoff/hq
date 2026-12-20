@@ -1,25 +1,24 @@
 import { defineRecipe } from '@boxxy/kit';
 import { atcSession } from '@zgeoff/boxxy-atc';
-import { design } from '../steps/design.ts';
-import { buildAgent, opus, target, writeTools } from './constants.ts';
+import { triage } from '../steps/triage.ts';
+import { opus, readAgent, readTools, target } from './constants.ts';
 
-export const investigationV2 = defineRecipe(design, {
-  name: 'investigation-v2',
+export const triageV3 = defineRecipe(triage, {
+  name: 'triage-v3',
   worker: atcSession,
   settings: {
-    agent: buildAgent,
+    agent: readAgent,
     target,
     model: opus,
     effort: 'medium',
-    prompt: 'prompts/investigation-v2.md',
-    tools: [...writeTools],
+    prompt: 'prompts/triage-v3.md',
+    tools: [...readTools],
     skills: [
+      'ecosystem',
       'work-items',
-      'how',
-      'why',
       'design-docs',
-      'docs-writing',
       'engineering-principles',
+      'docs-writing',
       'cold-read',
       'correct',
       'skill-writing',
@@ -33,6 +32,5 @@ export const investigationV2 = defineRecipe(design, {
     ],
   },
   attempts: 2,
-  again: ['abandoned'],
-  timeoutMinutes: 90,
+  timeoutMinutes: 20,
 });

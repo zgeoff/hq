@@ -12,22 +12,32 @@ type SentMessage<K extends AnyFlow> = {
   };
 }[MessageOf<K>];
 
-// A history that starts with the messages given, each from its own sender. A fixture's `message`
+// A history that starts with the reports given, if any, then the messages given, each from its own sender. A fixture's `message`
 // always names the sender `fixture`, and a flow that checks who sent a message needs another.
 export async function loadHistoryWithSenders<K extends AnyFlow>(
   flow: K,
   item: ItemBase,
   messages: readonly SentMessage<K>[],
+  reports: readonly { readonly key: string; readonly report: string }[] = [],
 ): Promise<HistoryBuilder<K>> {
   const path = join(createTempDir('flow-history').path, 'history.json');
 
-  const entries = messages.map((message, index) => ({
+  const sent = messages.map((message, index) => ({
     kind: 'message',
-    sequence: index + 1,
+    sequence: reports.length + index + 1,
     name: message.name,
     value: message.value,
     by: message.by,
   }));
+
+  const reported = reports.map((entry, index) => ({
+    kind: 'report',
+    sequence: index + 1,
+    key: entry.key,
+    report: entry.report,
+  }));
+
+  const entries = [...reported, ...sent];
 
   await Bun.write(path, JSON.stringify({ item, entries }));
 

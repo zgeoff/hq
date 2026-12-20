@@ -1,40 +1,51 @@
 import type { ReporterBinding } from '@boxxy/kit';
 import { jsonlFile } from '@boxxy/reporter-jsonl';
 import { z } from 'zod';
+import { design } from '../steps/design.ts';
 
 // Every report and every hold goes to the JSONL reporter's file, where the owner reads it.
 export const toJsonl: ReporterBinding = { via: jsonlFile, settings: {} };
 const lines = z.array(z.string());
 
-// the report that asks the owner for an attended design, and the message that answers it
+// the report that asks for an attended design session, and the message that answers it. The prompt
+// is the session's, already filled in for the item.
 export const designWantedReport = z.object({
+  item: z.string(),
   title: z.string(),
   repo: z.string(),
-  body: z.string(),
-  acceptance: lines,
-  reply: z.literal('designed'),
+  prompt: z.string(),
+  reply: z.literal('attendedDesign'),
 });
 
-export const designedMessage = z.object({ location: z.string(), acceptance: lines });
+const designedBranch = design.outcomes.designed.extend({ outcome: z.literal('designed') });
+const droppedBranch = z.object({ outcome: z.literal('dropped'), reason: z.string() });
 
-// The repos boxxy manages, which triage reads to send work in any other repo to the owner. Keep it
-// equal to the repo list in zgeoff/cloud's boxxy stack config, which the server install reads as
-// BOXXY_REPOS: the deployment can't read the server's settings.
-export const managedRepos: readonly string[] = [
-  'zgeoff/atc',
-  'zgeoff/auto-mode',
-  'zgeoff/boxxy',
-  'zgeoff/cloud',
-  'zgeoff/dotfiles',
-  'zgeoff/hq',
-  'zgeoff/impz',
-  'zgeoff/mindbutter',
-  'zgeoff/nixie',
-  'zgeoff/noslop',
-  'zgeoff/pepys',
-  'zgeoff/skills',
-  'zgeoff/stu',
-  'zgeoff/tools',
-  'zgeoff/vers',
-  'zgeoff/wringer',
-];
+// What an attended design session sends back: the design step's own result, so a builder can't tell
+// who made the design, or the owner's reason for dropping it.
+export const attendedDesignMessage = z.discriminatedUnion('outcome', [
+  designedBranch,
+  droppedBranch,
+]);
+
+// The message for an item that only designs: it has no build for a part to block and nothing for a
+// part to wait on, so a designed outcome whose part links `item` is refused, with the reason sent back.
+export const attendedPlanMessage = z.discriminatedUnion('outcome', [
+  designedBranch.superRefine((value, ctx) => {
+    for (const [index, part] of value.parts.entries()) {
+      if (part.blocks.includes('item') || part.blockedBy.includes('item')) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['parts', index],
+          message:
+            'a part of an item that only designs links no item: drop "item" from its blocks and blockedBy',
+        });
+      }
+    }
+  }),
+  droppedBranch,
+]);
+
+// No flow reads this message since `attendedDesign` replaced it. It stays in each flow's `receives`
+// because a live item may wait on it, and the server refuses a version that removes a message an
+// item may wait on.
+export const designedMessage = z.object({ location: z.string(), acceptance: lines });

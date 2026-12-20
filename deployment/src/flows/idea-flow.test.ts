@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { buildHistory, evaluate } from '@boxxy/testing';
+import { managedRepos } from '../policy/constants.ts';
 import { loadHistoryWithSenders } from '../test-utils/load-history-with-senders.ts';
-import { managedRepos } from './constants.ts';
 import { ideaFlow } from './idea-flow.ts';
 
 test('it starts triage with the idea as it was filed and the repos boxxy manages', async () => {
@@ -21,7 +21,7 @@ test('it starts triage with the idea as it was filed and the repos boxxy manages
         kind: 'start',
         key: 'triage/1',
         step: 'triage',
-        recipe: 'triage-v2',
+        recipe: 'triage-v3',
         state: 'wanted',
         input: {
           repo: 'example/notes',
@@ -264,7 +264,7 @@ test.each([
           kind: 'start',
           key: 'triage/2',
           step: 'triage',
-          recipe: 'triage-v2',
+          recipe: 'triage-v3',
           state: 'wanted',
           input: {
             repo: 'example/notes',

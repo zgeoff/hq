@@ -23,7 +23,7 @@ flowchart LR
   feature --> design[design step]
   design -->|"parts"| designedFeature[designed-feature]
   design --> round
-  designOnly --> followUps[followUps report]
+  designOnly --> result[end value, read with item get --result]
   rollout[rollout] -->|"one child per repo"| buildType
   rollout -->|"one child per repo"| designedFeature
   rollout --> summary[summary report]
@@ -51,7 +51,7 @@ design mode and `urgent`. `rollout` takes the repos, the item type of its childr
 | `idea`                                                                             | `idea`                                          | `question`                                |
 | `bug`, `improvement`, `chore`, `refactor`, `perf`, `hillclimb`, `designed-feature` | `build-<type>`, on its `build-<type>-v2` recipe | `designWanted`, `goAheadNeeded`, `landed` |
 | `feature`                                                                          | `build-feature`, which designs first            | `designWanted`, `goAheadNeeded`, `landed` |
-| `design`, `investigation`                                                          | `design-only`                                   | `designWanted`, `followUps`               |
+| `design`, `investigation`                                                          | `design-only`                                   | `designWanted`                            |
 | `rollout`                                                                          | `rollout`                                       | `summary`                                 |
 
 One function makes every build flow, so the build flows differ only in their build recipe, and in
@@ -69,7 +69,7 @@ it from there when the item's own body is empty.
 ## The idea flow
 
 The flow starts triage with the idea and the repos boxxy manages. Keep that list in
-`deployment/src/flows/constants.ts` equal to the server install's repo list, `BOXXY_REPOS` in
+`deployment/src/policy/constants.ts` equal to the server install's repo list, `BOXXY_REPOS` in
 zgeoff/cloud, because the deployment can't read the server's settings. When an idea's fix belongs in
 a repo outside the list, triage ends `needs-owner` and asks you to take the fix there yourself, with
 the diagnosis, the reproduction and any patch. boxxy never builds, pushes or files anything in that
@@ -88,12 +88,12 @@ The flow acts on each outcome of triage this way:
 
 ## Who may steer an item
 
-A flow applies an `answer`, a `designed` or a `goAhead` message only from the callers named `owner`
-and `lead-agent`, and skips the same message from any other caller. Keep those two names the same as
-the names that the server install's middleware gives the owner and his lead agent. The flow sees
-only the caller that the middleware named for the call, so send an attended design session's
-`designed` message under one of those two callers. The flow can't tell that session apart from the
-owner or his lead agent.
+A flow applies an `answer`, an `attendedDesign` or a `goAhead` message only from the callers named
+`owner` and `lead-agent`, and skips the same message from any other caller. Keep those two names the
+same as the names that the server install's middleware gives the owner and his lead agent. The flow
+sees only the caller that the middleware named for the call, so send an attended design session's
+`attendedDesign` message under one of those two callers. The flow can't tell that session apart from
+the owner or his lead agent.
 
 ## The rounds of a build
 
@@ -129,7 +129,7 @@ runs the merge again.
 
 ## The feature's design
 
-A `feature` runs the design step on `design-v2` before its first build, unless its design mode is
+A `feature` runs the design step on `design-v3` before its first build, unless its design mode is
 `attended`. The flow holds the item when the design ends `blocked` or `abandoned`. Otherwise the
 build reads the design's text, or its location when it has one, and the design's acceptance lines in
 place of the item's.
@@ -141,9 +141,26 @@ names `item`. The feature waits for each part that blocks it before its first bu
 each of the design's follow-ups as an `idea`, in the repo the follow-up names, or in the feature's
 repo when it names none.
 
-When an item of any build type has the design mode `attended`, the flow skips the design step. It
-sends `designWanted` and waits for a `designed` message, and the build reads the message's location
-and acceptance lines. The attended session files the design's parts itself.
+One design can split across the managed repos. Each part names its repo as `owner/name`, or names
+none for the feature's repo. The design step refuses a repo that boxxy doesn't manage, and compares
+repo names without case.
+
+When an item of any build type has the design mode `attended`, the flow skips the design step and
+sends `designWanted` under the key `design-session`. The report holds the design session's prompt,
+already filled in for the item, so whoever starts the session needs to know nothing about designs.
+[Stu](https://github.com/zgeoff/skills/blob/main/skills/stu/SKILL.md), the owner's conversation with
+his agents, starts that session outside boxxy, at most one at a time, and the owner joins it. The
+flow then waits for an `attendedDesign` message, which holds an `outcome`:
+
+- `designed` carries the design step's own result: text, location, acceptance, risks, parts,
+  follow-ups and friction. The flow files the parts and follow-ups exactly as it does for an agent's
+  design, so a builder can't tell who made the design. The build reads the design's location, or its
+  text, and its acceptance lines.
+- `dropped` carries the owner's reason. The item ends `dropped` with that reason, and is not held.
+
+Each flow's `receives` keeps the `designed` message, which carries only a location and acceptance
+lines, because a live item may wait on it. No flow reads it, and an item that gets one keeps waiting
+for `attendedDesign`.
 
 ## The go-ahead
 
@@ -171,13 +188,21 @@ its own go-ahead.
 
 ## The design-only flow
 
-A `design` item runs the design step on `plan-v2`, and an `investigation` item on
-`investigation-v2`. When the step ends `designed`, the flow sends `followUps` with the design's
-location, its parts and its follow-ups, files none of them, and ends `designed` with the design's
-text and the same suggestions. The owner picks which to file. The flow holds the item when the
-design ends `blocked` or `abandoned`. For an attended design, the flow sends `designWanted`, waits
-for `designed`, then sends `followUps` with the message's location, and ends `designed` with the
-message.
+A `design` item runs the design step on `plan-v3`, and an `investigation` item on
+`investigation-v3`. When the step ends `designed`, the flow files none of the design's parts or
+follow-ups, and ends `designed` with the design's text, location, parts and follow-ups. The owner's
+lead agent hears of the end from `boxxy item watch --ended`, reads the value with
+`boxxy item get <item> --result`, and files the parts and follow-ups the owner picks. The flow holds
+the item when the design ends `blocked` or `abandoned`.
+
+For an attended design, the flow sends `designWanted` under `design-session` with the plan prompt
+filled in, as a build flow does, and waits for `attendedDesign`. When the outcome is `dropped`, the
+item ends `dropped` with the reason. When it is `designed`, the owner has approved each part and
+follow-up in the session, so the flow files them. It files each part as a `designed-feature` item in
+its own repo, keyed `<item key>/part/<part key>`, waiting on the parts its links name, and each
+follow-up as an `idea`. An item that only designs has no build to block, so boxxy refuses an
+`attendedDesign` message with a part that links `item`, and says why. The flow then ends `designed`
+with the text, location, parts and follow-ups.
 
 ## The rollout flow
 
@@ -200,8 +225,8 @@ The `red-main` source files an urgent `bug` when a repo's `.github/workflows/mai
 default branch, and the bug flow builds, reviews and merges the fix. It fires on the event
 `workflow-failing` of [the pepys feed](./plugins.md#the-pepys-feed), which delivers the failing rows
 of every workflow, and it files only for `main.yml`. pepys's change feed supplies the failures, so
-no repo needs a workflow and nothing polls GitHub. A change to the rule for what to file is a merge
-here.
+no repo needs a workflow that reports its failures, and nothing polls GitHub. A change to the rule
+for what to file is a merge here.
 
 A break starts at the first failed run after a passing one, and a push break and a scheduled break
 of one repo are two breaks. The source files one bug for each break, keyed
@@ -216,8 +241,9 @@ and stop.
 Keep these three choices:
 
 - boxxy owns a broken main until it passes. It merges the fix itself in the repos that its merge job
-  may write to, so the fix doesn't wait for the owner. The server install passes that same list of
-  repos to the feed, so boxxy files no bug that it couldn't merge.
+  may write to, so the fix doesn't wait for the owner unless it needs [the go-ahead](#the-go-ahead).
+  The server install passes that same list of repos to the feed, so boxxy files no bug that it
+  couldn't merge.
 - The agent chooses between a fix, a revert and a repair of a flaky test, because it has the log. No
   check holds back a fix that weakens a test. The owner audits the work afterwards.
 - The build agents' GitHub role can't start, rerun or cancel a run, because some workflows hand a
@@ -258,7 +284,7 @@ The accepted risks, each with how the owner notices:
 Each item type that builds has its own build recipe, `build-<type>-v2`, whose prompt
 `deployment/parts/assemble.py` assembles from the shared build text and a playbook. Each type has
 its own playbook, except `improvement`, which shares the feature's. The `design` step runs on
-`design-v2` for a feature, `plan-v2` for a `design` item and `investigation-v2` for an
+`design-v3` for a feature, `plan-v3` for a `design` item and `investigation-v3` for an
 `investigation` item.
 
 Each agent recipe runs on [the atc worker](./atc.md#the-atc-worker), on the imp target that

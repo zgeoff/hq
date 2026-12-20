@@ -1,5 +1,6 @@
 import { defineStep } from '@boxxy/kit';
 import { z } from 'zod';
+import { managedRepos } from '../policy/constants.ts';
 import { friction } from './friction.ts';
 import { openItem } from './open-item.ts';
 
@@ -19,6 +20,15 @@ const part = z.object({
   acceptance: lines,
   blocks: lines,
   blockedBy: lines,
+
+  // the repo the part belongs in, or null for the item's own; no default, so stored outcomes still parse
+  repo: z
+    .string()
+    .nullable()
+    .optional()
+    .refine((repo) => repo === null || repo === undefined || isManagedRepo(repo), {
+      message: 'a part may name only a repo that boxxy manages',
+    }),
 });
 
 const parts = z.array(part).superRefine((list, ctx) => {
@@ -45,6 +55,11 @@ export const design = defineStep({
   input,
   outcomes: { designed, blocked, abandoned },
 });
+
+// compared without case, as the atc worker does
+function isManagedRepo(repo: string): boolean {
+  return managedRepos.some((managed) => managed.toLowerCase() === repo.toLowerCase());
+}
 
 interface PartIssue {
   readonly path: readonly (string | number)[];

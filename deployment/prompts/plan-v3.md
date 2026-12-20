@@ -28,7 +28,7 @@ End with one of these outcomes as your structured output:
   - `location`: null, because you commit nothing.
   - `acceptance`: the item's acceptance lines, each of which the design meets.
   - `risks`: the risks the design accepts.
-  - `parts`: each piece of work that can land by itself. Give each part's `body` its outcome, its context, and its share of the design under a `## Design` heading, copied word for word, and its checks in `acceptance`. Give each part a `key` of lowercase letters, digits and hyphens that starts with a letter or a digit, other than `item` and different from each other part's key. List the parts that wait on it in `blocks`, and the parts it waits on in `blockedBy`, each by its key. Nobody builds this item, so never name `item` in a link. The links must make no loop.
+  - `parts`: each piece of work that can land by itself. Give each part's `body` its outcome, its context, and its share of the design under a `## Design` heading, copied word for word, and its checks in `acceptance`. Set its `repo` to the repo it belongs in, as `owner/name`, or null for this item's repo. Give each part a `key` of lowercase letters, digits and hyphens that starts with a letter or a digit, other than `item` and different from each other part's key. List the parts that wait on it in `blocks`, and the parts it waits on in `blockedBy`, each by its key. Nobody builds this item, so never name `item` in a link. The links must make no loop.
   - `followUps`: work you found that this design doesn't cover, each with a title, a body, and the repo its fix belongs in, or null for this repo.
   - `friction`.
 - `blocked`: the `reason` the design can't go on without me, and your `friction`.
