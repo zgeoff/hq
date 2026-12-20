@@ -148,8 +148,9 @@ the managed repos.
 When an item of any build type has the design mode `attended`, the flow skips the design step and
 sends `designWanted` under the key `design-session`. The report holds the design session's prompt,
 already filled in for the item, so whoever starts the session needs to know nothing about designs.
-Stu starts that session outside boxxy, at most one at a time, and the owner joins it. The flow then
-waits for an `attendedDesign` message, which holds an `outcome`:
+[Stu](https://github.com/zgeoff/skills/blob/main/skills/stu/SKILL.md), the owner's conversation with
+his agents, starts that session outside boxxy, at most one at a time, and the owner joins it. The
+flow then waits for an `attendedDesign` message, which holds an `outcome`:
 
 - `designed` carries the design step's own result: text, location, acceptance, risks, parts,
   follow-ups and friction. The flow files the parts and follow-ups exactly as it does for an agent's
@@ -224,8 +225,8 @@ The `red-main` source files an urgent `bug` when a repo's `.github/workflows/mai
 default branch, and the bug flow builds, reviews and merges the fix. It fires on the event
 `workflow-failing` of [the pepys feed](./plugins.md#the-pepys-feed), which delivers the failing rows
 of every workflow, and it files only for `main.yml`. pepys's change feed supplies the failures, so
-no repo needs a workflow and nothing polls GitHub. A change to the rule for what to file is a merge
-here.
+no repo needs a workflow that reports its failures, and nothing polls GitHub. A change to the rule
+for what to file is a merge here.
 
 A break starts at the first failed run after a passing one, and a push break and a scheduled break
 of one repo are two breaks. The source files one bug for each break, keyed
@@ -240,8 +241,9 @@ and stop.
 Keep these three choices:
 
 - boxxy owns a broken main until it passes. It merges the fix itself in the repos that its merge job
-  may write to, so the fix doesn't wait for the owner. The server install passes that same list of
-  repos to the feed, so boxxy files no bug that it couldn't merge.
+  may write to, so the fix doesn't wait for the owner unless it needs [the go-ahead](#the-go-ahead).
+  The server install passes that same list of repos to the feed, so boxxy files no bug that it
+  couldn't merge.
 - The agent chooses between a fix, a revert and a repair of a flaky test, because it has the log. No
   check holds back a fix that weakens a test. The owner audits the work afterwards.
 - The build agents' GitHub role can't start, rerun or cancel a run, because some workflows hand a
