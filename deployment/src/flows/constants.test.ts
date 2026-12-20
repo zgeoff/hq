@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { z } from 'zod';
-import { attendedDesignMessage, attendedDesignOutcome } from './constants.ts';
+import { attendedDesignMessage, attendedPlanMessage } from './constants.ts';
 
 function setupTest() {
   const designed = {
@@ -32,8 +32,8 @@ function setupTest() {
 test.each<[string, z.ZodType, 'designed' | 'dropped']>([
   ['a design as the message', attendedDesignMessage, 'designed'],
   ['a dropped design as the message', attendedDesignMessage, 'dropped'],
-  ['a design as the outcome', attendedDesignOutcome, 'designed'],
-  ['a dropped design as the outcome', attendedDesignOutcome, 'dropped'],
+  ['a design as the plan message', attendedPlanMessage, 'designed'],
+  ['a dropped design as the plan message', attendedPlanMessage, 'dropped'],
 ])('it parses %s as it is', (_case, schema, which) => {
   const ctx = setupTest();
   const sample = ctx[which];

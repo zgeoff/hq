@@ -97,6 +97,7 @@ async function setupTest() {
           item: run.item.key,
           changes,
           evaluation: buildMockStoredEvaluation(),
+          waits: 'evaluated',
           wanted: wanted.map((each) =>
             Object.assign(each, { pool: 'all', sortKey: [each.wantedAt] }),
           ),

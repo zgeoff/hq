@@ -23,7 +23,7 @@ flowchart LR
   feature --> design[design step]
   design -->|"parts"| designedFeature[designed-feature]
   design --> round
-  designOnly --> followUps[followUps report]
+  designOnly --> result[end value, read with item get --result]
   rollout[rollout] -->|"one child per repo"| buildType
   rollout -->|"one child per repo"| designedFeature
   rollout --> summary[summary report]
@@ -189,10 +189,11 @@ its own go-ahead.
 ## The design-only flow
 
 A `design` item runs the design step on `plan-v3`, and an `investigation` item on
-`investigation-v3`. When the step ends `designed`, the flow sends `followUps` with the design's
-location, its parts and its follow-ups, files none of them, and ends `designed` with the design's
-text and the same suggestions. The owner picks which to file. The flow holds the item when the
-design ends `blocked` or `abandoned`.
+`investigation-v3`. When the step ends `designed`, the flow files none of the design's parts or
+follow-ups, and ends `designed` with the design's text, location, parts and follow-ups. The owner's
+lead agent hears of the end from `boxxy item watch --ended`, reads the value with
+`boxxy item get <item> --result`, and files the parts and follow-ups the owner picks. The flow holds
+the item when the design ends `blocked` or `abandoned`.
 
 For an attended design, the flow sends `designWanted` under `design-session` with the plan prompt
 filled in, as a build flow does, and waits for `attendedDesign`. When the outcome is `dropped`, the
@@ -200,9 +201,8 @@ item ends `dropped` with the reason. When it is `designed`, the owner has approv
 follow-up in the session, so the flow files them. It files each part as a `designed-feature` item in
 its own repo, keyed `<item key>/part/<part key>`, waiting on the parts its links name, and each
 follow-up as an `idea`. An item that only designs has no build to block, so boxxy refuses an
-`attendedDesign` message with a part that links `item`, and says why. The flow then sends
-`followUps` with the location, parts and follow-ups, and ends `designed` with the text and the same
-lists.
+`attendedDesign` message with a part that links `item`, and says why. The flow then ends `designed`
+with the text, location, parts and follow-ups.
 
 ## The rollout flow
 

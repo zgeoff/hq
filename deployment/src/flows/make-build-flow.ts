@@ -19,7 +19,6 @@ import { buildInput } from './build-input.ts';
 import { buildWaitedFiling } from './build-waited-filing.ts';
 import {
   attendedDesignMessage,
-  attendedDesignOutcome,
   designWantedReport,
   designedMessage,
   toJsonl,
@@ -314,9 +313,7 @@ async function readAttendedDesign(item: BuildItem, tools: BuildTools): Promise<D
     reply: 'attendedDesign',
   });
 
-  const sent = await readSteeringMessage(() => tools.messages.next('attendedDesign'));
-
-  const received = attendedDesignOutcome.parse(sent);
+  const received = await readSteeringMessage(() => tools.messages.next('attendedDesign'));
 
   if (received.outcome === 'dropped') {
     return { kind: 'dropped', reason: received.reason };

@@ -1,19 +1,11 @@
 import { defineFlow, end, hold } from '@boxxy/kit';
-import { z } from 'zod';
 import planAttendedPrompt from '../../prompts/plan-attended-v2.md' with { type: 'text' };
 import { investigationV3 } from '../recipes/investigation-v3.ts';
 import { planV3 } from '../recipes/plan-v3.ts';
 import { design } from '../steps/design.ts';
-import { openItem } from '../steps/open-item.ts';
 import { buildInput } from './build-input.ts';
 import { buildWaitedFiling } from './build-waited-filing.ts';
-import {
-  attendedDesignOutcome,
-  attendedPlanMessage,
-  designWantedReport,
-  designedMessage,
-  toJsonl,
-} from './constants.ts';
+import { attendedPlanMessage, designWantedReport, designedMessage, toJsonl } from './constants.ts';
 import { fileDesign } from './file-design.ts';
 import { fillAttendedPrompt } from './fill-attended-prompt.ts';
 import { getItemText } from './get-item-text.ts';
@@ -29,13 +21,6 @@ const designOnlyInput = buildInput.pick({
 
 const reports = {
   designWanted: designWantedReport,
-
-  // what the owner picks from: the parts and follow-ups the design suggests, none of them filed
-  followUps: z.object({
-    location: z.string().nullable(),
-    parts: design.outcomes.designed.shape.parts,
-    followUps: z.array(openItem),
-  }),
 };
 
 // A `design` item runs the plan recipe and an `investigation` item the investigation recipe, each on
@@ -48,7 +33,7 @@ export const designOnlyFlow = defineFlow({
   recipes: { plan: planV3, investigation: investigationV3 },
   reports,
   receives: { attendedDesign: attendedPlanMessage, designed: designedMessage },
-  reporters: { designWanted: toJsonl, followUps: toJsonl },
+  reporters: { designWanted: toJsonl },
   facts: { 'item.held': [toJsonl] },
   async run(item, steps, tools) {
     for (const waited of item.fields.waitsFor) {
@@ -73,9 +58,7 @@ export const designOnlyFlow = defineFlow({
       });
 
       // the message's schema refuses a part that links the item, so the sender hears why
-      const sent = await readSteeringMessage(() => tools.messages.next('attendedDesign'));
-
-      const received = attendedDesignOutcome.parse(sent);
+      const received = await readSteeringMessage(() => tools.messages.next('attendedDesign'));
 
       if (received.outcome === 'dropped') {
         return end('dropped', { reason: received.reason });
@@ -104,8 +87,6 @@ export const designOnlyFlow = defineFlow({
         followUps: received.followUps,
       };
 
-      tools.reports.followUps.send('follow-ups', filed);
-
       return end('designed', { text: received.text, ...filed });
     }
 
@@ -127,8 +108,6 @@ export const designOnlyFlow = defineFlow({
       parts: ran.value.parts,
       followUps: ran.value.followUps,
     };
-
-    tools.reports.followUps.send('follow-ups', suggestions);
 
     return end('designed', { text: ran.value.text, ...suggestions });
   },

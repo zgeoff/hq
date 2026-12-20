@@ -53,7 +53,7 @@ test.each([
   ['design', 'plan'],
   ['investigation', 'investigation'],
 ] as const)(
-  'it ends a %s item with its design text and follow-ups, reports them, and files none',
+  'it ends a %s item with its design text and follow-ups, and files none',
   async (type, handle) => {
     const item = {
       key: `idea/note-sync/${type}`,
@@ -92,27 +92,7 @@ test.each([
     const evaluation = await evaluate({ flow: designOnlyFlow, item, history });
 
     expect({ intents: evaluation.intents, verdict: evaluation.verdict }).toStrictEqual({
-      intents: [
-        {
-          kind: 'report',
-          key: 'follow-ups',
-          report: 'followUps',
-          value: {
-            location: null,
-            parts: [
-              {
-                key: 'sync-api',
-                title: 'Add the sync endpoint',
-                body: '## Design\n\nOne endpoint takes a device and its changes.',
-                acceptance: ['A device can send its changes.'],
-                blocks: [],
-                blockedBy: [],
-              },
-            ],
-            followUps: [{ title: 'Time the sync', body: 'Measure a full sync.', repo: null }],
-          },
-        },
-      ],
+      intents: [],
       verdict: {
         kind: 'end',
         reason: 'designed',
@@ -196,7 +176,7 @@ test('it asks for an attended design session with the plan prompt filled in for 
   expect(JSON.stringify(evaluation.intents)).not.toContain('{{ input }}');
 });
 
-test('it files the parts and follow-ups of an attended design, reports them, and ends designed', async () => {
+test('it files the parts and follow-ups of an attended design, and ends designed', async () => {
   const attendedItem = buildAttendedItem('design');
   const sentDesign = buildAttendedDesigned(false);
 
@@ -237,13 +217,6 @@ test('it files the parts and follow-ups of an attended design, reports them, and
     parts: sentDesign.parts,
     followUps: sentDesign.followUps,
   };
-
-  expect(evaluation.intents).toContainEqual({
-    kind: 'report',
-    key: 'follow-ups',
-    report: 'followUps',
-    value: suggestions,
-  });
 
   expect(evaluation.verdict).toStrictEqual({
     kind: 'end',
