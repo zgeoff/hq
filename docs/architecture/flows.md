@@ -198,8 +198,10 @@ filled in, as a build flow does, and waits for `attendedDesign`. When the outcom
 item ends `dropped` with the reason. When it is `designed`, the owner has approved each part and
 follow-up in the session, so the flow files them, unlike the agent path, which only suggests them:
 each part as a `designed-feature` item in its own repo, keyed `<item key>/part/<part key>`, waiting
-on the parts its links name, and each follow-up as an `idea`. The flow then sends `followUps` with
-the location, parts and follow-ups, and ends `designed` with the text and the same lists.
+on the parts its links name, and each follow-up as an `idea`. The message refuses a part that links
+`item`, and says why, because an item that only designs has no build to block. The flow then sends
+`followUps` with the location, parts and follow-ups, and ends `designed` with the text and the same
+lists.
 
 ## The rollout flow
 
