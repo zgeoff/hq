@@ -141,9 +141,9 @@ names `item`. The feature waits for each part that blocks it before its first bu
 each of the design's follow-ups as an `idea`, in the repo the follow-up names, or in the feature's
 repo when it names none.
 
-A part names the repo it belongs in, as `owner/name`, or none for the feature's repo. The design
-step refuses a repo that boxxy doesn't manage, compared without case, so one design can split across
-the managed repos.
+One design can split across the managed repos. Each part names its repo as `owner/name`, or names
+none for the feature's repo. The design step refuses a repo that boxxy doesn't manage, and compares
+repo names without case.
 
 When an item of any build type has the design mode `attended`, the flow skips the design step and
 sends `designWanted` under the key `design-session`. The report holds the design session's prompt,
@@ -154,13 +154,13 @@ flow then waits for an `attendedDesign` message, which holds an `outcome`:
 
 - `designed` carries the design step's own result: text, location, acceptance, risks, parts,
   follow-ups and friction. The flow files the parts and follow-ups exactly as it does for an agent's
-  design, so a builder can't tell who made the design, and the build reads the design's location, or
-  its text, and its acceptance lines.
+  design, so a builder can't tell who made the design. The build reads the design's location, or its
+  text, and its acceptance lines.
 - `dropped` carries the owner's reason. The item ends `dropped` with that reason, and is not held.
 
-The old `designed` message, which carried only a location and acceptance lines, stays in each flow's
-`receives` because a live item may wait on it. No flow reads it, and an item that gets one keeps
-waiting for `attendedDesign`.
+Each flow's `receives` keeps the `designed` message, which carries only a location and acceptance
+lines, because a live item may wait on it. No flow reads it, and an item that gets one keeps waiting
+for `attendedDesign`.
 
 ## The go-ahead
 
@@ -197,10 +197,10 @@ design ends `blocked` or `abandoned`.
 For an attended design, the flow sends `designWanted` under `design-session` with the plan prompt
 filled in, as a build flow does, and waits for `attendedDesign`. When the outcome is `dropped`, the
 item ends `dropped` with the reason. When it is `designed`, the owner has approved each part and
-follow-up in the session, so the flow files them, unlike the agent path, which only suggests them:
-each part as a `designed-feature` item in its own repo, keyed `<item key>/part/<part key>`, waiting
-on the parts its links name, and each follow-up as an `idea`. The message refuses a part that links
-`item`, and says why, because an item that only designs has no build to block. The flow then sends
+follow-up in the session, so the flow files them. It files each part as a `designed-feature` item in
+its own repo, keyed `<item key>/part/<part key>`, waiting on the parts its links name, and each
+follow-up as an `idea`. An item that only designs has no build to block, so boxxy refuses an
+`attendedDesign` message with a part that links `item`, and says why. The flow then sends
 `followUps` with the location, parts and follow-ups, and ends `designed` with the text and the same
 lists.
 
