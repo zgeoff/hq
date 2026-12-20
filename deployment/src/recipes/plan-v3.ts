@@ -14,6 +14,7 @@ export const planV3 = defineRecipe(design, {
     prompt: 'prompts/plan-v3.md',
     tools: [...writeTools],
     skills: [
+      'ecosystem',
       'engineering-principles',
       'architecture',
       'work-items',

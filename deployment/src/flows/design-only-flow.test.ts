@@ -7,7 +7,7 @@ import { designOnlyFlow } from './design-only-flow.ts';
 
 test.each([
   ['design', 'plan-v3'],
-  ['investigation', 'investigation-v2'],
+  ['investigation', 'investigation-v3'],
 ])('it starts the design step of a %s item on the %s recipe', async (type, recipe) => {
   const item = {
     key: `idea/note-sync/${type}`,

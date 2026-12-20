@@ -2,7 +2,7 @@ import { defineFlow, end } from '@boxxy/kit';
 import type { FlowItem, FlowTools, Outcome } from '@boxxy/kit';
 import { z } from 'zod';
 import { managedRepos } from '../policy/constants.ts';
-import { triageV2 } from '../recipes/triage-v2.ts';
+import { triageV3 } from '../recipes/triage-v3.ts';
 import { triage } from '../steps/triage.ts';
 import { toJsonl } from './constants.ts';
 import { ideaInput } from './idea-input.ts';
@@ -15,7 +15,7 @@ export const ideaFlow = defineFlow({
   name: 'idea',
   input: ideaInput,
   steps: { triage },
-  recipes: { triage: triageV2 },
+  recipes: { triage: triageV3 },
   reports,
   receives,
   reporters: { question: toJsonl },

@@ -1,7 +1,7 @@
 import { defineFlow, end, hold } from '@boxxy/kit';
 import { z } from 'zod';
 import planAttendedPrompt from '../../prompts/plan-attended-v2.md' with { type: 'text' };
-import { investigationV2 } from '../recipes/investigation-v2.ts';
+import { investigationV3 } from '../recipes/investigation-v3.ts';
 import { planV3 } from '../recipes/plan-v3.ts';
 import { design } from '../steps/design.ts';
 import { openItem } from '../steps/open-item.ts';
@@ -45,7 +45,7 @@ export const designOnlyFlow = defineFlow({
   name: 'design-only',
   input: designOnlyInput,
   steps: { plan: design, investigation: design },
-  recipes: { plan: planV3, investigation: investigationV2 },
+  recipes: { plan: planV3, investigation: investigationV3 },
   reports,
   receives: { attendedDesign: attendedPlanMessage, designed: designedMessage },
   reporters: { designWanted: toJsonl, followUps: toJsonl },

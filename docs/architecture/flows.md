@@ -189,7 +189,7 @@ its own go-ahead.
 ## The design-only flow
 
 A `design` item runs the design step on `plan-v3`, and an `investigation` item on
-`investigation-v2`. When the step ends `designed`, the flow sends `followUps` with the design's
+`investigation-v3`. When the step ends `designed`, the flow sends `followUps` with the design's
 location, its parts and its follow-ups, files none of them, and ends `designed` with the design's
 text and the same suggestions. The owner picks which to file. The flow holds the item when the
 design ends `blocked` or `abandoned`.
@@ -284,7 +284,7 @@ The accepted risks, each with how the owner notices:
 Each item type that builds has its own build recipe, `build-<type>-v2`, whose prompt
 `deployment/parts/assemble.py` assembles from the shared build text and a playbook. Each type has
 its own playbook, except `improvement`, which shares the feature's. The `design` step runs on
-`design-v3` for a feature, `plan-v3` for a `design` item and `investigation-v2` for an
+`design-v3` for a feature, `plan-v3` for a `design` item and `investigation-v3` for an
 `investigation` item.
 
 Each agent recipe runs on [the atc worker](./atc.md#the-atc-worker), on the imp target that

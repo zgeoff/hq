@@ -21,7 +21,7 @@ import { createTempDir } from '@zgeoff/testing/fs';
 import invariant from 'tiny-invariant';
 import deployment from '../index.ts';
 import { buildBugV2 } from '../recipes/build-bug-v2.ts';
-import { triageV2 } from '../recipes/triage-v2.ts';
+import { triageV3 } from '../recipes/triage-v3.ts';
 import { buildAttendedDesigned, buildAttendedItem } from '../test-utils/build-attended-item.ts';
 import { loadHistoryWithSenders } from '../test-utils/load-history-with-senders.ts';
 import { readAtcStartRequest } from '../test-utils/read-atc-start-request.ts';
@@ -1688,7 +1688,7 @@ test("it runs a bug's triage on the atc worker through dispatch, and files the b
 
   const triaging = await evaluate({ flow: ideaFlow, item: idea, history: buildHistory(ideaFlow) });
 
-  const run = { recipe: triageV2, intents: triaging.intents, key: 'triage/1', item: idea };
+  const run = { recipe: triageV3, intents: triaging.intents, key: 'triage/1', item: idea };
 
   await ctx.want(run, 1000);
 
