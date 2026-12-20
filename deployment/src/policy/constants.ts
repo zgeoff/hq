@@ -4,3 +4,25 @@ export const steeringSenders: readonly string[] = ['owner', 'lead-agent'];
 
 // noslop's own check on the pull request, which stays red while a finding has no answer
 export const noslopCheck = 'noslop';
+
+// The repos boxxy manages, which triage reads to send work in any other repo to the owner. Keep it
+// equal to the repo list in zgeoff/cloud's boxxy stack config, which the server install reads as
+// BOXXY_REPOS: the deployment can't read the server's settings.
+export const managedRepos: readonly string[] = [
+  'zgeoff/atc',
+  'zgeoff/auto-mode',
+  'zgeoff/boxxy',
+  'zgeoff/cloud',
+  'zgeoff/dotfiles',
+  'zgeoff/hq',
+  'zgeoff/impz',
+  'zgeoff/mindbutter',
+  'zgeoff/nixie',
+  'zgeoff/noslop',
+  'zgeoff/pepys',
+  'zgeoff/skills',
+  'zgeoff/stu',
+  'zgeoff/tools',
+  'zgeoff/vers',
+  'zgeoff/wringer',
+];

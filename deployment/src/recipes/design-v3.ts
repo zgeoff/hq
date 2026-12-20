@@ -3,15 +3,15 @@ import { atcSession } from '@zgeoff/boxxy-atc';
 import { design } from '../steps/design.ts';
 import { buildAgent, opus, target, writeTools } from './constants.ts';
 
-export const planV2 = defineRecipe(design, {
-  name: 'plan-v2',
+export const designV3 = defineRecipe(design, {
+  name: 'design-v3',
   worker: atcSession,
   settings: {
     agent: buildAgent,
     target,
     model: opus,
     effort: 'medium',
-    prompt: 'prompts/plan-v2.md',
+    prompt: 'prompts/design-v3.md',
     tools: [...writeTools],
     skills: [
       'engineering-principles',

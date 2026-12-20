@@ -1,10 +1,11 @@
 import { expect, test } from 'bun:test';
 import { buildHistory, evaluate } from '@boxxy/testing';
+import { buildAttendedDesigned, buildAttendedItem } from '../test-utils/build-attended-item.ts';
 import { loadHistoryWithSenders } from '../test-utils/load-history-with-senders.ts';
 import { designOnlyFlow } from './design-only-flow.ts';
 
 test.each([
-  ['design', 'plan-v2'],
+  ['design', 'plan-v3'],
   ['investigation', 'investigation-v2'],
 ])('it starts the design step of a %s item on the %s recipe', async (type, recipe) => {
   const item = {
@@ -164,89 +165,125 @@ test('it holds the item when the design ends blocked', async () => {
   });
 });
 
-test('it ends an attended design item with the design the owner sent, and reports its location', async () => {
-  const item = {
-    key: 'idea/note-sync/design',
-    type: 'design',
-    title: 'Sync notes between devices',
-    body: 'Notes written on one device should reach the others.',
-    fields: {
-      repo: 'example/notes',
-      tell: false,
-      designMode: 'attended',
-      acceptance: [],
-      waitsFor: [],
-      rollout: null,
-    },
-  };
+test('it asks for an attended design session with the plan prompt filled in for the item', async () => {
+  const attendedItem = buildAttendedItem('design');
 
-  const history = await loadHistoryWithSenders(designOnlyFlow, item, [
-    {
-      name: 'designed',
-      value: { location: 'docs/design/note-sync.md', acceptance: ['Notes reach every device.'] },
-      by: 'lead-agent',
-    },
-  ]);
+  const evaluation = await evaluate({
+    flow: designOnlyFlow,
+    item: attendedItem,
+    history: buildHistory(designOnlyFlow),
+  });
 
-  const evaluation = await evaluate({ flow: designOnlyFlow, item, history });
-
-  expect({ intents: evaluation.intents, verdict: evaluation.verdict }).toStrictEqual({
+  expect({ intents: evaluation.intents, awaits: evaluation.awaits }).toStrictEqual({
     intents: [
       {
         kind: 'report',
-        key: 'design-wanted',
+        key: 'design-session',
         report: 'designWanted',
         value: {
-          title: 'Sync notes between devices',
+          item: 'idea/empty-titles/design',
+          title: 'Refuse empty note titles',
           repo: 'example/notes',
-          body: 'Notes written on one device should reach the others.',
-          acceptance: [],
-          reply: 'designed',
+          prompt: expect.stringContaining('"item": "idea/empty-titles/design"'),
+          reply: 'attendedDesign',
         },
       },
-      {
-        kind: 'report',
-        key: 'follow-ups',
-        report: 'followUps',
-        value: { location: 'docs/design/note-sync.md', parts: [], followUps: [] },
-      },
     ],
-    verdict: {
-      kind: 'end',
-      reason: 'designed',
-      value: { location: 'docs/design/note-sync.md', acceptance: ['Notes reach every device.'] },
-    },
+    awaits: ['attendedDesign'],
   });
+
+  expect(JSON.stringify(evaluation.intents)).not.toContain('{{ input }}');
 });
 
-test('it skips a design from a caller that is neither the owner nor his lead agent', async () => {
-  const item = {
-    key: 'idea/note-sync/design',
-    type: 'design',
-    title: 'Sync notes between devices',
-    body: 'Notes written on one device should reach the others.',
-    fields: {
-      repo: 'example/notes',
-      tell: false,
-      designMode: 'attended',
-      acceptance: [],
-      waitsFor: [],
-      rollout: null,
-    },
-  };
+test('it files the parts and follow-ups of an attended design, reports them, and ends designed', async () => {
+  const attendedItem = buildAttendedItem('design');
+  const sentDesign = buildAttendedDesigned(false);
 
-  const history = await loadHistoryWithSenders(designOnlyFlow, item, [
+  const history = await loadHistoryWithSenders(designOnlyFlow, attendedItem, [
+    { name: 'attendedDesign', value: sentDesign, by: 'lead-agent' },
+  ]);
+
+  const evaluation = await evaluate({ flow: designOnlyFlow, item: attendedItem, history });
+
+  expect(evaluation.intents.filter((intent) => intent.kind === 'file')).toMatchObject([
     {
-      name: 'designed',
-      value: { location: 'docs/design/note-sync.md', acceptance: [] },
-      by: 'builder',
+      key: 'idea/empty-titles/design/part/title-check',
+      filing: {
+        type: 'designed-feature',
+        fields: { repo: 'example/notes', waitsFor: [] },
+      },
+    },
+    {
+      key: 'idea/empty-titles/design/part/title-error',
+      filing: {
+        type: 'designed-feature',
+        fields: {
+          repo: 'Zgeoff/Impz',
+          waitsFor: [
+            { type: 'designed-feature', key: 'idea/empty-titles/design/part/title-check' },
+          ],
+        },
+      },
+    },
+    {
+      key: 'idea/empty-titles/design/design/follow-up-1',
+      filing: { type: 'idea', fields: { repo: 'example/notes' } },
     },
   ]);
 
-  const evaluation = await evaluate({ flow: designOnlyFlow, item, history });
+  const suggestions = {
+    location: null,
+    parts: sentDesign.parts,
+    followUps: sentDesign.followUps,
+  };
+
+  expect(evaluation.intents).toContainEqual({
+    kind: 'report',
+    key: 'follow-ups',
+    report: 'followUps',
+    value: suggestions,
+  });
+
+  expect(evaluation.verdict).toStrictEqual({
+    kind: 'end',
+    reason: 'designed',
+    value: { text: sentDesign.text, ...suggestions },
+  });
+});
+
+test('it ends an attended design item dropped, with the reason, and files nothing', async () => {
+  const attendedItem = buildAttendedItem('design');
+
+  const history = await loadHistoryWithSenders(designOnlyFlow, attendedItem, [
+    {
+      name: 'attendedDesign',
+      value: { outcome: 'dropped', reason: 'No longer needed.' },
+      by: 'owner',
+    },
+  ]);
+
+  const evaluation = await evaluate({ flow: designOnlyFlow, item: attendedItem, history });
+
+  expect({
+    filed: evaluation.intents.filter((intent) => intent.kind === 'file'),
+    verdict: evaluation.verdict,
+  }).toStrictEqual({
+    filed: [],
+    verdict: { kind: 'end', reason: 'dropped', value: { reason: 'No longer needed.' } },
+  });
+});
+
+test('it skips an attended design from a caller that is neither the owner nor his lead agent', async () => {
+  const attendedItem = buildAttendedItem('design');
+
+  const history = await loadHistoryWithSenders(designOnlyFlow, attendedItem, [
+    { name: 'attendedDesign', value: buildAttendedDesigned(false), by: 'builder' },
+  ]);
+
+  const evaluation = await evaluate({ flow: designOnlyFlow, item: attendedItem, history });
 
   expect({ verdict: evaluation.verdict, awaits: evaluation.awaits }).toStrictEqual({
     verdict: { kind: 'waiting' },
-    awaits: ['designed'],
+    awaits: ['attendedDesign'],
   });
 });

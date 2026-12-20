@@ -1,9 +1,10 @@
 import { defineFlow, end } from '@boxxy/kit';
 import type { FlowItem, FlowTools, Outcome } from '@boxxy/kit';
 import { z } from 'zod';
+import { managedRepos } from '../policy/constants.ts';
 import { triageV2 } from '../recipes/triage-v2.ts';
 import { triage } from '../steps/triage.ts';
-import { managedRepos, toJsonl } from './constants.ts';
+import { toJsonl } from './constants.ts';
 import { ideaInput } from './idea-input.ts';
 import { readSteeringMessage } from './read-steering-message.ts';
 

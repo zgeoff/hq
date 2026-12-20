@@ -22,6 +22,7 @@ import invariant from 'tiny-invariant';
 import deployment from '../index.ts';
 import { buildBugV2 } from '../recipes/build-bug-v2.ts';
 import { triageV2 } from '../recipes/triage-v2.ts';
+import { buildAttendedDesigned, buildAttendedItem } from '../test-utils/build-attended-item.ts';
 import { loadHistoryWithSenders } from '../test-utils/load-history-with-senders.ts';
 import { readAtcStartRequest } from '../test-utils/read-atc-start-request.ts';
 import { buildBugFlow } from './build-bug-flow.ts';
@@ -882,130 +883,247 @@ test('it holds the item on the fourth send-back from review', async () => {
   expect(evaluation.verdict).toStrictEqual({ kind: 'hold', reason: 'rounds used up', key: null });
 });
 
-test('it reports that a design is wanted and waits for it when the design mode is attended', async () => {
-  const item = {
-    key: 'idea/empty-titles/bug',
-    type: 'bug',
-    title: 'Refuse empty note titles',
-    body: 'Saving a note with an empty title stores it with no title.',
-    fields: {
-      repo: 'example/notes',
-      tell: false,
-      designMode: 'attended',
-      acceptance: [],
-      waitsFor: [],
-      rollout: null,
-    },
-  };
+test('it asks for an attended design session, with the prompt filled in for the item, and waits for the design', async () => {
+  const attendedItem = buildAttendedItem('bug');
 
   const evaluation = await evaluate({
     flow: buildBugFlow,
-    item,
+    item: attendedItem,
     history: buildHistory(buildBugFlow),
   });
+
+  const itemJson = JSON.stringify(
+    {
+      item: 'idea/empty-titles/bug',
+      repo: 'example/notes',
+      title: 'Refuse empty note titles',
+      body: 'Saving a note with an empty title stores it with no title.',
+      acceptance: [],
+    },
+    null,
+    2,
+  );
 
   expect({ intents: evaluation.intents, awaits: evaluation.awaits }).toStrictEqual({
     intents: [
       {
         kind: 'report',
-        key: 'design-wanted',
+        key: 'design-session',
         report: 'designWanted',
         value: {
+          item: 'idea/empty-titles/bug',
           title: 'Refuse empty note titles',
           repo: 'example/notes',
-          body: 'Saving a note with an empty title stores it with no title.',
-          acceptance: [],
-          reply: 'designed',
+          prompt: expect.stringContaining(itemJson),
+          reply: 'attendedDesign',
         },
       },
     ],
-    awaits: ['designed'],
+    awaits: ['attendedDesign'],
   });
+
+  expect(JSON.stringify(evaluation.intents)).not.toContain('{{ input }}');
 });
 
-test('it builds from the attended design once the design arrives', async () => {
-  const item = {
-    key: 'idea/empty-titles/bug',
-    type: 'bug',
-    title: 'Refuse empty note titles',
-    body: 'Saving a note with an empty title stores it with no title.',
-    fields: {
-      repo: 'example/notes',
-      tell: false,
-      designMode: 'attended',
-      acceptance: [],
-      waitsFor: [],
-      rollout: null,
-    },
-  };
+test('it files an attended design as an agent design is filed, and builds from its text and acceptance', async () => {
+  const attendedItem = buildAttendedItem('bug');
 
-  const history = await loadHistoryWithSenders(buildBugFlow, item, [
+  const sent = await loadHistoryWithSenders(buildBugFlow, attendedItem, [
+    { name: 'attendedDesign', value: buildAttendedDesigned(), by: 'owner' },
+  ]);
+
+  const evaluation = await evaluate({ flow: buildBugFlow, item: attendedItem, history: sent });
+
+  expect(evaluation.intents.filter((intent) => intent.kind === 'file')).toStrictEqual([
     {
-      name: 'designed',
-      value: {
-        location: 'docs/design/titles.md',
-        acceptance: ['A note with an empty title is refused with a message that says why.'],
+      kind: 'file',
+      key: 'idea/empty-titles/bug/part/title-check',
+      filing: {
+        key: 'idea/empty-titles/bug/part/title-check',
+        type: 'designed-feature',
+        title: 'Check the title in the store',
+        body: '## Design\n\nThe store refuses an empty title.',
+        fields: {
+          repo: 'example/notes',
+          tell: false,
+          designMode: 'agent',
+          acceptance: ['The store refuses an empty title.'],
+          waitsFor: [],
+          rollout: null,
+        },
       },
+    },
+    {
+      kind: 'file',
+      key: 'idea/empty-titles/bug/part/title-error',
+      filing: {
+        key: 'idea/empty-titles/bug/part/title-error',
+        type: 'designed-feature',
+        title: 'Show the refusal in the web app',
+        body: '## Design\n\nThe form shows the message.',
+        fields: {
+          repo: 'Zgeoff/Impz',
+          tell: false,
+          designMode: 'agent',
+          acceptance: ['The form shows why a title was refused.'],
+          waitsFor: [
+            {
+              type: 'designed-feature',
+              key: 'idea/empty-titles/bug/part/title-check',
+              filing: {
+                title: 'Check the title in the store',
+                body: '## Design\n\nThe store refuses an empty title.',
+                fields: {
+                  repo: 'example/notes',
+                  tell: false,
+                  designMode: 'agent',
+                  acceptance: ['The store refuses an empty title.'],
+                  waitsFor: [],
+                  rollout: null,
+                },
+              },
+            },
+          ],
+          rollout: null,
+        },
+      },
+    },
+    {
+      kind: 'file',
+      key: 'idea/empty-titles/bug/design/follow-up-1',
+      filing: {
+        key: 'idea/empty-titles/bug/design/follow-up-1',
+        type: 'idea',
+        title: 'Trim titles',
+        body: 'Trim a title before it is saved.',
+        fields: { repo: 'example/notes' },
+      },
+    },
+  ]);
+
+  const built = await loadHistoryWithSenders(buildBugFlow, attendedItem, [
+    { name: 'attendedDesign', value: buildAttendedDesigned(), by: 'owner' },
+  ]);
+
+  const afterParts = await evaluate({
+    flow: buildBugFlow,
+    item: attendedItem,
+    history: built.filedItemEnded('idea/empty-titles/bug/part/title-check', 'merged'),
+  });
+
+  expect(afterParts.intents).toContainEqual(
+    expect.objectContaining({
+      kind: 'start',
+      key: 'build/1',
+      input: {
+        repo: 'example/notes',
+        title: 'Refuse empty note titles',
+        body: 'Saving a note with an empty title stores it with no title.',
+        acceptance: ['A note with an empty title is refused with a message that says why.'],
+        design: '# Empty titles\n\nRefuse the note with a message.',
+        findings: [],
+        notes: [],
+      },
+    }),
+  );
+});
+
+test('it builds from the design location when an attended design has one', async () => {
+  const attendedItem = buildAttendedItem('bug');
+
+  const history = await loadHistoryWithSenders(buildBugFlow, attendedItem, [
+    {
+      name: 'attendedDesign',
+      value: {
+        ...buildAttendedDesigned(),
+        location: 'docs/design/titles.md',
+        parts: [],
+        followUps: [],
+      },
+      by: 'lead-agent',
+    },
+  ]);
+
+  const evaluation = await evaluate({ flow: buildBugFlow, item: attendedItem, history });
+
+  expect(evaluation.intents).toContainEqual(
+    expect.objectContaining({
+      key: 'build/1',
+      input: expect.objectContaining({ design: 'docs/design/titles.md' }),
+    }),
+  );
+});
+
+test('it waits for the part that blocks an attended item before it builds', async () => {
+  const attendedItem = buildAttendedItem('bug');
+
+  const history = await loadHistoryWithSenders(buildBugFlow, attendedItem, [
+    { name: 'attendedDesign', value: buildAttendedDesigned(), by: 'owner' },
+  ]);
+
+  const evaluation = await evaluate({ flow: buildBugFlow, item: attendedItem, history });
+
+  expect(evaluation.intents.filter((intent) => intent.kind === 'start')).toStrictEqual([]);
+});
+
+test('it ends an item dropped, with the reason, when the owner drops the attended design', async () => {
+  const attendedItem = buildAttendedItem('bug');
+
+  const history = await loadHistoryWithSenders(buildBugFlow, attendedItem, [
+    {
+      name: 'attendedDesign',
+      value: { outcome: 'dropped', reason: 'Not worth doing.' },
       by: 'owner',
     },
   ]);
 
-  const evaluation = await evaluate({ flow: buildBugFlow, item, history });
+  const evaluation = await evaluate({ flow: buildBugFlow, item: attendedItem, history });
 
-  expect(evaluation.intents).toContainEqual({
-    kind: 'start',
-    key: 'build/1',
-    step: 'build',
-    recipe: 'build-bug-v2',
-    state: 'wanted',
-    input: {
-      repo: 'example/notes',
-      title: 'Refuse empty note titles',
-      body: 'Saving a note with an empty title stores it with no title.',
-      acceptance: ['A note with an empty title is refused with a message that says why.'],
-      design: 'docs/design/titles.md',
-      findings: [],
-      notes: [],
-    },
-    continues: null,
-    fields: {},
+  expect(evaluation.verdict).toStrictEqual({
+    kind: 'end',
+    reason: 'dropped',
+    value: { reason: 'Not worth doing.' },
   });
 });
 
-test('it skips a design from a caller that is neither the owner nor his lead agent', async () => {
-  const item = {
-    key: 'idea/empty-titles/bug',
-    type: 'bug',
-    title: 'Refuse empty note titles',
-    body: 'Saving a note with an empty title stores it with no title.',
-    fields: {
-      repo: 'example/notes',
-      tell: false,
-      designMode: 'attended',
-      acceptance: [],
-      waitsFor: [],
-      rollout: null,
-    },
-  };
+test('it skips an attended design from a caller that is neither the owner nor his lead agent', async () => {
+  const attendedItem = buildAttendedItem('bug');
 
-  const history = await loadHistoryWithSenders(buildBugFlow, item, [
-    {
-      name: 'designed',
-      value: {
-        location: 'docs/design/titles.md',
-        acceptance: ['A note with an empty title is kept as it is.'],
-      },
-      by: 'builder',
-    },
+  const history = await loadHistoryWithSenders(buildBugFlow, attendedItem, [
+    { name: 'attendedDesign', value: buildAttendedDesigned(), by: 'builder' },
   ]);
 
-  const evaluation = await evaluate({ flow: buildBugFlow, item, history });
+  const evaluation = await evaluate({ flow: buildBugFlow, item: attendedItem, history });
 
   expect({
     starts: evaluation.intents.filter((intent) => intent.kind === 'start'),
     verdict: evaluation.verdict,
     awaits: evaluation.awaits,
-  }).toStrictEqual({ starts: [], verdict: { kind: 'waiting' }, awaits: ['designed'] });
+  }).toStrictEqual({ starts: [], verdict: { kind: 'waiting' }, awaits: ['attendedDesign'] });
+});
+
+test('it sends the design session report, and keeps waiting, for an item that sent the old design report', async () => {
+  const attendedItem = buildAttendedItem('bug');
+
+  const history = await loadHistoryWithSenders(buildBugFlow, attendedItem, [
+    {
+      name: 'designed',
+      value: { location: 'docs/design/titles.md', acceptance: [] },
+      by: 'owner',
+    },
+  ]);
+
+  const evaluation = await evaluate({ flow: buildBugFlow, item: attendedItem, history });
+
+  expect({
+    reports: evaluation.intents.map((intent) => (intent.kind === 'report' ? intent.key : null)),
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
+    reports: ['design-session'],
+    verdict: { kind: 'waiting' },
+    awaits: ['attendedDesign'],
+  });
 });
 
 test('it files each item the bug waits for and builds nothing until it ends', async () => {

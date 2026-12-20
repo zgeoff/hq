@@ -29,7 +29,7 @@ test('it designs a feature first, and starts no build until the design ends', as
       kind: 'start',
       key: 'design',
       step: 'design',
-      recipe: 'design-v2',
+      recipe: 'design-v3',
       state: 'wanted',
       input: {
         repo: 'example/notes',
@@ -495,4 +495,47 @@ test("it builds a feature keyed like a build step once its part with the round's
       },
     ],
   });
+});
+
+test('it files an agent design part in the repo the part names', async () => {
+  const item = {
+    key: 'idea/note-tags/feature',
+    type: 'feature',
+    title: 'Tag notes',
+    body: 'Let a person tag a note and list the notes with a tag.',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      acceptance: [],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const history = buildHistory(buildFeatureFlow).done('design', 'design', 'designed', {
+    text: '# Note tags',
+    location: null,
+    acceptance: [],
+    risks: [],
+    parts: [
+      {
+        key: 'tag-ui',
+        title: 'Show tags',
+        body: '## Design\n\nShow the tags.',
+        acceptance: ['Tags show.'],
+        blocks: [],
+        blockedBy: [],
+        repo: 'zgeoff/pepys',
+      },
+    ],
+    followUps: [],
+    friction: [],
+  });
+
+  const evaluation = await evaluate({ flow: buildFeatureFlow, item, history });
+
+  expect(evaluation.intents.filter((intent) => intent.kind === 'file')).toMatchObject([
+    { key: 'idea/note-tags/feature/part/tag-ui', filing: { fields: { repo: 'zgeoff/pepys' } } },
+  ]);
 });

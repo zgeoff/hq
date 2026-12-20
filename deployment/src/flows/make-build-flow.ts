@@ -4,10 +4,11 @@ import type { AnyWorker, FlowItem, FlowTools, Recipe, StepHandle } from '@boxxy/
 import { review } from '@zgeoff/boxxy-noslop';
 import { changedPathsStep } from '@zgeoff/boxxy-paths';
 import { z } from 'zod';
+import designAttendedPrompt from '../../prompts/design-attended-v2.md' with { type: 'text' };
 import { noslopCheck } from '../policy/constants.ts';
 import { isOwnerHeld } from '../policy/is-owner-held.ts';
 import { changedPathsV1 } from '../recipes/changed-paths-v1.ts';
-import { designV2 } from '../recipes/design-v2.ts';
+import { designV3 } from '../recipes/design-v3.ts';
 import { mergeSquashV1 } from '../recipes/merge-squash-v1.ts';
 import { reviewNoslopV1 } from '../recipes/review-noslop-v1.ts';
 import { build } from '../steps/build.ts';
@@ -16,7 +17,16 @@ import type { openItem } from '../steps/open-item.ts';
 import { pullRequest } from '../steps/pull-request.ts';
 import { buildInput } from './build-input.ts';
 import { buildWaitedFiling } from './build-waited-filing.ts';
-import { designWantedReport, designedMessage, toJsonl } from './constants.ts';
+import {
+  attendedDesignMessage,
+  attendedDesignOutcome,
+  designWantedReport,
+  designedMessage,
+  toJsonl,
+} from './constants.ts';
+import { fileDesign } from './file-design.ts';
+import type { DesignedFor } from './file-design.ts';
+import { fillAttendedPrompt } from './fill-attended-prompt.ts';
 import { getItemText } from './get-item-text.ts';
 import { readSteeringMessage } from './read-steering-message.ts';
 
@@ -45,6 +55,7 @@ const goAhead = z.object({
 type GoAhead = z.output<typeof goAhead>;
 
 const receives = {
+  attendedDesign: attendedDesignMessage,
   designed: designedMessage,
   goAhead,
 };
@@ -70,7 +81,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
     input: buildInput,
     steps: { design, build, review, changedPaths: changedPathsStep, merge },
     recipes: {
-      design: designV2,
+      design: designV3,
       build: buildRecipe,
       review: reviewNoslopV1,
       changedPaths: changedPathsV1,
@@ -87,10 +98,15 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
 
       let designed: Designed | null = null;
 
-      if (item.fields.designMode === 'attended') {
-        designed = await readAttendedDesign(item, tools);
-      } else if (type === 'feature') {
-        const ran = await runDesign(item, steps.design, tools);
+      if (item.fields.designMode === 'attended' || type === 'feature') {
+        const ran =
+          item.fields.designMode === 'attended'
+            ? await readAttendedDesign(item, tools)
+            : await runDesign(item, steps.design, tools);
+
+        if (ran.kind === 'dropped') {
+          return end('dropped', { reason: ran.reason });
+        }
 
         if (ran.kind === 'held') {
           return hold(ran.reason, { retry: 'design' });
@@ -276,26 +292,57 @@ type BuildItem = FlowItem<z.output<typeof buildInput>>;
 
 type BuildTools = FlowTools<typeof reports, typeof receives>;
 
-async function readAttendedDesign(item: BuildItem, tools: BuildTools): Promise<Designed> {
-  tools.reports.designWanted.send('design-wanted', {
-    title: item.title,
-    repo: item.fields.repo,
-    body: getItemText(item),
-    acceptance: item.fields.acceptance,
-    reply: 'designed',
-  });
-
-  const received = await readSteeringMessage(() => tools.messages.next('designed'));
-
-  return { design: received.location, acceptance: received.acceptance };
-}
-
 type DesignRan =
   | { readonly kind: 'designed'; readonly designed: Designed }
+  | { readonly kind: 'dropped'; readonly reason: string }
   | { readonly kind: 'held'; readonly reason: string };
 
-// the item type that builds a part a design files, from the design in the part's body
-const partType = 'designed-feature';
+// Asks for an attended design session, waits for the owner's answer, and files the design it
+// carries as an agent's design is filed.
+async function readAttendedDesign(item: BuildItem, tools: BuildTools): Promise<DesignRan> {
+  tools.reports.designWanted.send('design-session', {
+    item: item.key,
+    title: item.title,
+    repo: item.fields.repo,
+    prompt: fillAttendedPrompt(designAttendedPrompt, {
+      item: item.key,
+      repo: item.fields.repo,
+      title: item.title,
+      body: getItemText(item),
+      acceptance: item.fields.acceptance,
+    }),
+    reply: 'attendedDesign',
+  });
+
+  const sent = await readSteeringMessage(() => tools.messages.next('attendedDesign'));
+
+  const received = attendedDesignOutcome.parse(sent);
+
+  if (received.outcome === 'dropped') {
+    return { kind: 'dropped', reason: received.reason };
+  }
+
+  await fileDesign(describeDesignedFor(item), received, tools.items);
+
+  return {
+    kind: 'designed',
+    designed: { design: received.location ?? received.text, acceptance: received.acceptance },
+  };
+}
+
+function describeDesignedFor(item: BuildItem): DesignedFor {
+  const { body: _, ...itemFields } = item.fields;
+
+  return {
+    key: item.key,
+    type: item.type,
+    title: item.title,
+    text: getItemText(item),
+    repo: item.fields.repo,
+    tell: item.fields.tell,
+    fields: itemFields,
+  };
+}
 
 // Runs the design step, files its parts ready to build and its follow-ups as ideas, and waits for
 // each part the item itself waits on.
@@ -315,91 +362,12 @@ async function runDesign(
     return { kind: 'held', reason: `design ${ran.outcome}` };
   }
 
-  const waitedParts = [];
-
-  for (const part of collectPartFilings(item, ran.value.parts)) {
-    const filed = tools.items.file(partType, part.key, part.filing);
-
-    if (part.blocksItem) {
-      waitedParts.push(filed);
-    }
-  }
-
-  for (const [index, found] of ran.value.followUps.entries()) {
-    void tools.items.file('idea', `${item.key}/design/follow-up-${index + 1}`, {
-      title: found.title,
-      body: found.body,
-      fields: { repo: found.repo ?? item.fields.repo },
-    });
-  }
-
-  await Promise.all(waitedParts);
+  await fileDesign(describeDesignedFor(item), ran.value, tools.items);
 
   return {
     kind: 'designed',
     designed: { design: ran.value.location ?? ran.value.text, acceptance: ran.value.acceptance },
   };
-}
-
-// the name a design's part links give the item the design is for
-const designedItem = 'item';
-
-type Part = z.output<typeof design.outcomes.designed>['parts'][number];
-
-interface PartFiling {
-  readonly key: string;
-  readonly filing: {
-    readonly title: string;
-    readonly body: string;
-    readonly fields: Record<string, unknown>;
-  };
-  readonly blocksItem: boolean;
-}
-
-// Each part as a filing keyed from the item's key, waiting on each part or item its links say it
-// waits on. The design step's schema refuses links that make a loop.
-function collectPartFilings(item: BuildItem, parts: readonly Part[]): PartFiling[] {
-  const byKey = new Map(parts.map((part) => [part.key, part]));
-
-  const { body: _, ...itemFields } = item.fields;
-  const itemFiling = { title: item.title, body: getItemText(item), fields: itemFields };
-
-  const keyOf = (name: string): string =>
-    name === designedItem ? item.key : `${item.key}/part/${name}`;
-
-  const buildFiling = (part: Part): PartFiling['filing'] => {
-    const waitedNames = new Set([
-      ...part.blockedBy,
-      ...parts.filter((other) => other.blocks.includes(part.key)).map((other) => other.key),
-    ]);
-
-    const waitsFor = [...waitedNames].map((name) => {
-      const waitedPart = byKey.get(name);
-
-      return waitedPart === undefined
-        ? { type: item.type, key: item.key, filing: itemFiling }
-        : { type: partType, key: keyOf(name), filing: buildFiling(waitedPart) };
-    });
-
-    return {
-      title: part.title,
-      body: part.body,
-      fields: {
-        repo: item.fields.repo,
-        tell: item.fields.tell,
-        designMode: 'agent',
-        acceptance: part.acceptance,
-        waitsFor,
-        rollout: null,
-      },
-    };
-  };
-
-  return parts.map((part) => ({
-    key: keyOf(part.key),
-    filing: buildFiling(part),
-    blocksItem: part.blocks.includes(designedItem),
-  }));
 }
 
 interface OpenItemsReport {

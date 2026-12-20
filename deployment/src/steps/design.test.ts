@@ -79,6 +79,16 @@ function setupTest() {
   };
 }
 
+test.each([null, undefined, 'zgeoff/impz', 'ZGeoff/Impz'])(
+  'it parses a part whose repo is %s',
+  (repo) => {
+    const ctx = setupTest();
+    const sample = ctx.buildDesigned((linked) => [{ ...linked.scaffold, blocks: ['item'], repo }]);
+
+    expect(design.outcomes.designed.safeParse(sample).success).toBe(true);
+  },
+);
+
 test('it parses parts that link to each other and to the item with no loop', () => {
   const ctx = setupTest();
   const sample = ctx.buildDesigned((linked) => [linked.scaffold, linked.alerts]);
@@ -122,6 +132,11 @@ test.each<[string, (parts: LinkedParts) => readonly unknown[], readonly (string 
     'a part that both blocks and waits on the item',
     (linked) => [{ ...linked.scaffold, blockedBy: ['item'] }, linked.alerts],
     ['parts'],
+  ],
+  [
+    'a part that names a repo boxxy does not manage',
+    (linked) => [linked.scaffold, { ...linked.alerts, repo: 'someone/else' }],
+    ['parts', 1, 'repo'],
   ],
   [
     'a part that waits on itself',
