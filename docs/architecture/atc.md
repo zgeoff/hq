@@ -8,9 +8,7 @@ entries split, and for the server install's configuration.
 ## The atc worker
 
 Through the worker, boxxy sees each attempt and its outcome, and atc owns the session, its turns and
-its machine. Each of hq's agent entries runs Claude Code. A durable runtime, such as pi-durable,
-would sit behind atc's agent port as another agent entry, on the same worker. Set these in a recipe
-on the worker:
+its machine. Each of hq's agent entries runs Claude Code. Set these in a recipe on the worker:
 
 | Setting  | What it names                                                                   |
 | -------- | ------------------------------------------------------------------------------- |

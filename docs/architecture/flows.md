@@ -88,12 +88,12 @@ The flow acts on each outcome of triage this way:
 
 ## Who may steer an item
 
-A flow applies an `answer`, a `designed` or a `goAhead` message only from the callers named `owner`
-and `lead-agent`, and skips the same message from any other caller. Keep those two names the same as
-the names that the server install's middleware gives the owner and his lead agent. The flow sees
-only the caller that the middleware named for the call, so send an attended design session's
-`designed` message under one of those two callers. The flow can't tell that session apart from the
-owner or his lead agent.
+A flow applies an `answer`, an `attendedDesign` or a `goAhead` message only from the callers named
+`owner` and `lead-agent`, and skips the same message from any other caller. Keep those two names the
+same as the names that the server install's middleware gives the owner and his lead agent. The flow
+sees only the caller that the middleware named for the call, so send an attended design session's
+`attendedDesign` message under one of those two callers. The flow can't tell that session apart from
+the owner or his lead agent.
 
 ## The rounds of a build
 
@@ -129,7 +129,7 @@ runs the merge again.
 
 ## The feature's design
 
-A `feature` runs the design step on `design-v2` before its first build, unless its design mode is
+A `feature` runs the design step on `design-v3` before its first build, unless its design mode is
 `attended`. The flow holds the item when the design ends `blocked` or `abandoned`. Otherwise the
 build reads the design's text, or its location when it has one, and the design's acceptance lines in
 place of the item's.
@@ -141,9 +141,25 @@ names `item`. The feature waits for each part that blocks it before its first bu
 each of the design's follow-ups as an `idea`, in the repo the follow-up names, or in the feature's
 repo when it names none.
 
-When an item of any build type has the design mode `attended`, the flow skips the design step. It
-sends `designWanted` and waits for a `designed` message, and the build reads the message's location
-and acceptance lines. The attended session files the design's parts itself.
+A part names the repo it belongs in, as `owner/name`, or none for the feature's repo. The design
+step refuses a repo that boxxy doesn't manage, compared without case, so one design can split across
+the managed repos.
+
+When an item of any build type has the design mode `attended`, the flow skips the design step and
+sends `designWanted` under the key `design-session`. The report holds the design session's prompt,
+already filled in for the item, so whoever starts the session needs to know nothing about designs.
+Stu starts that session outside boxxy, at most one at a time, and the owner joins it. The flow then
+waits for an `attendedDesign` message, which holds an `outcome`:
+
+- `designed` carries the design step's own result: text, location, acceptance, risks, parts,
+  follow-ups and friction. The flow files the parts and follow-ups exactly as it does for an agent's
+  design, so a builder can't tell who made the design, and the build reads the design's location, or
+  its text, and its acceptance lines.
+- `dropped` carries the owner's reason. The item ends `dropped` with that reason, and is not held.
+
+The old `designed` message, which carried only a location and acceptance lines, stays in each flow's
+`receives` because a live item may wait on it. No flow reads it, and an item that gets one keeps
+waiting for `attendedDesign`.
 
 ## The go-ahead
 
@@ -171,13 +187,19 @@ its own go-ahead.
 
 ## The design-only flow
 
-A `design` item runs the design step on `plan-v2`, and an `investigation` item on
+A `design` item runs the design step on `plan-v3`, and an `investigation` item on
 `investigation-v2`. When the step ends `designed`, the flow sends `followUps` with the design's
 location, its parts and its follow-ups, files none of them, and ends `designed` with the design's
 text and the same suggestions. The owner picks which to file. The flow holds the item when the
-design ends `blocked` or `abandoned`. For an attended design, the flow sends `designWanted`, waits
-for `designed`, then sends `followUps` with the message's location, and ends `designed` with the
-message.
+design ends `blocked` or `abandoned`.
+
+For an attended design, the flow sends `designWanted` under `design-session` with the plan prompt
+filled in, as a build flow does, and waits for `attendedDesign`. When the outcome is `dropped`, the
+item ends `dropped` with the reason. When it is `designed`, the owner has approved each part and
+follow-up in the session, so the flow files them, unlike the agent path, which only suggests them:
+each part as a `designed-feature` item in its own repo, keyed `<item key>/part/<part key>`, waiting
+on the parts its links name, and each follow-up as an `idea`. The flow then sends `followUps` with
+the location, parts and follow-ups, and ends `designed` with the text and the same lists.
 
 ## The rollout flow
 
@@ -258,7 +280,7 @@ The accepted risks, each with how the owner notices:
 Each item type that builds has its own build recipe, `build-<type>-v2`, whose prompt
 `deployment/parts/assemble.py` assembles from the shared build text and a playbook. Each type has
 its own playbook, except `improvement`, which shares the feature's. The `design` step runs on
-`design-v2` for a feature, `plan-v2` for a `design` item and `investigation-v2` for an
+`design-v3` for a feature, `plan-v3` for a `design` item and `investigation-v2` for an
 `investigation` item.
 
 Each agent recipe runs on [the atc worker](./atc.md#the-atc-worker), on the imp target that
