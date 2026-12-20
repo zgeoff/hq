@@ -60,10 +60,23 @@ test.each<[string, 'text' | 'reason' | 'parts']>([
 });
 
 test('it takes a dropped design that carries a leftover part that links the item, and keeps only the reason', () => {
-  const ctx = setupTest();
-  const part = { ...ctx.part, repo: null, blocks: ['item'] };
+  const sent = {
+    outcome: 'dropped',
+    reason: 'Not needed.',
+    parts: [
+      {
+        key: 'a',
+        title: 'A',
+        body: 'A',
+        acceptance: [],
+        blocks: ['item'],
+        blockedBy: [],
+        repo: null,
+      },
+    ],
+  };
 
-  expect(attendedPlanMessage.parse({ ...ctx.dropped, parts: [part] })).toStrictEqual({
+  expect(attendedPlanMessage.parse(sent)).toStrictEqual({
     outcome: 'dropped',
     reason: 'Not needed.',
   });
