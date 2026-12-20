@@ -282,7 +282,16 @@ test.each([
 
   const parsed = attendedPlanMessage.safeParse({
     ...sentDesign,
-    parts: [{ ...sentDesign.parts[0], ...links }],
+    parts: [
+      {
+        key: 'title-check',
+        title: 'Check the title in the store',
+        body: '## Design\n\nThe store refuses an empty title.',
+        acceptance: ['The store refuses an empty title.'],
+        repo: null,
+        ...links,
+      },
+    ],
   });
 
   expect(
@@ -298,7 +307,6 @@ test.each([
 
 test('it ends an attended design dropped when the drop carries a leftover part that links the item', async () => {
   const attendedItem = buildAttendedItem('design');
-  const sentDesign = buildAttendedDesigned(false);
 
   const history = await loadHistoryWithSenders(designOnlyFlow, attendedItem, [
     {
@@ -306,7 +314,7 @@ test('it ends an attended design dropped when the drop carries a leftover part t
       value: {
         outcome: 'dropped',
         reason: 'No longer needed.',
-        parts: [{ ...sentDesign.parts[0], blocks: ['item'] }],
+        parts: buildAttendedDesigned().parts,
       },
       by: 'owner',
     },
