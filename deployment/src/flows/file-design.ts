@@ -1,5 +1,6 @@
 import type { FlowTools } from '@boxxy/kit';
 import type { z } from 'zod';
+import { managedRepos } from '../policy/constants.ts';
 import type { design } from '../steps/design.ts';
 
 type Designed = z.output<typeof design.outcomes.designed>;
@@ -44,7 +45,7 @@ export async function fileDesign(
     void items.file('idea', `${item.key}/design/follow-up-${index + 1}`, {
       title: found.title,
       body: found.body,
-      fields: { repo: found.repo ?? item.repo },
+      fields: { repo: nameRepo(found.repo) ?? item.repo },
     });
   }
 
@@ -94,7 +95,7 @@ function collectPartFilings(item: DesignedFor, parts: readonly Part[]): PartFili
       title: part.title,
       body: part.body,
       fields: {
-        repo: part.repo ?? item.repo,
+        repo: nameRepo(part.repo) ?? item.repo,
         tell: item.tell,
         designMode: 'agent',
         acceptance: part.acceptance,
@@ -109,4 +110,14 @@ function collectPartFilings(item: DesignedFor, parts: readonly Part[]): PartFili
     filing: buildFiling(part),
     blocksItem: part.blocks.includes(designedItem),
   }));
+}
+
+// A design may spell a repo in any case, but the merge job and the build flows compare it as the
+// managed list spells it, so a part is filed with that spelling.
+function nameRepo(repo: string | null | undefined): string | null {
+  if (repo === null || repo === undefined) {
+    return null;
+  }
+
+  return managedRepos.find((managed) => managed.toLowerCase() === repo.toLowerCase()) ?? repo;
 }

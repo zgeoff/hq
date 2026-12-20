@@ -38,6 +38,8 @@ const reports = {
   }),
 };
 
+const designedItem = 'item';
+
 // A `design` item runs the plan recipe and an `investigation` item the investigation recipe, each on
 // the design step. The item ends with the design. An agent's design only suggests its parts and follow-ups; an attended design
 // files them, because the owner approved each in the session.
@@ -72,7 +74,12 @@ export const designOnlyFlow = defineFlow({
         reply: 'attendedDesign',
       });
 
-      const sent = await readSteeringMessage(() => tools.messages.next('attendedDesign'));
+      // an item that only designs has no build to wait on a part, and no part to wait on it, so a
+      // design whose part links the item is skipped, as a message from any other caller is
+      const sent = await readSteeringMessage(
+        () => tools.messages.next('attendedDesign'),
+        (message) => !(message.parts ?? []).some((part) => hasItemLink(part)),
+      );
 
       const received = attendedDesignOutcome.parse(sent);
 
@@ -132,3 +139,12 @@ export const designOnlyFlow = defineFlow({
     return end('designed', { text: ran.value.text, ...suggestions });
   },
 });
+
+interface PartLinks {
+  readonly blocks: readonly string[];
+  readonly blockedBy: readonly string[];
+}
+
+function hasItemLink(part: PartLinks): boolean {
+  return part.blocks.includes(designedItem) || part.blockedBy.includes(designedItem);
+}

@@ -218,7 +218,7 @@ test('it files the parts and follow-ups of an attended design, reports them, and
       filing: {
         type: 'designed-feature',
         fields: {
-          repo: 'Zgeoff/Impz',
+          repo: 'zgeoff/impz',
           waitsFor: [
             { type: 'designed-feature', key: 'idea/empty-titles/design/part/title-check' },
           ],
@@ -271,6 +271,29 @@ test('it ends an attended design item dropped, with the reason, and files nothin
     filed: [],
     verdict: { kind: 'end', reason: 'dropped', value: { reason: 'No longer needed.' } },
   });
+});
+
+test.each([
+  ['blocks', { blocks: ['item'], blockedBy: [] }],
+  ['is blocked by', { blocks: [], blockedBy: ['item'] }],
+])('it skips an attended design with a part that %s the item', async (_, links) => {
+  const attendedItem = buildAttendedItem('design');
+  const sentDesign = buildAttendedDesigned(false);
+
+  const history = await loadHistoryWithSenders(designOnlyFlow, attendedItem, [
+    {
+      name: 'attendedDesign',
+      value: { ...sentDesign, parts: [{ ...sentDesign.parts[0], ...links }] },
+      by: 'owner',
+    },
+  ]);
+
+  const evaluation = await evaluate({ flow: designOnlyFlow, item: attendedItem, history });
+
+  expect({
+    filed: evaluation.intents.filter((intent) => intent.kind === 'file'),
+    verdict: evaluation.verdict,
+  }).toStrictEqual({ filed: [], verdict: { kind: 'waiting' } });
 });
 
 test('it skips an attended design from a caller that is neither the owner nor his lead agent', async () => {

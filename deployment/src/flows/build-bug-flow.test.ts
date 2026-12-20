@@ -962,7 +962,7 @@ test('it files an attended design as an agent design is filed, and builds from i
         title: 'Show the refusal in the web app',
         body: '## Design\n\nThe form shows the message.',
         fields: {
-          repo: 'Zgeoff/Impz',
+          repo: 'zgeoff/impz',
           tell: false,
           designMode: 'agent',
           acceptance: ['The form shows why a title was refused.'],
@@ -1105,13 +1105,18 @@ test('it skips an attended design from a caller that is neither the owner nor hi
 test('it sends the design session report, and keeps waiting, for an item that sent the old design report', async () => {
   const attendedItem = buildAttendedItem('bug');
 
-  const history = await loadHistoryWithSenders(buildBugFlow, attendedItem, [
-    {
-      name: 'designed',
-      value: { location: 'docs/design/titles.md', acceptance: [] },
-      by: 'owner',
-    },
-  ]);
+  const history = await loadHistoryWithSenders(
+    buildBugFlow,
+    attendedItem,
+    [
+      {
+        name: 'designed',
+        value: { location: 'docs/design/titles.md', acceptance: [] },
+        by: 'owner',
+      },
+    ],
+    [{ key: 'design-wanted', report: 'designWanted' }],
+  );
 
   const evaluation = await evaluate({ flow: buildBugFlow, item: attendedItem, history });
 
