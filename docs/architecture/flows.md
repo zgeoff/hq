@@ -273,8 +273,8 @@ The accepted risks, each with how the owner notices:
 - No bug gets filed while the plug-in can't reach pepys. The owner sees a red main with no bug, and
   finds the reason in the server's log. The plug-in files for each main that is still failing once
   it connects.
-- The agent-sessions limit caps how many agent sessions run at once, so an urgent bug can wait for
-  one to end. The owner sees the queue in boxxy and can raise the limit.
+- [The agent-sessions limit](#limits-and-pools) caps how many agent sessions run at once, so an
+  urgent bug can wait for one to end. The owner sees the queue in boxxy and can raise the limit.
 - The build agents' role has no Actions permission, so an agent can't read a failed run's log on a
   private repo through its own credential. It works from the commits and from running the commands
   itself, and the owner sees that in the attempt's evidence.
