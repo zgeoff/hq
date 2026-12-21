@@ -272,7 +272,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
           }
 
           findings = [
-            `The pull request's head moved to ${merged.value.head} before the merge. Check the head, then push once for the round.`,
+            `The pull request's head moved to ${merged.value.head} before the merge. Check the head, then push.`,
           ];
 
           continue;
@@ -411,8 +411,6 @@ function isSameHead(answer: GoAhead, target: PullRequest, head: string): boolean
 
 function buildRepairFindings(cause: 'conflict' | 'checks-red', failed: readonly string[]) {
   return cause === 'conflict'
-    ? ['The pull request conflicts with its base branch. Rebase, fix the conflict, then push once.']
-    : [
-        `These required checks failed at the head: ${failed.join(', ')}. Fix each one, then push once.`,
-      ];
+    ? ['The pull request conflicts with its base branch. Rebase, fix the conflict, then push.']
+    : [`These required checks failed at the head: ${failed.join(', ')}. Fix each one, then push.`];
 }

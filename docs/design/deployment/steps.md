@@ -189,8 +189,9 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
 - The builder proves each criterion with one proof, and lists it in `evidence`: a test, or a live
   check such as a command, with what the builder saw. The builder cites no CI check. The merge waits
   for noslop's check and each check the base branch requires.
-- The builder runs a long command in the background, pushes once after it verifies, opens the pull
-  request ready, and after a send-back pushes once for the round.
+- The builder runs a long command in the background, pushes and opens the pull request ready
+  before it reviews and verifies, so CI runs meanwhile, and pushes again for what the review and
+  verify change. After a send-back it pushes first, then verifies again only what the fix changed.
 - A feature too big for one pull request keeps one part for its own item, and lists each other part
   in `designed` as a part ready to build, linked only to the part it can't start without.
 - A doc-only item ends with suggested follow-ups, which it files none of: the owner picks.
