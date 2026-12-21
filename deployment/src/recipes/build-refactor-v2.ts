@@ -17,5 +17,5 @@ export const buildRefactorV2 = defineRecipe(build, {
   },
   attempts: 2,
   again: ['abandoned'],
-  timeoutMinutes: 180,
+  timeoutMinutes: 60,
 });
