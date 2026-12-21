@@ -273,8 +273,9 @@ The accepted risks, each with how the owner notices:
 - No bug gets filed while the plug-in can't reach pepys. The owner sees a red main with no bug, and
   finds the reason in the server's log. The plug-in files for each main that is still failing once
   it connects.
-- Three agent sessions run at once, so an urgent bug can wait for one to end. The owner sees the
-  queue in boxxy and can raise the limit.
+- [The agent-sessions limit](#limits-and-pools) caps how many agent sessions run at once, so an
+  urgent bug can wait until the limit has room. The owner sees the queue in boxxy and can raise the
+  limit.
 - The build agents' role has no Actions permission, so an agent can't read a failed run's log on a
   private repo through its own credential. It works from the commits and from running the commands
   itself, and the owner sees that in the attempt's evidence.
@@ -302,6 +303,6 @@ its parts or its settings, so the record ties each attempt to the text it ran.
 
 ## Limits and pools
 
-At most 3 agent sessions, 4 reviews and 20 merges run at once. A merge runs no agent, so merges get
-their own, higher limit. Each step has one pool, which takes urgent items first, then the oldest
-item, then the run that was wanted first.
+[`limits.ts`](../../deployment/src/policy/limits.ts) caps how many agent sessions, reviews and
+merges run at once. A merge runs no agent, so merges get their own, higher limit. Each step has one
+pool, which takes urgent items first, then the oldest item, then the run that was wanted first.
