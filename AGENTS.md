@@ -4,6 +4,8 @@ hq is the owner's deployment of boxxy and the home of the plug-ins for his own t
 
 When your pull request changes an owner-held file, boxxy merges it only after it gets the owner's go-ahead, even once CI passes. For the list of owner-held files, read [the go-ahead](docs/architecture/flows.md#the-go-ahead).
 
+Ask the owner before you add a repo to `managedRepos` in `deployment/src/policy/constants.ts`, or to `BOXXY_REPOS` in zgeoff/cloud, because boxxy merges its own pull requests in every repo on that list.
+
 ## Required reading
 
 Load the skill for the work before starting it, because this file doesn't repeat its rules. The shared skills come from your agent's own install. This repo's project skills are in `.agents/skills/`, and `.claude/skills` links to that folder.
