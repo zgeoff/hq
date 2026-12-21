@@ -1300,12 +1300,12 @@ test.each([
   [
     'a conflict',
     { cause: 'conflict', failed: [] },
-    'The pull request conflicts with its base branch. Rebase, fix the conflict, then push once.',
+    'The pull request conflicts with its base branch. Rebase, fix the conflict, then push.',
   ],
   [
     'red checks',
     { cause: 'checks-red', failed: ['ci / test', 'noslop'] },
-    'These required checks failed at the head: ci / test, noslop. Fix each one, then push once.',
+    'These required checks failed at the head: ci / test, noslop. Fix each one, then push.',
   ],
 ] as const)(
   'it sends the build back when the merge asks for repair of %s',
@@ -1431,7 +1431,7 @@ test('it sends the build back when the head moved before the merge', async () =>
         acceptance: [],
         design: null,
         findings: [
-          "The pull request's head moved to e5f6a7be5f6a7be5f6a7be5f6a7be5f6a7be5f6a before the merge. Check the head, then push once for the round.",
+          "The pull request's head moved to e5f6a7be5f6a7be5f6a7be5f6a7be5f6a7be5f6a before the merge. Check the head, then push.",
         ],
         notes: [],
       },
