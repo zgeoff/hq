@@ -35,5 +35,5 @@ export const investigationV3 = defineRecipe(design, {
   },
   attempts: 2,
   again: ['abandoned'],
-  timeoutMinutes: 90,
+  timeoutMinutes: 60,
 });

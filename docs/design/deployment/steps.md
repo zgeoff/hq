@@ -87,10 +87,10 @@ Each agent recipe runs on [the atc worker](../../architecture/atc.md#the-atc-wor
 | Recipe             | Step            | Worker | Model        | Attempts | Timeout |
 | ------------------ | --------------- | ------ | ------------ | -------- | ------- |
 | `triage-v3`        | `triage`        | atc    | opus, medium | 2        | 20 min  |
-| `design-v3`        | `design`        | atc    | opus, medium | 2        | 90 min  |
-| `plan-v3`          | `design`        | atc    | opus, medium | 2        | 90 min  |
-| `investigation-v3` | `design`        | atc    | opus, medium | 2        | 90 min  |
-| `build-<type>-v2`  | `build`         | atc    | opus, medium | 2        | 180 min |
+| `design-v3`        | `design`        | atc    | opus, medium | 2        | 60 min  |
+| `plan-v3`          | `design`        | atc    | opus, medium | 2        | 60 min  |
+| `investigation-v3` | `design`        | atc    | opus, medium | 2        | 60 min  |
+| `build-<type>-v2`  | `build`         | atc    | opus, medium | 2        | 60 min  |
 | `audit-v1`         | `audit`         | atc    | opus, medium | 2        | 90 min  |
 | `review-noslop-v1` | `review`        | `proc` | none         | 2        | 45 min  |
 | `changed-paths-v1` | `changed-paths` | `fn`   | none         | 2        | 5 min   |
