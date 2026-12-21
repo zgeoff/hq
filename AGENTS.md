@@ -4,7 +4,7 @@ hq is the owner's deployment of boxxy and the home of the plug-ins for his own t
 
 When your pull request changes an owner-held file, boxxy merges it only after it gets the owner's go-ahead, even once CI passes. For the list of owner-held files, read [the go-ahead](docs/architecture/flows.md#the-go-ahead).
 
-Ask the owner before you add a repo to `managedRepos` in `deployment/src/policy/constants.ts`, or to `BOXXY_REPOS` in zgeoff/cloud, because boxxy merges its own pull requests in every repo on that list.
+Ask the owner before you add a repo to `managedRepos`, [the repos boxxy manages](docs/architecture/flows.md#the-idea-flow), because boxxy merges its own pull requests in those repos.
 
 ## Required reading
 
