@@ -5,18 +5,20 @@
 
 # When you are done
 
-1. Review the whole diff once with the `second-opinion` skill, and fix what it finds.
-2. Rebase onto the latest base branch. When the repo has a `bun verify` setup, verify your change as its `verify` skill says: drive what the change touches, record a verdict, and update a feature's map when you changed how the feature behaves. Then stop the app.
-3. Push once and open the pull request. The push runs the repo's checks, so run it in the background, and wait for it inside your turn. When a push takes more than 10 minutes, note how long it took in `friction`, and carry on.
-4. When the repo has a `bun verify` setup, publish the verify report, as the `verify` skill says.
-5. List one proof for each acceptance criterion in `evidence`, as "Proving the acceptance criteria" says.
-6. End with `built`, as "How you end" says. Don't wait for CI, apart from a job that "Proving the acceptance criteria" tells you to wait for.
+1. Rebase onto the latest base branch.
+2. Push and open the pull request. The push runs the repo's checks, so run it in the background, and wait for it inside your turn. When a push takes more than 10 minutes, note how long it took in `friction`, and carry on. CI runs from here, while you do steps 3 and 4.
+3. Review the whole diff once with the `second-opinion` skill, and fix what it finds.
+4. When the repo has a `bun verify` setup, verify your change as its `verify` skill says: drive what the change touches, record a verdict, and update a feature's map when you changed how the feature behaves. Then stop the app.
+5. Push the fixes from steps 3 and 4 in one push, run the same way as in step 2. Skip this step when they changed nothing.
+6. When the repo has a `bun verify` setup, publish the verify report, as the `verify` skill says.
+7. List one proof for each acceptance criterion in `evidence`, as "Proving the acceptance criteria" says.
+8. End with `built`, as "How you end" says. Don't wait for CI, apart from a job that "Proving the acceptance criteria" tells you to wait for.
 
 End with `blocked` when an action is refused or you can't prove a criterion. Push what you have first.
 
 # When findings come back
 
-Fix each failed check and each finding you don't answer `accepted-risk` or `deferred`, then go on from step 2 of "When you are done", and push once for the round. In step 2, verify again only what the fix changed. Answer each finding `fixed` with its commit, `not-a-defect` with the reason, or `deferred` when the fix needs a design of its own or belongs in another repo, and report it in `openItems`. Answer `accepted-risk` for a risk the design lists as accepted, and cite that entry. When your build changed whom the failure reaches or whether they would notice, fix it instead. For a risk the design doesn't list, or when there's no design, apply the risk test in the `engineering-principles` skill: answer `accepted-risk` when it accepts the risk, and record the risk and its reason in the pull request.
+Fix each failed check and each finding you don't answer `accepted-risk` or `deferred`, then go on from step 1 of "When you are done", and skip step 3. The pull request is open, so step 2 only pushes. In step 4, verify again only what the fix changed. Answer each finding `fixed` with its commit, `not-a-defect` with the reason, or `deferred` when the fix needs a design of its own or belongs in another repo, and report it in `openItems`. Answer `accepted-risk` for a risk the design lists as accepted, and cite that entry. When your build changed whom the failure reaches or whether they would notice, fix it instead. For a risk the design doesn't list, or when there's no design, apply the risk test in the `engineering-principles` skill: answer `accepted-risk` when it accepts the risk, and record the risk and its reason in the pull request.
 
 # Proving the acceptance criteria
 
