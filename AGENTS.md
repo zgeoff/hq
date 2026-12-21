@@ -49,7 +49,8 @@ scripts/         the knip runner and the CI step scripts
 
 - Rerun the test files you're working on by naming them. The pre-push hook runs the related tests of the files you push, so don't run `bun run test:related` by hand first. Leave folders, lanes and whole suites to CI, because on a small host they are slow and can time out tests your change didn't break.
 - `bun run format` fixes formatting.
-- lefthook fixes the staged files before a commit. Before a push, it runs the chex baseline, which includes typecheck, lint and the docs checks. Fix what it reports. Don't run typecheck or lint by hand first, because the push typechecks the repo and lints the files you changed. Run the docs checks when a skill you load has a step for them.
+- lefthook fixes the staged files before a commit. Before a push, it runs the chex baseline, which lints the files you changed, typechecks, runs their related tests and runs the docs checks. Fix what it reports. Run the docs checks when a skill you load has a step for them.
+- A bare `bun run lint` or `bun run typecheck` refuses outside CI. To check your work before a push, lint named files with `bun run lint <file>...`, or run `bun run typecheck` in one package's folder.
 - Leave `bun run lint:full`, the type-aware lint, to CI. It can run out of memory on a small host.
 - After a change to `deployment/`, run `bun run boxxy:check`. It builds the deployment as the server would and prints every fault, and CI fails on any fault.
 
