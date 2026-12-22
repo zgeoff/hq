@@ -323,7 +323,7 @@ const message = fleet.session.message.handler((call) => {
     });
   }
 
-  return { message: `message-${index + 1}`, status: 'delivered' as const };
+  return { message: `message-${index + 1}`, status: 'queued' as const };
 });
 
 // atc answers each of its codes with 500

@@ -66,7 +66,18 @@ test('it answers a held key after the process of its session is gone', async () 
 
   const answer = await ctx.fleet.session.message(message);
 
-  expect(answer).toStrictEqual({ message: 'message-1', status: 'delivered' });
+  expect(answer).toStrictEqual({ message: 'message-1', status: 'queued' });
+});
+
+test('it answers a kill of a live session as stopping it', async () => {
+  const ctx = setupTest();
+
+  seedAtcGrant({ token: 'worker-token', scopes: ['kill'] });
+  seedAtcSession('home.3c9a71d2.lead');
+
+  const answer = await ctx.fleet.session.kill({ session: 'home.3c9a71d2.lead' });
+
+  expect(answer).toStrictEqual({ stopped: true });
 });
 
 test('it answers a kill of an exited session as stopping nothing', async () => {
