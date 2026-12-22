@@ -1,9 +1,9 @@
-import { FLEET_CONTRACT, FLEET_ERROR_MAP, GATEWAY_MAJOR_HEADER } from '@atcx/contract';
+import { FLEET_CONTRACT, GATEWAY_MAJOR_HEADER } from '@atcx/contract';
 import type { FleetErrorMap, TurnEnd } from '@atcx/contract';
-import { CONTRACT_MAJOR } from '@atcx/contract/light';
-import { COMMON_ERROR_STATUS_MAP, ORPCError, implement } from '@orpc/server';
+import { implement } from '@orpc/server';
 import { RPCHandler } from '@orpc/server/fetch';
 import { HttpResponse, http } from 'msw';
+import { buildAtcRPCOptions, isAtcMajor } from './build-atc-rpc-options.ts';
 
 export const atcGatewayURL = 'https://atc-gateway.example.test';
 
@@ -16,8 +16,6 @@ interface FakeGrant {
 
 interface RequestContext {
   readonly grant: FakeGrant;
-
-  // whether the request names the major version of atc's contract that the gateway serves
   readonly isMajorMatching: boolean;
 }
 
@@ -55,6 +53,7 @@ interface FakeSession {
   readonly host: string | null;
   readonly createdAt: number;
   readonly turns: FakeTurn[];
+  readonly pinned: boolean;
   alive: boolean;
 }
 
@@ -95,6 +94,9 @@ const sessions = new Map<string, FakeSession>();
 // by `<token> <procedure> <key>`
 const keyedAnswers = new Map<string, KeyedAnswer>();
 
+// by `<token> <key>`, each message key refused as `session_dead`
+const refusedMessageKeys = new Set<string>();
+
 // every message the gateway posted, in order
 export const sentMessages: SentMessage[] = [];
 
@@ -127,6 +129,7 @@ const spawn = fleet.session.spawn.handler((call) => {
     host: input.target === undefined ? null : `imp-${sessions.size + 1}`,
     createdAt: Date.now(),
     turns: [{ number: 1, prompt: input.prompt, idempotencyKey: input.idempotencyKey, end: null }],
+    pinned: false,
     alive: true,
   };
 
@@ -234,8 +237,7 @@ const get = fleet.session.get.handler((call) => {
   };
 });
 
-// The fleet sends every kill stop-only, so the session stays listed, and `stopped` says whether this
-// call stopped it.
+// The fleet sends every kill stop-only, so the session stays listed.
 const kill = fleet.session.kill.handler((call) => {
   takeRefusal(call, 'session.kill', 'kill');
 
@@ -256,12 +258,19 @@ const kill = fleet.session.kill.handler((call) => {
   return { stopped };
 });
 
-// A forget stops a live session only when the caller asks it to. A forget of a session on an imp
-// answers a confirm token first, and destroys the imp when the token comes back.
+// A forget of a session on an imp answers a confirm token first, and destroys the imp when the
+// token comes back.
 const forget = fleet.session.forget.handler((call) => {
   takeRefusal(call, 'session.forget', 'kill');
 
   const session = readSession(call, call.input.session);
+
+  // atc checks the pin first, and a request to stop the session doesn't lift it
+  if (session.pinned) {
+    throw call.errors.session_pinned({
+      message: `session ${session.id} is pinned; unpin it before forgetting it`,
+    });
+  }
 
   if (session.alive && call.input.stop !== true) {
     throw call.errors.session_live({
@@ -287,7 +296,9 @@ const forget = fleet.session.forget.handler((call) => {
 const message = fleet.session.message.handler((call) => {
   takeRefusal(call, 'session.message', 'message');
 
-  if (!qualifiedSessionPattern.test(call.input.session) || !sessions.has(call.input.session)) {
+  const session = sessions.get(call.input.session);
+
+  if (!qualifiedSessionPattern.test(call.input.session) || session === undefined) {
     throw call.errors.no_such_session({ message: `no session '${call.input.session}'` });
   }
 
@@ -300,8 +311,19 @@ const message = fleet.session.message.handler((call) => {
   const held = sentMessages[index];
 
   if (held === undefined) {
+    const refusedKey = `${call.context.grant.token} ${call.input.idempotencyKey}`;
+
+    // atc's gateway sends a key to run only once, and its daemon keeps no key it refused
+    if (refusedMessageKeys.has(refusedKey)) {
+      throw call.errors.outcome_unknown({
+        message: `the session.message under idempotency key '${call.input.idempotencyKey}' may or may not have taken effect`,
+      });
+    }
+
     // only a new key meets the check, so a held key is answered after its session's process is gone
-    if (sessions.get(call.input.session)?.alive === false) {
+    if (!session.alive) {
+      refusedMessageKeys.add(refusedKey);
+
       throw call.errors.session_dead({
         message: `session '${call.input.session}' has no live process`,
       });
@@ -326,27 +348,9 @@ const message = fleet.session.message.handler((call) => {
   return { message: `message-${index + 1}`, status: 'queued' as const };
 });
 
-// atc answers each of its codes with 500
 const rpc = new RPCHandler(
   { session: { spawn, submit, get, kill, forget, message } },
-  {
-    errorStatusMap: {
-      ...COMMON_ERROR_STATUS_MAP,
-      ...Object.fromEntries(Object.keys(FLEET_ERROR_MAP).map((code) => [code, 500])),
-    },
-    clientInterceptors: [
-      (call) => {
-        if (!call.context.isMajorMatching) {
-          throw new ORPCError('protocol_mismatch', {
-            message: `this gateway serves contract major ${CONTRACT_MAJOR}; send it as ${GATEWAY_MAJOR_HEADER}`,
-            data: { gatewayMajor: CONTRACT_MAJOR },
-          });
-        }
-
-        return call.next();
-      },
-    ],
-  },
+  buildAtcRPCOptions<RequestContext>(),
 );
 
 // A small atc gateway that serves the headless session calls and `session.message` through atc's
@@ -362,13 +366,11 @@ export const atcGatewayHandlers = [
       return new HttpResponse(null, { status: 401, headers: { 'www-authenticate': 'Bearer' } });
     }
 
-    const major = request.headers.get(GATEWAY_MAJOR_HEADER);
-
     const handled = await rpc.handle(request, {
       prefix: '/rpc',
       context: {
         grant,
-        isMajorMatching: major !== null && /^\d+$/u.test(major) && Number(major) === CONTRACT_MAJOR,
+        isMajorMatching: isAtcMajor(request.headers.get(GATEWAY_MAJOR_HEADER)),
       },
     });
 
@@ -381,7 +383,7 @@ export function seedAtcGrant(grant: FakeGrant): void {
 }
 
 // Seeds a live session by the qualified ID that atc's `session.list` returns.
-export function seedAtcSession(id: string): void {
+export function seedAtcSession(id: string, options: { readonly pinned?: boolean } = {}): void {
   sessions.set(id, {
     id,
     mode: 'pty',
@@ -391,6 +393,7 @@ export function seedAtcSession(id: string): void {
     host: null,
     createdAt: Date.now(),
     turns: [],
+    pinned: options.pinned === true,
     alive: true,
   });
 }
@@ -444,6 +447,7 @@ export function resetAtcGateway(): void {
   sessions.clear();
   repos.clear();
   keyedAnswers.clear();
+  refusedMessageKeys.clear();
   refusals.clear();
   lostReplies.clear();
   hiddenWorkspaces.clear();
@@ -520,7 +524,7 @@ function describeSession(session: FakeSession) {
     state: pickSessionState(session),
     lastMsg: '',
     agent: session.agent,
-    pinned: false,
+    pinned: session.pinned,
     lastAttachedAt: 0,
     repoRoot: '',
     namedBy: 'auto',
