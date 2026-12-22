@@ -90,6 +90,31 @@ test('it answers outcome_unknown to a resend of a message it refused as session_
   await expect(resent).rejects.toMatchObject({ code: 'outcome_unknown', defined: true });
 });
 
+test('it answers idempotency_conflict to another text under a key it refused as session_dead', async () => {
+  const ctx = setupTest();
+
+  seedAtcGrant({ token: 'worker-token', scopes: ['kill', 'message'] });
+  seedAtcSession('home.3c9a71d2.lead');
+
+  await ctx.fleet.session.kill({ session: 'home.3c9a71d2.lead' });
+
+  await Promise.allSettled([
+    ctx.fleet.session.message({
+      session: 'home.3c9a71d2.lead',
+      text: 'hello',
+      idempotencyKey: 'key-1',
+    }),
+  ]);
+
+  const resent = ctx.fleet.session.message({
+    session: 'home.3c9a71d2.lead',
+    text: 'goodbye',
+    idempotencyKey: 'key-1',
+  });
+
+  await expect(resent).rejects.toMatchObject({ code: 'idempotency_conflict', defined: true });
+});
+
 test('it answers a held key after the process of its session is gone', async () => {
   const ctx = setupTest();
 
@@ -146,6 +171,7 @@ test('it refuses to forget a live session that the caller does not ask it to sto
     code: 'session_live',
     message: 'session home.3c9a71d2.lead is live; stop it before forgetting it',
     defined: true,
+    data: { session: 'home.3c9a71d2.lead' },
   });
 
   const got = await ctx.fleet.session.get({ session: 'home.3c9a71d2.lead' });
@@ -164,7 +190,11 @@ test.each([
 
   const forgotten = ctx.fleet.session.forget({ session: 'home.3c9a71d2.lead', ...options });
 
-  await expect(forgotten).rejects.toMatchObject({ code: 'session_pinned', defined: true });
+  await expect(forgotten).rejects.toMatchObject({
+    code: 'session_pinned',
+    defined: true,
+    data: { session: 'home.3c9a71d2.lead' },
+  });
 
   const got = await ctx.fleet.session.get({ session: 'home.3c9a71d2.lead' });
 

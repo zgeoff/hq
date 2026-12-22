@@ -94,8 +94,8 @@ const sessions = new Map<string, FakeSession>();
 // by `<token> <procedure> <key>`
 const keyedAnswers = new Map<string, KeyedAnswer>();
 
-// by `<token> <key>`, each message key refused as `session_dead`
-const refusedMessageKeys = new Set<string>();
+// by `<token> <key>`, the payload of each message refused as `session_dead`
+const refusedMessages = new Map<string, string>();
 
 // every message the gateway posted, in order
 export const sentMessages: SentMessage[] = [];
@@ -269,12 +269,14 @@ const forget = fleet.session.forget.handler((call) => {
   if (session.pinned) {
     throw call.errors.session_pinned({
       message: `session ${session.id} is pinned; unpin it before forgetting it`,
+      data: { session: session.id },
     });
   }
 
   if (session.alive && call.input.stop !== true) {
     throw call.errors.session_live({
       message: `session ${session.id} is live; stop it before forgetting it`,
+      data: { session: session.id },
     });
   }
 
@@ -312,9 +314,17 @@ const message = fleet.session.message.handler((call) => {
 
   if (held === undefined) {
     const refusedKey = `${call.context.grant.token} ${call.input.idempotencyKey}`;
+    const payload = JSON.stringify({ session: call.input.session, text: call.input.text });
+    const refused = refusedMessages.get(refusedKey);
+
+    if (refused !== undefined && refused !== payload) {
+      throw call.errors.idempotency_conflict({
+        message: `idempotency key '${call.input.idempotencyKey}' was first used with a different session.message payload`,
+      });
+    }
 
     // atc's gateway sends a key to run only once, and its daemon keeps no key it refused
-    if (refusedMessageKeys.has(refusedKey)) {
+    if (refused !== undefined) {
       throw call.errors.outcome_unknown({
         message: `the session.message under idempotency key '${call.input.idempotencyKey}' may or may not have taken effect`,
       });
@@ -322,7 +332,7 @@ const message = fleet.session.message.handler((call) => {
 
     // only a new key meets the check, so a held key is answered after its session's process is gone
     if (!session.alive) {
-      refusedMessageKeys.add(refusedKey);
+      refusedMessages.set(refusedKey, payload);
 
       throw call.errors.session_dead({
         message: `session '${call.input.session}' has no live process`,
@@ -447,7 +457,7 @@ export function resetAtcGateway(): void {
   sessions.clear();
   repos.clear();
   keyedAnswers.clear();
-  refusedMessageKeys.clear();
+  refusedMessages.clear();
   refusals.clear();
   lostReplies.clear();
   hiddenWorkspaces.clear();

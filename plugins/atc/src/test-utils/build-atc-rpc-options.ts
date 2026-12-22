@@ -30,7 +30,6 @@ export function buildAtcRPCOptions<T extends VersionContext>(): RPCHandlerOption
   };
 }
 
-// Answers whether a request's version header names the major version the gateway serves.
 export function isAtcMajor(header: string | null): boolean {
   return header !== null && /^\d+$/u.test(header) && Number(header) === CONTRACT_MAJOR;
 }
