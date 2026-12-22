@@ -198,8 +198,7 @@ test('it logs a dropped connection, reads again, and says when pepys is back', a
   ctx.startFeed();
 
   await ctx.waitForLive(1);
-
-  ctx.standIn.dropConnections();
+  await ctx.standIn.dropConnections();
 
   await waitFor(() => {
     expect(ctx.logged).toHaveLength(1);
@@ -531,8 +530,7 @@ test('it starts the wait over after a live connection breaks', async () => {
 
   for (let count = 1; count <= 4; count += 1) {
     await ctx.waitForLive(1);
-
-    ctx.standIn.dropConnections();
+    await ctx.standIn.dropConnections();
 
     await waitFor(() => {
       expect(restartWaits()).toHaveLength(count);

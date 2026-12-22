@@ -6,6 +6,7 @@ import { triageV3 } from '../recipes/triage-v3.ts';
 import { triage } from '../steps/triage.ts';
 import { toJsonl } from './constants.ts';
 import { ideaInput } from './idea-input.ts';
+import { ignoreRejection } from './ignore-rejection.ts';
 import { readSteeringMessage } from './read-steering-message.ts';
 
 const reports = { question: z.object({ question: z.string(), reply: z.literal('answer') }) };
@@ -67,33 +68,39 @@ function fileTriaged(
   if (triaged.outcome === 'accepted') {
     const accepted = triaged.value;
 
-    void tools.items.file(accepted.type, `${item.key}/${accepted.type}`, {
-      title: item.title,
-      body: accepted.body,
-      fields: {
-        repo: item.fields.repo,
-        tell: item.fields.tell,
-        designMode: accepted.designMode,
-        acceptance: accepted.acceptance,
-        waitsFor: accepted.waitsFor,
-        rollout: null,
-      },
-    });
+    ignoreRejection(
+      tools.items.file(accepted.type, `${item.key}/${accepted.type}`, {
+        title: item.title,
+        body: accepted.body,
+        fields: {
+          repo: item.fields.repo,
+          tell: item.fields.tell,
+          designMode: accepted.designMode,
+          acceptance: accepted.acceptance,
+          waitsFor: accepted.waitsFor,
+          rollout: null,
+        },
+      }),
+      'filing never rejects, and the flow does not wait for the filed item to end',
+    );
 
     return end('accepted');
   }
 
   if (triaged.outcome === 'split') {
     for (const [index, part] of triaged.value.parts.entries()) {
-      void tools.items.file('idea', `${item.key}/part-${index + 1}`, {
-        title: part.title,
-        body: part.body,
-        fields: {
-          repo: part.repo ?? item.fields.repo,
-          tell: item.fields.tell,
-          designMode: item.fields.designMode,
-        },
-      });
+      ignoreRejection(
+        tools.items.file('idea', `${item.key}/part-${index + 1}`, {
+          title: part.title,
+          body: part.body,
+          fields: {
+            repo: part.repo ?? item.fields.repo,
+            tell: item.fields.tell,
+            designMode: item.fields.designMode,
+          },
+        }),
+        'filing never rejects, and the flow does not wait for the filed item to end',
+      );
     }
 
     return end('split');

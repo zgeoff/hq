@@ -27,6 +27,7 @@ import { fileDesign } from './file-design.ts';
 import type { DesignedFor } from './file-design.ts';
 import { fillAttendedPrompt } from './fill-attended-prompt.ts';
 import { getItemText } from './get-item-text.ts';
+import { ignoreRejection } from './ignore-rejection.ts';
 import { readSteeringMessage } from './read-steering-message.ts';
 
 const lines = z.array(z.string());
@@ -386,14 +387,17 @@ function fileOpenItems(report: OpenItemsReport, tools: BuildTools): void {
     if (!report.filedItems.has(filed)) {
       report.filedItems.add(filed);
 
-      void tools.items.file(
-        'idea',
-        `${report.item.key}/build/${report.round}/open-item-${index + 1}`,
-        {
-          title: found.title,
-          body: found.body,
-          fields: { repo },
-        },
+      ignoreRejection(
+        tools.items.file(
+          'idea',
+          `${report.item.key}/build/${report.round}/open-item-${index + 1}`,
+          {
+            title: found.title,
+            body: found.body,
+            fields: { repo },
+          },
+        ),
+        'filing never rejects, and the flow does not wait for the filed item to end',
       );
     }
   }

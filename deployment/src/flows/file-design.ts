@@ -2,6 +2,7 @@ import type { FlowTools } from '@boxxy/kit';
 import type { z } from 'zod';
 import { managedRepos } from '../policy/constants.ts';
 import type { design } from '../steps/design.ts';
+import { ignoreRejection } from './ignore-rejection.ts';
 
 type Designed = z.output<typeof design.outcomes.designed>;
 
@@ -42,11 +43,14 @@ export async function fileDesign(
   }
 
   for (const [index, found] of designed.followUps.entries()) {
-    void items.file('idea', `${item.key}/design/follow-up-${index + 1}`, {
-      title: found.title,
-      body: found.body,
-      fields: { repo: nameRepo(found.repo) ?? item.repo },
-    });
+    ignoreRejection(
+      items.file('idea', `${item.key}/design/follow-up-${index + 1}`, {
+        title: found.title,
+        body: found.body,
+        fields: { repo: nameRepo(found.repo) ?? item.repo },
+      }),
+      'filing never rejects, and the flow does not wait for the filed item to end',
+    );
   }
 
   await Promise.all(waitedParts);

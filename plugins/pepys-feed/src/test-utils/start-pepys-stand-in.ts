@@ -37,7 +37,7 @@ export interface PepysStandIn {
   readonly sendKeepAlive: () => void;
 
   // cuts each connection off, as a network failure does, and serves again on the same port
-  readonly dropConnections: () => void;
+  readonly dropConnections: () => Promise<void>;
 
   // ends each live read as pepys does at its time limit
   readonly endConnections: () => void;
@@ -241,10 +241,15 @@ export function startPepysStandIn(options: StandInOptions = {}): PepysStandIn {
         sendTo(read, formatControl(tailOf(read.version), { upToDate: true }));
       }
     },
-    dropConnections: () => {
+    dropConnections: async () => {
       liveReads.clear();
-      void server.stop(true);
+
+      // the new server takes the port before the wait, so a client that reads again finds it
+      const stopped = server.stop(true);
+
       server = serve(port);
+
+      await stopped;
     },
     endConnections: () => {
       for (const read of liveReads) {
