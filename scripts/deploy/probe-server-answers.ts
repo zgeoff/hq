@@ -30,8 +30,10 @@ export async function probeServerAnswers(url: string, bounds: ProbeBounds): Prom
 }
 
 async function readAnswer(url: string, timeoutMs: number): Promise<Response | null> {
+  const signal = AbortSignal.timeout(timeoutMs);
+
   try {
-    return await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(timeoutMs) });
+    return await fetch(url, { redirect: 'manual', signal });
   } catch {
     return null;
   }

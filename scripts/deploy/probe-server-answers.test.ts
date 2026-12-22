@@ -55,3 +55,9 @@ test('it reports no answer when the server takes longer than the limit on each t
 
   expect(answered).toBe(false);
 });
+
+test('it rejects a negative limit on each try', () => {
+  expect(
+    probeServerAnswers('http://127.0.0.1:9', { tries: 1, timeoutMs: -1, pauseMs: 0 }),
+  ).rejects.toThrow();
+});
