@@ -6,7 +6,7 @@ const ownerCaller = 'owner';
 const callerSchema = z
   .string()
   .min(1)
-  .refine((caller) => caller !== ownerCaller, { message: 'an imp never names the owner' });
+  .refine((caller) => caller !== ownerCaller, { error: 'an imp never names the owner' });
 
 // An imp, listed by the issuer that signs its tokens and its id, never by its name: impz frees a
 // name when it destroys the imp.

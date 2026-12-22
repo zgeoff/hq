@@ -27,7 +27,7 @@ const part = z.object({
     .nullable()
     .optional()
     .refine((repo) => repo === null || repo === undefined || isManagedRepo(repo), {
-      message: 'a part may name only a repo that boxxy manages',
+      error: 'a part may name only a repo that boxxy manages',
     }),
 });
 
