@@ -307,14 +307,16 @@ The atc plug-in's tests run the real gateway client against a stand-in gateway t
 session calls and `session.message` through atc's own fleet contract. Like atc, it holds each keyed
 spawn, submit and message once per grant and key, and answers `idempotency_conflict` for a key
 resent with another payload. A resent spawn or submit answers the first send's turn. A resent
-message answers the first send's ID with the status `queued`, because nothing in the stand-in
-delivers a message, where atc answers the message's current status. It also refuses what atc's
-gateway refuses: a caller of another major version, a new message to a session whose process is
-gone, a forget of a pinned session, and a forget of a live session that doesn't ask to stop it. A
-message key refused for a gone process answers `outcome_unknown` when sent again. In each test, seed
-the grant, the repos and the sessions it answers for, end a headless turn with `endAtcTurn`, and
-make a call fail with `refuseAtcCall`. The fake GitHub answers the worker's read of a repo's default
-branch, from the repos a test seeds with `seedRepo`.
+message answers the first send's ID with the status `queued`, because the stand-in never delivers a
+message. atc answers the message's current status. The stand-in also refuses these calls, as atc's
+gateway does: a caller of another major version (`protocol_mismatch`), a new message to a session
+whose process is gone (`session_dead`), a forget of a pinned session (`session_pinned`), and a
+forget of a live session that doesn't ask to stop it (`session_live`). The same message sent again
+after `session_dead` answers `outcome_unknown`, and another text under its key answers
+`idempotency_conflict`. In each test, seed the grant, the repos and the sessions the stand-in
+answers for. To end a headless turn, call `endAtcTurn`. To make a call fail, call `refuseAtcCall`.
+The fake GitHub answers the worker's read of a repo's default branch, from the repos a test seeds
+with `seedRepo`.
 
 The bug flow's tests run triage and the build on the atc worker against the stand-in, with each
 start request built from the flow's evaluation as dispatch builds it.
