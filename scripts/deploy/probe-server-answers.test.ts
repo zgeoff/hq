@@ -37,3 +37,21 @@ test('it reports an answer when the server answers with a redirect to a port not
 
   expect(answered).toBe(true);
 });
+
+test('it reports no answer when the server takes longer than the limit on each try', async () => {
+  const server = Bun.serve({
+    port: 0,
+    hostname: '127.0.0.1',
+    fetch: () => new Promise<Response>(() => {}),
+  });
+
+  onTestFinished(() => server.stop(true));
+
+  const answered = await probeServerAnswers(server.url.origin, {
+    tries: 2,
+    timeoutMs: 50,
+    pauseMs: 0,
+  });
+
+  expect(answered).toBe(false);
+});
