@@ -67,7 +67,7 @@ function fileTriaged(
   if (triaged.outcome === 'accepted') {
     const accepted = triaged.value;
 
-    void tools.items.file(accepted.type, `${item.key}/${accepted.type}`, {
+    tools.items.file(accepted.type, `${item.key}/${accepted.type}`, {
       title: item.title,
       body: accepted.body,
       fields: {
@@ -85,7 +85,7 @@ function fileTriaged(
 
   if (triaged.outcome === 'split') {
     for (const [index, part] of triaged.value.parts.entries()) {
-      void tools.items.file('idea', `${item.key}/part-${index + 1}`, {
+      tools.items.file('idea', `${item.key}/part-${index + 1}`, {
         title: part.title,
         body: part.body,
         fields: {

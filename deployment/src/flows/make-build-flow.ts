@@ -386,15 +386,11 @@ function fileOpenItems(report: OpenItemsReport, tools: BuildTools): void {
     if (!report.filedItems.has(filed)) {
       report.filedItems.add(filed);
 
-      void tools.items.file(
-        'idea',
-        `${report.item.key}/build/${report.round}/open-item-${index + 1}`,
-        {
-          title: found.title,
-          body: found.body,
-          fields: { repo },
-        },
-      );
+      tools.items.file('idea', `${report.item.key}/build/${report.round}/open-item-${index + 1}`, {
+        title: found.title,
+        body: found.body,
+        fields: { repo },
+      });
     }
   }
 }

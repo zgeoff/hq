@@ -42,7 +42,7 @@ export async function fileDesign(
   }
 
   for (const [index, found] of designed.followUps.entries()) {
-    void items.file('idea', `${item.key}/design/follow-up-${index + 1}`, {
+    items.file('idea', `${item.key}/design/follow-up-${index + 1}`, {
       title: found.title,
       body: found.body,
       fields: { repo: nameRepo(found.repo) ?? item.repo },
