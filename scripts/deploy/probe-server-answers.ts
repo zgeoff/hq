@@ -13,19 +13,11 @@ interface ProbeBounds {
 // probe never follows one.
 export async function probeServerAnswers(url: string, bounds: ProbeBounds): Promise<boolean> {
   for (let attempt = 1; attempt <= bounds.tries; attempt += 1) {
-    const answered = await fetch(url, {
-      redirect: 'manual',
-      signal: AbortSignal.timeout(bounds.timeoutMs),
-    }).then(
-      async (response) => {
-        await response.body?.cancel();
+    const response = await readAnswer(url, bounds.timeoutMs);
 
-        return true;
-      },
-      () => false,
-    );
+    if (response !== null) {
+      await response.body?.cancel();
 
-    if (answered) {
       return true;
     }
 
@@ -35,4 +27,14 @@ export async function probeServerAnswers(url: string, bounds: ProbeBounds): Prom
   }
 
   return false;
+}
+
+async function readAnswer(url: string, timeoutMs: number): Promise<Response | null> {
+  const signal = AbortSignal.timeout(timeoutMs);
+
+  try {
+    return await fetch(url, { redirect: 'manual', signal });
+  } catch {
+    return null;
+  }
 }
