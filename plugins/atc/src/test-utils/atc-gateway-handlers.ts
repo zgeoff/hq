@@ -1,6 +1,7 @@
-import { FLEET_CONTRACT } from '@atcx/contract';
+import { FLEET_CONTRACT, FLEET_ERROR_MAP, GATEWAY_MAJOR_HEADER } from '@atcx/contract';
 import type { FleetErrorMap, TurnEnd } from '@atcx/contract';
-import { implement } from '@orpc/server';
+import { CONTRACT_MAJOR } from '@atcx/contract/light';
+import { COMMON_ERROR_STATUS_MAP, ORPCError, implement } from '@orpc/server';
 import { RPCHandler } from '@orpc/server/fetch';
 import { HttpResponse, http } from 'msw';
 
@@ -11,6 +12,13 @@ interface FakeGrant {
 
   // atc's fleet scopes, such as `message`
   readonly scopes: readonly string[];
+}
+
+interface RequestContext {
+  readonly grant: FakeGrant;
+
+  // whether the request names the major version of atc's contract that the gateway serves
+  readonly isMajorMatching: boolean;
 }
 
 interface SentMessage {
@@ -92,7 +100,7 @@ export const sentMessages: SentMessage[] = [];
 
 // every spawn that started a session, in order
 export const spawnRequests: SpawnRequest[] = [];
-const fleet = implement(FLEET_CONTRACT).$context<{ readonly grant: FakeGrant }>();
+const fleet = implement(FLEET_CONTRACT).$context<RequestContext>();
 
 const spawn = fleet.session.spawn.handler((call) => {
   takeRefusal(call, 'session.spawn', 'spawn');
@@ -226,11 +234,13 @@ const get = fleet.session.get.handler((call) => {
   };
 });
 
-// The fleet sends every kill stop-only, so the session stays listed.
+// The fleet sends every kill stop-only, so the session stays listed, and `stopped` says whether this
+// call stopped it.
 const kill = fleet.session.kill.handler((call) => {
   takeRefusal(call, 'session.kill', 'kill');
 
   const session = readSession(call, call.input.session);
+  const stopped = session.alive;
 
   for (const turn of session.turns) {
     turn.end ??= {
@@ -243,15 +253,22 @@ const kill = fleet.session.kill.handler((call) => {
 
   session.alive = false;
 
-  return { stopped: true };
+  return { stopped };
 });
 
-// A forget of a session on an imp answers a confirm token first, and destroys the imp when the
-// token comes back.
+// A forget stops a live session only when the caller asks it to. A forget of a session on an imp
+// answers a confirm token first, and destroys the imp when the token comes back.
 const forget = fleet.session.forget.handler((call) => {
   takeRefusal(call, 'session.forget', 'kill');
 
   const session = readSession(call, call.input.session);
+
+  if (session.alive && call.input.stop !== true) {
+    throw call.errors.session_live({
+      message: `session ${session.id} is live; stop it before forgetting it`,
+    });
+  }
+
   const confirmToken = `confirm-${session.id}`;
 
   if (session.host !== null && call.input.confirmToken !== confirmToken) {
@@ -283,6 +300,13 @@ const message = fleet.session.message.handler((call) => {
   const held = sentMessages[index];
 
   if (held === undefined) {
+    // only a new key meets the check, so a held key is answered after its session's process is gone
+    if (sessions.get(call.input.session)?.alive === false) {
+      throw call.errors.session_dead({
+        message: `session '${call.input.session}' has no live process`,
+      });
+    }
+
     sentMessages.push({
       token: call.context.grant.token,
       session: call.input.session,
@@ -290,7 +314,7 @@ const message = fleet.session.message.handler((call) => {
       idempotencyKey: call.input.idempotencyKey,
     });
 
-    return { message: `message-${sentMessages.length}`, status: 'delivered' as const };
+    return { message: `message-${sentMessages.length}`, status: 'queued' as const };
   }
 
   if (held.session !== call.input.session || held.text !== call.input.text) {
@@ -302,7 +326,28 @@ const message = fleet.session.message.handler((call) => {
   return { message: `message-${index + 1}`, status: 'delivered' as const };
 });
 
-const rpc = new RPCHandler({ session: { spawn, submit, get, kill, forget, message } });
+// atc answers each of its codes with 500
+const rpc = new RPCHandler(
+  { session: { spawn, submit, get, kill, forget, message } },
+  {
+    errorStatusMap: {
+      ...COMMON_ERROR_STATUS_MAP,
+      ...Object.fromEntries(Object.keys(FLEET_ERROR_MAP).map((code) => [code, 500])),
+    },
+    clientInterceptors: [
+      (call) => {
+        if (!call.context.isMajorMatching) {
+          throw new ORPCError('protocol_mismatch', {
+            message: `this gateway serves contract major ${CONTRACT_MAJOR}; send it as ${GATEWAY_MAJOR_HEADER}`,
+            data: { gatewayMajor: CONTRACT_MAJOR },
+          });
+        }
+
+        return call.next();
+      },
+    ],
+  },
+);
 
 // A small atc gateway that serves the headless session calls and `session.message` through atc's
 // own fleet contract. Like atc, it holds each keyed call once per grant and key. A headless turn
@@ -317,7 +362,15 @@ export const atcGatewayHandlers = [
       return new HttpResponse(null, { status: 401, headers: { 'www-authenticate': 'Bearer' } });
     }
 
-    const handled = await rpc.handle(request, { prefix: '/rpc', context: { grant } });
+    const major = request.headers.get(GATEWAY_MAJOR_HEADER);
+
+    const handled = await rpc.handle(request, {
+      prefix: '/rpc',
+      context: {
+        grant,
+        isMajorMatching: major !== null && /^\d+$/u.test(major) && Number(major) === CONTRACT_MAJOR,
+      },
+    });
 
     return handled.matched ? handled.response : HttpResponse.json(null, { status: 404 });
   }),

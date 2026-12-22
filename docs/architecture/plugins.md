@@ -305,11 +305,13 @@ the fake answers with.
 The atc plug-in's tests run the real gateway client against a stand-in gateway that
 `@zgeoff/boxxy-atc/test-utils/atc-gateway-handlers` exports. The stand-in serves the headless
 session calls and `session.message` through atc's own fleet contract. Like atc, it holds each keyed
-spawn, submit and message once per grant and key, answers a resend with the first send's answer, and
-answers `idempotency_conflict` for a key resent with another payload. In each test, seed the grant,
-the repos and the sessions it answers for, end a headless turn with `endAtcTurn`, and make a call
-fail with `refuseAtcCall`. The fake GitHub answers the worker's read of a repo's default branch,
-from the repos a test seeds with `seedRepo`.
+spawn, submit and message once per grant and key, answers a resend with the first send's turn or
+message, and answers `idempotency_conflict` for a key resent with another payload. It also refuses
+what atc's gateway refuses: a caller of another major version, a new message to a session whose
+process is gone, and a forget of a live session that doesn't ask to stop it. In each test, seed the
+grant, the repos and the sessions it answers for, end a headless turn with `endAtcTurn`, and make a
+call fail with `refuseAtcCall`. The fake GitHub answers the worker's read of a repo's default
+branch, from the repos a test seeds with `seedRepo`.
 
 The bug flow's tests run triage and the build on the atc worker against the stand-in, with each
 start request built from the flow's evaluation as dispatch builds it.
