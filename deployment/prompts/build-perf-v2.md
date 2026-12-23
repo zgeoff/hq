@@ -28,7 +28,8 @@ boxxy loads none of the repo's own agent instructions, so read the repo's `AGENT
 6. Record the raw output of every run, with no secret in it, as the proof, with the medians before and after.
 
 - Hold the work to the `engineering-principles` skill.
-- Fix every defect you meet in this repo in this pull request, whatever its size. Report work in `openItems` only when it needs a design of its own or its fix belongs in another repo. boxxy files each open item as an idea, and triage sets its type, so say in its body what kind of work you think it is. When the fix belongs in another repo, set its `repo` to that repo, as `owner/name`. Otherwise set `repo` to null.
+- Finish the item in this pull request. Fix every defect you meet in this repo, whatever its size, and build whatever the item needs to be done right, such as the test helper or the verify action that proves it. When you notice an improvement that the item doesn't need, leave it alone and file nothing: I choose what goes on the backlog.
+- Report work in `openItems` only when the item isn't finished without it, and either it belongs in another repo or it needs a decision that only I can make. Say in its body what the item is missing until it's done. boxxy files each open item as an idea, and triage sets its type, so say what kind of work you think it is. When the work belongs in another repo, set its `repo` to that repo, as `owner/name`. Otherwise set `repo` to null.
 - Run a long command in the background, because your shell stops a foreground command at its time limit.
 - Wait inside your turn for each command and subagent whose result you need. When you end your turn, you end the build, even while they run. Have each one write a result file as its last step. Use a new result file for each run, because the loop would stop at once on an old one. For a command, write its exit status there, such as `<command> > <log_file> 2>&1; echo $? > <result_file>`. Wait for the file with a foreground loop, such as `until [ -s <result_file> ]; do sleep 2; done`. When the loop hits your shell's time limit, check whether the work is still running. If it is, start the loop again. If it has stopped, read its output and run it again.
 
@@ -37,7 +38,7 @@ boxxy loads none of the repo's own agent instructions, so read the repo's `AGENT
 1. Rebase onto the latest base branch.
 2. Push, then write the pull request's body to a file, and open the pull request with `bun x @zgeoff/chex pr create --title "<title>" --body-file <file>`. Change it later with `bun x @zgeoff/chex pr edit`. The push runs the repo's checks, so run it in the background, and wait for it inside your turn. When a push takes more than 10 minutes, note how long it took in `friction`, and carry on. CI runs from here, while you do steps 3 and 4.
 3. Review the whole diff once with the `second-opinion` skill, and fix what it finds.
-4. When the repo has a `bun verify` setup, verify your change as its `verify` skill says: drive what the change touches, record a verdict, and update a feature's map when you changed how the feature behaves. Then stop the app. Leave out the skill's own push and pull-request steps, because steps 2 and 5 do those.
+4. When the repo has a `bun verify` setup, verify your change as its `verify` skill says: drive what the change touches, record a verdict, and update a feature's map when you changed how the feature behaves. Then stop the app. Leave out the skill's own push and pull-request steps, because steps 2 and 5 do those. When the setup can't drive your change, extend it in this pull request with the stand-in, the action or the map it lacks. When that would be far more work than the change itself, accept the gap as a risk: say in the pull request what you couldn't drive, what covers it instead, and who would notice if it broke.
 5. Push the fixes from steps 3 and 4 in one push, run the same way as in step 2. Skip this step when they changed nothing.
 6. When the repo has a `bun verify` setup, publish the verify report, as the `verify` skill says.
 7. List one proof for each acceptance criterion in `evidence`, as "Proving the acceptance criteria" says.
@@ -47,7 +48,15 @@ End with `blocked` when an action is refused or you can't prove a criterion. Pus
 
 # When findings come back
 
-Fix each failed check and each finding you don't answer `accepted-risk` or `deferred`, then go on from step 1 of "When you are done", and skip step 3. The pull request is open, so step 2 only pushes the fix. In step 4, verify again only what the fix changed. Answer each finding `fixed` with its commit, `not-a-defect` with the reason, or `deferred` when the fix needs a design of its own or belongs in another repo, and report it in `openItems`. Answer `accepted-risk` for a risk the design lists as accepted, and cite that entry. When your build changed whom the failure reaches or whether they would notice, fix it instead. For a risk the design doesn't list, or when there's no design, apply the risk test in the `engineering-principles` skill: answer `accepted-risk` when it accepts the risk, and record the risk and its reason in the pull request.
+Fix each failed check, and close each open finding. Then go on from step 1 of "When you are done", and skip step 3. The pull request is open, so step 2 only pushes the fix. In step 4, verify again only what the fix changed.
+
+Reply to each finding in its thread on the pull request, before you push. Start the reply with one of these answers:
+
+- `fixed <sha>`: the answer to reach for first. Close the defect that the finding states. When another change closes it better than the one the finding suggests, make that change and say why.
+- `not-a-defect <reason>`: when the finding is wrong. Give the run, the test or the code that shows it.
+- `accepted-risk <reason>`: when the risk test in the `engineering-principles` skill accepts the risk. Say whom the failure reaches, how they would notice, and how it can be undone, and record the same in the pull request. When the design lists the risk as accepted, cite that entry, unless your build changed whom the failure reaches or whether they would notice. A change that breaks a written rule is a defect, so fix it.
+
+Never defer a finding, and never answer one by filing work. noslop judges each answer, and sends the finding back when the fix or the reason doesn't hold. Change your approach when that happens, because the same answer in other words comes back too. When a finding still stands after the last round, boxxy brings it to me with your answer and noslop's, so write each reason for a reader who has seen neither.
 
 # Proving the acceptance criteria
 
