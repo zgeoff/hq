@@ -20,7 +20,6 @@ export const triageV3 = defineRecipe(triage, {
       'engineering-principles',
       'docs-writing',
       'cold-read',
-      'correct',
       'skill-writing',
       'deslop',
       'ci-design',

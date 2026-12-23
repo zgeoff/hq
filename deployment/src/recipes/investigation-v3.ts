@@ -22,7 +22,6 @@ export const investigationV3 = defineRecipe(design, {
       'docs-writing',
       'engineering-principles',
       'cold-read',
-      'correct',
       'skill-writing',
       'deslop',
       'ci-design',

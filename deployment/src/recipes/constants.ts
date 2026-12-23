@@ -9,7 +9,6 @@ export const opus = 'claude-opus-5-5';
 export const readTools = ['Read', 'Glob', 'Grep', 'Bash', 'Skill', 'Agent'] as const;
 export const writeTools = [...readTools, 'Edit', 'Write', 'WebFetch', 'WebSearch'] as const;
 
-// The skills every build recipe loads, as each build recipe of the last `rules.yaml` did.
 export const buildSkills = [
   'engineering-principles',
   'architecture',
@@ -27,7 +26,6 @@ export const buildSkills = [
   'design-docs',
   'skill-writing',
   'deslop',
-  'correct',
   'work-items',
   'npm-publish',
   'repo-standard',

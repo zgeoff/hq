@@ -26,7 +26,6 @@ export const planV3 = defineRecipe(design, {
       'code-style',
       'testing',
       'ci-design',
-      'correct',
       'skill-writing',
       'docs-writing',
       'cold-read',
