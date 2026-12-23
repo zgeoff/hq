@@ -1,6 +1,6 @@
 import { merge } from '@boxxy/github';
 import { defineFlow, end, hold } from '@boxxy/kit';
-import type { AnyWorker, FlowItem, FlowTools, Recipe, StepHandle } from '@boxxy/kit';
+import type { AnyWorker, FlowItem, FlowTools, Recipe, StepHandle, Verdict } from '@boxxy/kit';
 import { review } from '@zgeoff/boxxy-noslop';
 import { changedPathsStep } from '@zgeoff/boxxy-paths';
 import { z } from 'zod';
@@ -92,7 +92,7 @@ interface GoAheads {
 
 // what comes of a reviewed head: the flow's verdict, or findings for a build or for the owner
 type Landing =
-  | { readonly kind: 'over'; readonly verdict: ReturnType<typeof end> | ReturnType<typeof hold> }
+  | { readonly kind: 'over'; readonly verdict: Verdict }
   | {
       readonly kind: 'send-back' | 'ask';
       readonly cause: SendBackCause;
