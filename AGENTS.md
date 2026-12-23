@@ -6,6 +6,16 @@ When your pull request changes an owner-held file, boxxy merges it only after it
 
 Ask the owner before you add a repo to [`managedRepos`](docs/architecture/flows.md#the-idea-flow), because boxxy merges its own pull requests in those repos.
 
+## Vision
+
+Aim every design, build and review decision at these goals:
+
+- What the owner asks for gets done without him watching it, and he can walk away from a request the moment he files it.
+- The backlog holds what the owner chose. An agent finishes the job in front of it, down to the last gap, and never turns what it notices into more work.
+- Agents make the calls, from the owner's principles and each repo's vision, and write down why. The owner reads the calls afterwards, and an agent asks first only where a written rule says to.
+- Keep every change to the owner's taste, because agents copy whatever is already in a repo.
+- Every item ends up done, stopped, or waiting on the owner with a question he can answer from the message alone. When those questions pile up, something in hq is wrong, so fix hq.
+
 ## Required reading
 
 Load the skill for the work before starting it, because this file doesn't repeat its rules. The shared skills come from your agent's own install. This repo's project skills are in `.agents/skills/`, and `.claude/skills` links to that folder.
