@@ -1,8 +1,6 @@
-import type { FlowTools } from '@boxxy/kit';
 import type { z } from 'zod';
 import type { openItem } from '../steps/open-item.ts';
-
-type ItemTools = FlowTools<Record<string, never>, Record<string, never>>['items'];
+import type { ItemTools } from './types.ts';
 
 interface OpenItemsReport {
   // the item whose build reported them

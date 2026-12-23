@@ -1,11 +1,9 @@
-import type { FlowTools } from '@boxxy/kit';
 import type { z } from 'zod';
 import { managedRepos } from '../policy/constants.ts';
 import type { design } from '../steps/design.ts';
+import type { ItemTools } from './types.ts';
 
 type Designed = z.output<typeof design.outcomes.designed>;
-
-type ItemTools = FlowTools<Record<string, never>, Record<string, never>>['items'];
 
 // the item type that builds a part a design files, from the design in the part's body
 const partType = 'designed-feature';
