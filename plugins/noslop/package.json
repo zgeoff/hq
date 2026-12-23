@@ -1,6 +1,6 @@
 {
   "name": "@zgeoff/boxxy-noslop",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "A boxxy plug-in that serves the review step by running noslop on the pull request",
   "homepage": "https://github.com/zgeoff/hq/tree/main/plugins/noslop#readme",
   "bugs": "https://github.com/zgeoff/hq/issues",
