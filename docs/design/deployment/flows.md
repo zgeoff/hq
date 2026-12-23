@@ -32,7 +32,7 @@ flowchart LR
 
 - `idea` runs the `idea` flow, and reports `question` when triage needs the owner.
 - `bug`, `improvement`, `chore`, `refactor`, `perf`, `hillclimb` and `designed-feature` each run
-  their own build flow, `build-<type>`, and report `designWanted`, `goAheadNeeded`, `rulingNeeded` and `landed`.
+  their own build flow, `build-<type>`, and report `designWanted`, `goAheadNeeded`, `rulingNeeded`, `buildBlocked` and `landed`.
 - `feature` runs `build-feature`, which designs first, and reports the same.
 - `design` and `investigation` run the `design-only` flow, and report `designWanted`. The lead
   agent reads the finished design from the item's result, as
@@ -67,12 +67,13 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
       changedPaths: changedPathsV1,
       merge: mergeSquashV1,
     },
-    reports: { designWanted, goAheadNeeded, rulingNeeded, landed },
-    receives: { attendedDesign, designed, goAhead, ruling },
+    reports: { designWanted, goAheadNeeded, rulingNeeded, buildBlocked, landed },
+    receives: { attendedDesign, designed, goAhead, ruling, unblock },
     reporters: {
       designWanted: toLead,
       goAheadNeeded: toLead,
       rulingNeeded: toLead,
+      buildBlocked: toLead,
       landed: toLead,
     },
     facts: { 'item.held': [toLead] },
@@ -148,6 +149,7 @@ The reports:
 - **`landed`**, when an item filed with `tell: true` merged: the pull request and the merge commit.
 - **`rulingNeeded`**, when the rounds of a build run out: the pull request, the head, the cause and
   the findings still open.
+- **`buildBlocked`**, when a build ends `blocked`: the build's key, the cause and the reason.
 - **`followUps`**, when an audit ends: the location and each suggested item.
 - **`summary`**, when a rollout's children have all ended: what merged, what was flagged and why,
   and every other end.
@@ -164,6 +166,8 @@ The messages:
   request as `{ repo, number }`, the head, and `merge`, `changes` with findings, or `stop`.
 - **`ruling`**, the answer to `rulingNeeded`, from the same senders and with the same parts as
   `goAhead`. Read [the ruling](../../architecture/flows.md#the-ruling) for what each decision does.
+- **`unblock`**, the answer to `buildBlocked`, from the same senders: the build's key, and `continue`
+  with findings or `stop`. Read [a blocked build](../../architecture/flows.md#a-blocked-build).
 
 ### The owner-held paths
 
@@ -198,13 +202,14 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
 - Every filing a flow makes is keyed from the filing item's key, so a second evaluation files none
   twice.
 - A build's open item files once for its repo and title, however many rounds report it.
-- An open item names its repo when its fix belongs in another; the flow files it there with that
-  repo in its fields, and in the item's own repo otherwise.
+- An open item names another repo, and the flow files it there. One that names no repo, or the item's
+  own, is never filed.
 - The flow merges only a head that review passed, that `changed-paths` listed, and, when a path
   is owner-held or GitHub cut the list of changed paths short, that the owner's `goAhead` named.
   Each of those heads goes in the merge's `heads`.
-- A `goAhead` or `ruling` message for another pull request or head is skipped, never applied.
-- An `answer`, `attendedDesign`, `goAhead` or `ruling` message whose sender (`by`) is neither the
+- A `goAhead` or `ruling` message for another pull request or head is skipped, never applied, as is an
+  `unblock` for another build.
+- An `answer`, `attendedDesign`, `goAhead`, `ruling` or `unblock` message whose sender (`by`) is neither the
   owner nor his lead agent is skipped, never applied. The server install's middleware names every agent as its own
   caller, so the agent that built a change can't give it a go-ahead or its own design. The owner
   trusts his lead agent to speak for him.

@@ -18,9 +18,11 @@ import { buildInput } from './build-input.ts';
 import { buildWaitedFiling } from './build-waited-filing.ts';
 import {
   attendedDesignMessage,
+  buildBlockedReport,
   designWantedReport,
   designedMessage,
   toJsonl,
+  unblockMessage,
 } from './constants.ts';
 import { fileDesign } from './file-design.ts';
 import type { DesignedFor } from './file-design.ts';
@@ -28,6 +30,7 @@ import { fileOpenItems } from './file-open-items.ts';
 import { fillAttendedPrompt } from './fill-attended-prompt.ts';
 import { getItemText } from './get-item-text.ts';
 import { readSteeringMessage } from './read-steering-message.ts';
+import { readUnblock } from './read-unblock.ts';
 
 const lines = z.array(z.string());
 
@@ -48,6 +51,7 @@ const reports = {
     findings: lines,
     reply: z.literal('ruling'),
   }),
+  buildBlocked: buildBlockedReport,
   landed: z.object({ pullRequest, commit: z.string() }),
 };
 
@@ -69,6 +73,7 @@ const receives = {
 
   // the owner's answer once the rounds run out, with the same parts as a go-ahead
   ruling: goAhead,
+  unblock: unblockMessage,
 };
 
 // how many times each cause sends a build back before the flow asks the owner for a ruling
@@ -119,6 +124,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
       designWanted: toJsonl,
       goAheadNeeded: toJsonl,
       rulingNeeded: toJsonl,
+      buildBlocked: toJsonl,
       landed: toJsonl,
     },
     facts: { 'item.held': [toJsonl] },
@@ -186,6 +192,27 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
           },
           { continues: round > 1 ? `build/${round - 1}` : null },
         );
+
+        if (built.outcome === 'blocked') {
+          const answer = await readUnblock(`build/${round}`, built.value, tools);
+
+          if (answer.decision === 'stop') {
+            return end('stopped');
+          }
+
+          // the reason goes along because the next build runs in a fresh session when the blocked one
+          // is gone. What the owner adds is new work, so it gets a full review
+          const unresolved = findings;
+
+          findings = [
+            ...unresolved,
+            `The last build ended blocked: ${built.value.reason}`,
+            ...answer.findings,
+          ];
+
+          reviewedNumber = null;
+          continue;
+        }
 
         if (built.outcome !== 'built') {
           return hold(`build ${built.outcome}`, { retry: `build/${round}` });

@@ -6,7 +6,8 @@ that builds runs rounds of build, review and changed-paths until a merge lands i
 the owner, and a `feature` runs the design step first. A pull request gets one full review, and
 later reviews only re-check the open findings, except where
 [the rounds of a build](#the-rounds-of-a-build) call for another full one. When the rounds run out,
-the flow asks the owner for [a ruling](#the-ruling). A `design` or an `investigation` ends with its
+the flow asks the owner for [a ruling](#the-ruling), and when a build ends `blocked`, it asks him
+[what the builder does next](#a-blocked-build). A `design` or an `investigation` ends with its
 design and builds nothing. A `rollout` files one item per repo and reports once they have all ended.
 A source files a `bug` when a repo's main breaks. Most items end silently.
 
@@ -38,6 +39,8 @@ flowchart LR
   merge -->|"repair, stale"| round
   round -->|"rounds run out"| ruling[rulingNeeded report, ruling message]
   ruling -->|"changes"| round
+  round -->|"build blocked"| blocked[buildBlocked report, unblock message]
+  blocked -->|"continue"| round
   ruling -->|"merge"| recheck[re-check the head]
   recheck -->|"passes"| merge
   recheck -->|"passes, owner-held path"| goAhead
@@ -55,13 +58,13 @@ design mode and `urgent`. `rollout` takes the repos, the item type of its childr
 `investigation` types included, because triage files them with the same fields. Only the pools read
 `urgent`, so add it to each item type's schema and keep it out of every flow's input.
 
-| Item type                                                                          | Flow                                            | Reports                                                   |
-| ---------------------------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------- |
-| `idea`                                                                             | `idea`                                          | `question`                                                |
-| `bug`, `improvement`, `chore`, `refactor`, `perf`, `hillclimb`, `designed-feature` | `build-<type>`, on its `build-<type>-v2` recipe | `designWanted`, `goAheadNeeded`, `rulingNeeded`, `landed` |
-| `feature`                                                                          | `build-feature`, which designs first            | `designWanted`, `goAheadNeeded`, `rulingNeeded`, `landed` |
-| `design`, `investigation`                                                          | `design-only`                                   | `designWanted`                                            |
-| `rollout`                                                                          | `rollout`                                       | `summary`                                                 |
+| Item type                                                                          | Flow                                            | Reports                                                                   |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------- |
+| `idea`                                                                             | `idea`                                          | `question`                                                                |
+| `bug`, `improvement`, `chore`, `refactor`, `perf`, `hillclimb`, `designed-feature` | `build-<type>`, on its `build-<type>-v2` recipe | `designWanted`, `goAheadNeeded`, `rulingNeeded`, `buildBlocked`, `landed` |
+| `feature`                                                                          | `build-feature`, which designs first            | `designWanted`, `goAheadNeeded`, `rulingNeeded`, `buildBlocked`, `landed` |
+| `design`, `investigation`                                                          | `design-only`                                   | `designWanted`                                                            |
+| `rollout`                                                                          | `rollout`                                       | `summary`                                                                 |
 
 One function makes every build flow, so the build flows differ only in their build recipe, and in
 the design step that a `feature` runs first.
@@ -97,12 +100,12 @@ The flow acts on each outcome of triage this way:
 
 ## Who may steer an item
 
-A flow applies an `answer`, an `attendedDesign`, a `goAhead` or a `ruling` message only from the
-callers named `owner` and `lead-agent`, and skips the same message from any other caller. Keep those
-two names the same as the names that the server install's middleware gives the owner and his lead
-agent. The flow sees only the caller that the middleware named for the call, so send an attended
-design session's `attendedDesign` message under one of those two callers. The flow can't tell that
-session apart from the owner or his lead agent.
+A flow applies an `answer`, an `attendedDesign`, a `goAhead`, a `ruling` or an `unblock` message
+only from the callers named `owner` and `lead-agent`, and skips the same message from any other
+caller. Keep those two names the same as the names that the server install's middleware gives the
+owner and his lead agent. The flow sees only the caller that the middleware named for the call, so
+send an attended design session's `attendedDesign` message under one of those two callers. The flow
+can't tell that session apart from the owner or his lead agent.
 
 ## The rounds of a build
 
@@ -115,10 +118,11 @@ the flow sets no limit on an item's total rounds.
 
 A pull request gets one full review. Once a review of it ends `passed` or `changes-requested`, every
 later review of it takes the earlier head and `fixes: true`, so noslop only re-checks the open
-findings. A merge repair or a moved head changes nothing about that. A review is full again in two
+findings. A merge repair or a moved head changes nothing about that. A review is full again in three
 cases:
 
 - The owner asked for changes, in a `goAhead` or a `ruling`, because that is new work.
+- The owner answered a blocked build, because his answer can change what the builder builds.
 - A later build answers with another pull request. noslop passes a re-check of a pull request that
   no review covered, so a re-check would let its whole diff merge unread.
 
@@ -130,15 +134,15 @@ three heads go in the merge's `heads`. The merge's `checks` hold only noslop's o
 stays red while a finding has no answer, and the merge job adds each check the base branch requires.
 The flow never gates on the evidence a builder lists, because a builder can name a check that never
 runs. To make a check gate the merge, require it in the repo's ruleset for `main`. The flow holds
-the item when the build ends `blocked` or names a pull request outside the item's repo, when a first
-review of a round requests changes on a head the build didn't push, when the merge ends with an
-outcome other than `merged`, `repair` or `stale`, or when a step's attempts run out.
+the item when the build names a pull request outside the item's repo, when a first review of a round
+requests changes on a head the build didn't push, when the merge ends with an outcome other than
+`merged`, `repair` or `stale`, or when a step's attempts run out.
 
 Each hold on a step's answer names that step's key, so once you fix the cause, `boxxy run retry`
-runs the step again, and the flow carries on from it. A build that ends `blocked` or names a pull
-request in another repo names its build key, a review that didn't pass names its review key, and a
-merge names its merge key, such as a merge refused because the repo is off the merge job's list. A
-design that ends `blocked` or `abandoned` names `design`.
+runs the step again, and the flow carries on from it. A build that names a pull request in another
+repo names its build key, a review that didn't pass names its review key, and a merge names its
+merge key, such as a merge refused because the repo is off the merge job's list. A design that ends
+`blocked` or `abandoned` names `design`.
 
 The merge recipe, `merge-squash-v1`, runs a `stalled` merge again until its attempts run out. While
 a required check is pending, the `@boxxy/github` merge job waits for it, up to a minute before the
@@ -222,6 +226,24 @@ Each ask takes a new message. A `ruling` takes one of three decisions:
   again with the earlier findings and names that head. A re-check whose attempts run out holds the
   item on its key, and `boxxy run retry` runs it again with the ruling still standing. The merge
   still requires noslop's check.
+
+## A blocked build
+
+When a build ends `blocked`, the flow sends `buildBlocked` with the build's key, the cause and the
+builder's reason, and waits for an `unblock` message. The flow applies one only from the same two
+callers, and only when it names that build. An `unblock` takes one of two decisions:
+
+- `continue` starts the next build in the blocked build's session, or in a fresh one when that
+  session is gone. The builder gets the findings it had before, the reason the last build gave, then
+  the owner's findings.
+- `stop` ends the item `stopped`.
+
+## The open items of a build
+
+A build's open items are work in another repo that its item needs. The flow files each one there as
+an `idea`, once for its repo and title, and waits for none of them. It never files an open item that
+names no repo or the item's own repo, because the builder does that work in its own pull request.
+Such an open item stays in the build's result.
 
 ## The design-only flow
 
