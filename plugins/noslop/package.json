@@ -23,9 +23,6 @@
   "publishConfig": {
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsrs --fast --noEmit"
-  },
   "dependencies": {
     "@boxxy/github": "catalog:",
     "@boxxy/kit": "catalog:",

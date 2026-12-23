@@ -7,8 +7,7 @@
   "type": "module",
   "scripts": {
     "boxxy:build": "boxxy build",
-    "boxxy:check": "boxxy check",
-    "typecheck": "tsrs --fast --noEmit"
+    "boxxy:check": "boxxy check"
   },
   "dependencies": {
     "@boxxy/github": "catalog:",

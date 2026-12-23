@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/knip/schema.json",
-  "ignoreDependencies": ["@stylistic/eslint-plugin", "@zgeoff/diet"],
+  "ignoreDependencies": ["@stylistic/eslint-plugin", "@zgeoff/agent-hooks", "@zgeoff/diet"],
   "ignore": [".claude/hooks/start.ts", "plugins/*/src/generated/**"],
   "workspaces": {
     ".": {

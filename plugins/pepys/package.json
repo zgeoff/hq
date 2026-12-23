@@ -24,8 +24,7 @@
     "access": "public"
   },
   "scripts": {
-    "glue": "pepys build src/pepys-plugin.ts",
-    "typecheck": "tsrs --fast --noEmit"
+    "glue": "pepys build src/pepys-plugin.ts"
   },
   "dependencies": {
     "@boxxy/kit": "catalog:",
