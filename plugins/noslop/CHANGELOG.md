@@ -2,10 +2,11 @@
 
 ## [2.1.1](https://github.com/zgeoff/hq/compare/boxxy-noslop@2.1.0...boxxy-noslop@2.1.1) (2026-12-23)
 
-
 ### Bug Fixes
 
-* **noslop:** read the latest answer from noslop's text field ([#179](https://github.com/zgeoff/hq/issues/179)) ([cbe042d](https://github.com/zgeoff/hq/commit/cbe042d3c8c7ee2528e9aaa908dad9ce8a4c93c2))
+- **noslop:** read the latest answer from noslop's text field
+  ([#179](https://github.com/zgeoff/hq/issues/179))
+  ([cbe042d](https://github.com/zgeoff/hq/commit/cbe042d3c8c7ee2528e9aaa908dad9ce8a4c93c2))
 
 ## [2.1.0](https://github.com/zgeoff/hq/compare/boxxy-noslop@2.0.0...boxxy-noslop@2.1.0) (2026-12-23)
 
