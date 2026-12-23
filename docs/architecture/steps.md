@@ -27,13 +27,16 @@ for the flows that put these steps in order.
 An agent runs `triage`, `design` and `build`, and returns its outcome as structured output, which
 the step's schemas check. The owner's [plug-ins](./plugins.md) declare and serve `review` and
 `changed-paths`, with no agent, so neither of their outcomes carries `friction`. `review` takes the
-head its last round read as `earlierHead`, and `fixes: true` when that round requested changes, so
-it judges the fixes. `merge` comes with `@boxxy/github`. Its input holds the `pullRequest` shape
-that every step here uses, so a pull request that any step names passes to the merge unchanged. The
-input also holds the heads that must all be current, and the checks required beside the base
-branch's own. A step the deployment declares under the name of a plug-in's step takes that step's
-place, so a step named `merge` here would replace `@boxxy/github`'s, and one named `review` would
-replace the noslop plug-in's.
+head its last round read as `earlierHead`, and `fixes`, which makes noslop re-check only the open
+findings when true. [The rounds of a build](./flows.md#the-rounds-of-a-build) set out when a review
+is full.
+
+`merge` comes with `@boxxy/github`. Its input holds the `pullRequest` shape that every step here
+uses, so a pull request that any step names passes to the merge unchanged. The input also holds the
+heads that must all be current, and the checks required beside the base branch's own. A step the
+deployment declares under the name of a plug-in's step takes that step's place, so a step named
+`merge` here would replace `@boxxy/github`'s, and one named `review` would replace the noslop
+plug-in's.
 
 The `design` step serves the design, the plan and the investigation recipes, which all end with a
 text, its location, criteria and follow-ups. `audit` is not declared until the audit flow is built.

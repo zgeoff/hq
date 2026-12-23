@@ -17,6 +17,12 @@ flowchart LR
   round -->|"owner-held path"| goAhead[go-ahead report, await message]
   round --> merge
   goAhead --> merge
+  round -->|"rounds run out"| ruling[ruling report, await message]
+  ruling -->|"changes"| round
+  ruling -->|"merge"| recheck[re-check the head]
+  recheck -->|"passes"| merge
+  recheck -->|"passes, owner-held path"| goAhead
+  recheck -->|"finds something"| ruling
   rollout[rollout flow] -->|"files one item per repo"| build
 ```
 
@@ -26,17 +32,18 @@ flowchart LR
 
 - `idea` runs the `idea` flow, and reports `question` when triage needs the owner.
 - `bug`, `improvement`, `chore`, `refactor`, `perf`, `hillclimb` and `designed-feature` each run
-  their own build flow, `build-<type>`, and report `designWanted`, `goAheadNeeded` and `landed`.
+  their own build flow, `build-<type>`, and report `designWanted`, `goAheadNeeded`, `rulingNeeded`, `buildBlocked` and `landed`.
 - `feature` runs `build-feature`, which designs first, and reports the same.
-- `design` and `investigation` run the `design-only` flow, and report `designWanted` and
-  `followUps`.
+- `design` and `investigation` run the `design-only` flow, and report `designWanted`. The lead
+  agent reads the finished design from the item's result, as
+  [the design-only flow](../../architecture/flows.md#the-design-only-flow) says.
 - `rollout` runs the `rollout` flow, and reports `summary`.
 - `audit` runs the `audit` flow, and reports `followUps`.
 
 Every flow also binds boxxy's `item.held` fact to the lead agent, so each hold reaches the owner.
-Each binding uses [the atc reporter](../../architecture/atc.md#the-atc-reporter), whose settings name the lead
-agent's session. Until that reporter is built, each binding uses `@boxxy/reporter-jsonl`, as set out
-in [the build order](./README.md#build-order).
+Bind each report and that fact to [the atc reporter](../../architecture/atc.md#the-atc-reporter),
+whose settings name the lead agent's session. The deployment's flows bind
+`@boxxy/reporter-jsonl` until step 3 of the [build order](./README.md#build-order) moves them.
 
 Each item type owns its items' fields and routes each item to its flow. Each item type that runs the
 build flow gets its own build flow, because each has its own build recipe; one function makes them
@@ -54,15 +61,21 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
     input: buildInput, // repo, tell, designMode, body, acceptance, waitsFor, rollout
     steps: { design, build, review, changedPaths, merge },
     recipes: {
-      design: designV2,
+      design: designV3,
       build: buildRecipe,
       review: reviewNoslopV1,
       changedPaths: changedPathsV1,
       merge: mergeSquashV1,
     },
-    reports: { designWanted, goAheadNeeded, landed },
-    receives: { designed, goAhead },
-    reporters: { designWanted: toLead, goAheadNeeded: toLead, landed: toLead },
+    reports: { designWanted, goAheadNeeded, rulingNeeded, buildBlocked, landed },
+    receives: { attendedDesign, designed, goAhead, ruling, unblock },
+    reporters: {
+      designWanted: toLead,
+      goAheadNeeded: toLead,
+      rulingNeeded: toLead,
+      buildBlocked: toLead,
+      landed: toLead,
+    },
     facts: { 'item.held': [toLead] },
     run: runBuild, // the rounds of a build
   });
@@ -121,7 +134,7 @@ export const weeklyAudits = defineSource({
 
 The `audit` flow runs one `audit` step, sends `followUps` with the report's location, its summary
 and its suggestions, and ends `reported`. The cost and delivery audits read the record through
-pepys, so the agent that reviews how the factory runs is ordinary work, measured like the rest.
+pepys. An audit of how the factory runs is an ordinary item, measured like the rest.
 
 ### Reports and messages
 
@@ -134,18 +147,27 @@ The reports:
   paths short: the pull request, the head and the changed owner-held paths. The paths are empty
   when the go-ahead is needed only because GitHub cut the list short.
 - **`landed`**, when an item filed with `tell: true` merged: the pull request and the merge commit.
-- **`followUps`**, when a doc-only item or an audit ends: the location and each suggested item.
+- **`rulingNeeded`**, when the rounds of a build run out: the pull request, the head, the cause and
+  the findings still open.
+- **`buildBlocked`**, when a build ends `blocked`: the build's key, the cause and the reason.
+- **`followUps`**, when an audit ends: the location and each suggested item.
 - **`summary`**, when a rollout's children have all ended: what merged, what was flagged and why,
   and every other end.
 
 The messages:
 
 - **`answer`**, from the owner or his lead agent, the answer to triage's question.
-- **`designed`**, from the owner or his lead agent: the design's location and its acceptance lines.
-  An attended design session sends it under one of those callers. The session files the design's
-  parts itself.
+- **`attendedDesign`**, from the owner or his lead agent: the design step's own result, or
+  `dropped` with the owner's reason. An attended design session sends it under one of those callers,
+  and the flow files the design's parts and follow-ups.
+- **`designed`** holds a design's location and acceptance lines. No flow reads it. Keep it in each
+  flow's `receives`, because a live item may wait on it.
 - **`goAhead`**, from the owner or his lead agent, which sends one only on his word: the pull
   request as `{ repo, number }`, the head, and `merge`, `changes` with findings, or `stop`.
+- **`ruling`**, the answer to `rulingNeeded`, from the same senders and with the same parts as
+  `goAhead`. Read [the ruling](../../architecture/flows.md#the-ruling) for what each decision does.
+- **`unblock`**, the answer to `buildBlocked`, from the same senders: the build's key, and `continue`
+  with findings or `stop`. Read [a blocked build](../../architecture/flows.md#a-blocked-build).
 
 ### The owner-held paths
 
@@ -180,14 +202,15 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
 - Every filing a flow makes is keyed from the filing item's key, so a second evaluation files none
   twice.
 - A build's open item files once for its repo and title, however many rounds report it.
-- An open item names its repo when its fix belongs in another; the flow files it there with that
-  repo in its fields, and in the item's own repo otherwise.
+- An open item names another repo, and the flow files it there. One that names no repo, or the item's
+  own, is never filed.
 - The flow merges only a head that review passed, that `changed-paths` listed, and, when a path
   is owner-held or GitHub cut the list of changed paths short, that the owner's `goAhead` named.
   Each of those heads goes in the merge's `heads`.
-- A `goAhead` message for another pull request or head is skipped, never applied.
-- An `answer`, `designed` or `goAhead` message whose sender (`by`) is neither the owner nor his lead
-  agent is skipped, never applied. The server install's middleware names every agent as its own
+- A `goAhead` or `ruling` message for another pull request or head is skipped, never applied, as is an
+  `unblock` for another build.
+- An `answer`, `attendedDesign`, `goAhead`, `ruling` or `unblock` message whose sender (`by`) is neither the
+  owner nor his lead agent is skipped, never applied. The server install's middleware names every agent as its own
   caller, so the agent that built a change can't give it a go-ahead or its own design. The owner
   trusts his lead agent to speak for him.
 - A `changes` answer sends the build back with the owner's findings, and a later head needs its own

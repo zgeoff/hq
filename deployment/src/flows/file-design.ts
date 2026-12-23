@@ -1,11 +1,9 @@
-import type { FlowTools } from '@boxxy/kit';
 import type { z } from 'zod';
 import { managedRepos } from '../policy/constants.ts';
 import type { design } from '../steps/design.ts';
+import type { ItemTools } from './types.ts';
 
 type Designed = z.output<typeof design.outcomes.designed>;
-
-type ItemTools = FlowTools<Record<string, never>, Record<string, never>>['items'];
 
 // the item type that builds a part a design files, from the design in the part's body
 const partType = 'designed-feature';
@@ -23,12 +21,13 @@ export interface DesignedFor {
   readonly fields: Record<string, unknown>;
 }
 
-// Files a design's parts ready to build, in the repo each names, and its follow-ups as ideas, then
-// waits for each part that blocks the item. Both an agent's design and an attended one go through
-// here, so a builder can't tell who made the design.
+// Files a design's parts ready to build, in the repo each names, then waits for each part that
+// blocks the item. An attended design's follow-ups are filed as ideas too, because the owner approved
+// each in the session. An agent's stay in the design's result.
 export async function fileDesign(
   item: DesignedFor,
   designed: Pick<Designed, 'parts' | 'followUps'>,
+  madeBy: 'agent' | 'attended',
   items: ItemTools,
 ): Promise<void> {
   const waitedParts = [];
@@ -41,7 +40,9 @@ export async function fileDesign(
     }
   }
 
-  for (const [index, found] of designed.followUps.entries()) {
+  const approved = madeBy === 'attended' ? designed.followUps : [];
+
+  for (const [index, found] of approved.entries()) {
     items.file('idea', `${item.key}/design/follow-up-${index + 1}`, {
       title: found.title,
       body: found.body,

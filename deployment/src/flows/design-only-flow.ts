@@ -78,6 +78,7 @@ export const designOnlyFlow = defineFlow({
           fields: itemFields,
         },
         received,
+        'attended',
         tools.items,
       );
 

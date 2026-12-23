@@ -1,6 +1,7 @@
 import type { ReporterBinding } from '@boxxy/kit';
 import { jsonlFile } from '@boxxy/reporter-jsonl';
 import { z } from 'zod';
+import { build } from '../steps/build.ts';
 import { design } from '../steps/design.ts';
 
 // Every report and every hold goes to the JSONL reporter's file, where the owner reads it.
@@ -49,3 +50,22 @@ export const attendedPlanMessage = z.discriminatedUnion('outcome', [
 // because a live item may wait on it, and the server refuses a version that removes a message an
 // item may wait on.
 export const designedMessage = z.object({ location: z.string(), acceptance: lines });
+
+// asks the owner what a build that ended `blocked` does next
+export const buildBlockedReport = z.object({
+  // the build's key, such as `build/2`
+  build: z.string(),
+  cause: build.outcomes.blocked.shape.cause,
+  reason: z.string(),
+  reply: z.literal('unblock'),
+});
+
+// the answer to `buildBlockedReport`
+export const unblockMessage = z.object({
+  // the blocked build that this answers
+  build: z.string(),
+  decision: z.enum(['continue', 'stop']),
+
+  // what the builder does next; empty unless the decision is `continue`
+  findings: z.array(z.string()).default([]),
+});

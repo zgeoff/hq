@@ -835,7 +835,7 @@ test('it runs a fixes review of the new head after review findings sent the buil
   ]);
 });
 
-test('it holds the item on the fourth send-back from review', async () => {
+test('it asks for a ruling on the fourth send-back from review', async () => {
   const item = {
     key: 'idea/empty-titles/bug',
     type: 'bug',
@@ -881,7 +881,33 @@ test('it holds the item on the fourth send-back from review', async () => {
 
   const evaluation = await evaluate({ flow: buildBugFlow, item, history });
 
-  expect(evaluation.verdict).toStrictEqual({ kind: 'hold', reason: 'rounds used up', key: null });
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
+    awaits: ['ruling'],
+    intents: [
+      {
+        key: 'ruling/example/notes/12/4444444444444444444444444444444444444444/1',
+        kind: 'report',
+        report: 'rulingNeeded',
+        value: {
+          cause: 'review',
+          findings: ['Name the limit on the title length.'],
+          head: '4444444444444444444444444444444444444444',
+          pullRequest: {
+            number: 12,
+            repo: 'example/notes',
+          },
+          reply: 'ruling',
+        },
+      },
+    ],
+    verdict: {
+      kind: 'waiting',
+    },
+  });
 });
 
 test('it asks for an attended design session, with the prompt filled in for the item, and waits for the design', async () => {
@@ -1179,7 +1205,7 @@ test('it files each item the bug waits for and builds nothing until it ends', as
   ]);
 });
 
-test("it files each of the builder's open items as an idea in the repo its fix belongs in", async () => {
+test("it files a builder's open item for another repo, and none for the item's own repo", async () => {
   const item = {
     key: 'idea/empty-titles/bug',
     type: 'bug',
@@ -1202,6 +1228,7 @@ test("it files each of the builder's open items as an idea in the repo its fix b
     openItems: [
       { title: 'Trim titles on import', body: 'The importer keeps trailing spaces.', repo: null },
       { title: 'Show the title rule', body: 'The editor hides the rule.', repo: 'example/web' },
+      { title: 'Trim titles on save', body: 'Saving keeps spaces.', repo: 'Example/Notes' },
     ],
     unusual: null,
     friction: [],
@@ -1210,17 +1237,6 @@ test("it files each of the builder's open items as an idea in the repo its fix b
   const evaluation = await evaluate({ flow: buildBugFlow, item, history });
 
   expect(evaluation.intents.filter((intent) => intent.kind === 'file')).toStrictEqual([
-    {
-      kind: 'file',
-      key: 'idea/empty-titles/bug/build/1/open-item-1',
-      filing: {
-        key: 'idea/empty-titles/bug/build/1/open-item-1',
-        type: 'idea',
-        title: 'Trim titles on import',
-        body: 'The importer keeps trailing spaces.',
-        fields: { repo: 'example/notes' },
-      },
-    },
     {
       kind: 'file',
       key: 'idea/empty-titles/bug/build/1/open-item-2',
@@ -1256,7 +1272,9 @@ test('it files an open item that a later round reports again only once for its r
       pullRequest: { repo: 'example/notes', number: 12 },
       head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
       evidence: [],
-      openItems: [{ title: 'Trim titles on import', body: 'It keeps spaces.', repo: null }],
+      openItems: [
+        { title: 'Trim titles on import', body: 'It keeps spaces.', repo: 'example/importer' },
+      ],
       unusual: null,
       friction: [],
     })
@@ -1279,7 +1297,7 @@ test('it files an open item that a later round reports again only once for its r
       head: 'bbb2222bbb2222bbb2222bbb2222bbb2222bbb22',
       evidence: [],
       openItems: [
-        { title: 'Trim titles on import', body: 'Reworded.', repo: 'example/notes' },
+        { title: 'Trim titles on import', body: 'Reworded.', repo: 'Example/Importer' },
         { title: 'Trim titles on import', body: 'The same in the app.', repo: 'example/web' },
       ],
       unusual: null,
@@ -1643,7 +1661,7 @@ test('it holds the item when review requests changes on a head the build did not
   });
 });
 
-test('it holds the item when the build ends blocked', async () => {
+test('it asks the owner what to do when the build ends blocked', async () => {
   const item = {
     key: 'idea/empty-titles/bug',
     type: 'bug',
@@ -1667,11 +1685,124 @@ test('it holds the item when the build ends blocked', async () => {
 
   const evaluation = await evaluate({ flow: buildBugFlow, item, history });
 
-  expect(evaluation.verdict).toStrictEqual({
-    kind: 'hold',
-    reason: 'build blocked',
-    key: 'build/1',
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
+    intents: [
+      {
+        kind: 'report',
+        key: 'blocked/build/1',
+        report: 'buildBlocked',
+        value: {
+          build: 'build/1',
+          cause: 'refused-action',
+          reason: 'The push to the branch was refused.',
+          reply: 'unblock',
+        },
+      },
+    ],
+    verdict: { kind: 'waiting' },
+    awaits: ['unblock'],
   });
+});
+
+test('it ends the item when the owner stops a blocked build', async () => {
+  const item = {
+    key: 'idea/empty-titles/bug',
+    type: 'bug',
+    title: 'Refuse empty note titles',
+    body: 'Saving a note with an empty title stores it with no title.',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      acceptance: [],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const sent = await loadHistoryWithSenders(buildBugFlow, item, [
+    {
+      name: 'unblock',
+      value: { build: 'build/1', decision: 'stop' },
+      by: 'owner',
+    },
+  ]);
+
+  const history = sent.done('build', 'build/1', 'blocked', {
+    cause: 'refused-action',
+    reason: 'The push to the branch was refused.',
+    friction: [],
+  });
+
+  const evaluation = await evaluate({ flow: buildBugFlow, item, history });
+
+  expect(evaluation.verdict).toStrictEqual({ kind: 'end', reason: 'stopped' });
+});
+
+test('it skips an answer to another build, and builds on with the answer to this one', async () => {
+  const item = {
+    key: 'idea/empty-titles/bug',
+    type: 'bug',
+    title: 'Refuse empty note titles',
+    body: 'Saving a note with an empty title stores it with no title.',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      acceptance: [],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const sent = await loadHistoryWithSenders(buildBugFlow, item, [
+    {
+      name: 'unblock',
+      value: { build: 'build/7', decision: 'stop', findings: [] },
+      by: 'owner',
+    },
+    {
+      name: 'unblock',
+      value: { build: 'build/1', decision: 'continue', findings: ['Push to a new branch.'] },
+      by: 'owner',
+    },
+  ]);
+
+  const history = sent.done('build', 'build/1', 'blocked', {
+    cause: 'refused-action',
+    reason: 'The push to the branch was refused.',
+    friction: [],
+  });
+
+  const evaluation = await evaluate({ flow: buildBugFlow, item, history });
+
+  expect(evaluation.intents.filter((intent) => intent.kind === 'start')).toStrictEqual([
+    {
+      kind: 'start',
+      key: 'build/2',
+      step: 'build',
+      recipe: 'build-bug-v2',
+      state: 'wanted',
+      input: {
+        repo: 'example/notes',
+        title: 'Refuse empty note titles',
+        body: 'Saving a note with an empty title stores it with no title.',
+        acceptance: [],
+        design: null,
+        findings: [
+          'The last build ended blocked: The push to the branch was refused.',
+          'Push to a new branch.',
+        ],
+        notes: [],
+      },
+      continues: 'build/1',
+      fields: {},
+    },
+  ]);
 });
 
 test('it ends a rollout child flagged, before review, when its builder names something unusual', async () => {
