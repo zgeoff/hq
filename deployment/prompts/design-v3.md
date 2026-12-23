@@ -16,7 +16,7 @@ boxxy loads none of the repo's own agent instructions, so read the repo's `AGENT
 2. Settle each design question from evidence, and run the code when a run can answer it. What the item decides is fixed. For a design that is costly to change and has more than one good answer, such as a public API or a schema, run the `bake-off` skill.
 3. When the item doesn't settle a question about what the project does, its architecture patterns, its stack or how cautious it is, decide it, and list it under Designer's calls and assumptions, as the `design-docs` skill says. I review each one after delivery.
 4. Write the design as the `design-docs` skill's work item template says, and the acceptance criteria as the `work-items` skill says. List the risks the design accepts, as the `engineering-principles` skill says.
-5. When one pull request can't build the item, keep on this item the part one pull request can build, with only that part's criteria, and send each other part in `parts`. Link a part only to the part it can't start without, so independent parts build at the same time.
+5. Design what the item asks for, and nothing beside it. When you find a defect in this item's repo, put its fix in this design, so the builder fixes it in the same pull request. When one pull request can't build the item, keep on this item the part one pull request can build, with only that part's criteria, and send each other part in `parts`. Make a part only of work the item isn't finished without. Link a part only to the part it can't start without, so independent parts build at the same time.
 6. Get one review of the design through the `second-opinion` skill, and fix what it finds.
 
 # How you end
@@ -29,7 +29,7 @@ End with one of these outcomes as your structured output:
   - `acceptance`: the acceptance criteria, which replace the item's.
   - `risks`: the risks the design accepts.
   - `parts`: each other part, which boxxy files ready to build. Give each part's `body` its outcome, its context, and its share of the design under a `## Design` heading, copied word for word, and its checks in `acceptance`. Set its `repo` to the repo it belongs in, as `owner/name`, or null for this item's repo. Give each part a `key` of lowercase letters, digits and hyphens that starts with a letter or a digit, other than `item` and different from each other part's key. List the items that wait on it in `blocks`, and the items it waits on in `blockedBy`. Name this item as `item`, and another part by its key. For example, a scaffold that both this item and an alerts part need is `{ "key": "scaffold", "blocks": ["item", "alerts"], ... }`. The links must make no loop.
-  - `followUps`: work you found that this design doesn't cover, each with a title, a body, and the repo its fix belongs in, or null for this repo.
+  - `followUps`: notes for me on work you noticed that the item doesn't need, each with a title, a body, and the repo it belongs in, or null for this repo. boxxy files none of them, so never leave here anything the item needs.
   - `friction`.
 - `blocked`: the `reason` the design can't go on without me, and your `friction`.
 - `abandoned`: the `reason`, when the work couldn't start, and your `friction`. boxxy runs the design again.

@@ -50,7 +50,7 @@ export const build = defineStep({
       friction,
     }),
     blocked: z.object({
-      cause: z.enum(['refused-action', 'missing-evidence', 'wrong-decision', 'missing-input']),
+      cause: z.enum(['refused-action', 'missing-evidence', 'wrong-decision', 'missing-input', 'too-big']),
       reason: z.string(),
       friction,
     }),
@@ -157,15 +157,24 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
    itself and records it with its reason, and never stops mid-run to ask.
 3. **Each item is the whole brief.** The next agent has nothing else, so a step's outcome hands over
    everything the next step needs.
-4. **Fix every defect you meet in the same pull request.** Report work as an open item only when it
-   needs a design of its own or its fix belongs in another repo, and name that repo.
+4. **Finish the item, and file nothing beside it.** A builder fixes every defect it meets in the same
+   pull request, and extends `bun verify` there when the setup can't drive the change. It leaves a
+   gap in what `bun verify` drives only when no stand-in could show the
+   behaviour and a test covers the rest. It reports work as an open item only when the work has to
+   be done in another repo and the item isn't finished without it, and it names that repo in the
+   open item. It makes each open decision itself and records it. A designer lists in `followUps`
+   the work it notices that the item doesn't need, and the owner chooses what to file.
 5. **Evidence, not votes.** Rest each claim on a run, a test or a check, and label a suspected cause
    as suspected.
 6. **Done means proven.** A pull request is done when its checks are green on the latest push and
-   every review finding is fixed or answered.
+   every review finding is closed. A builder closes a finding by fixing it, by showing that it is
+   wrong, or by accepting a risk with a reason, and never defers one. noslop judges each answer.
 7. **Lean the way the engineering principles say.** Every design and build agent loads the
    `engineering-principles` skill. A design lists the risks it accepts; a builder answers a finding
-   about a listed risk `accepted-risk` and cites the design's entry.
+   about a listed risk `accepted-risk` and cites the design's entry, unless the build made that risk
+   worse. For a risk the build made worse, or one the design doesn't list, the builder runs the
+   skill's risk test. A break of a written rule is a defect,
+   so the builder fixes it.
 8. **Agents don't idle.** An agent's attempt ends when its own work is done. boxxy waits on CI.
 
 **How a prompt is written**
