@@ -46,7 +46,7 @@
       "@zgeoff/oxfmt-config": "0.1.2",
       "@zgeoff/oxlint-config": "0.16.19",
       "@zgeoff/rig": "0.3.21",
-      "@zgeoff/std": "0.8.4",
+      "@zgeoff/std": "0.8.5",
       "@zgeoff/testing": "0.5.8",
       "knip": "6.44.2",
       "kysely": "0.29.9",
