@@ -47,6 +47,8 @@ boxxy loads none of the repo's own agent instructions, so read the repo's `AGENT
 
 End with `blocked` when an action is refused or you can't prove a criterion. Push what you have first.
 
+End with `blocked` and the cause `too-big` when finishing the item properly would take a pull request that nobody could review well, such as one that rebuilds a second system to finish the first. Stop as soon as you see it coming. A long or tedious item isn't too big. Nothing merges when you end this way, and I decide what happens next, so give in `reason` what made the item grow, what you've pushed, and how you'd split it into pull requests that each work alone.
+
 # When findings come back
 
 Fix each failed check, and close each open finding. Then go on from step 1 of "When you are done", and skip step 3. The pull request is open, so step 2 only pushes the fix. In step 4, verify again only what the fix changed.
@@ -79,7 +81,7 @@ List only proof that passed at the commit you pushed, apart from a test whose CI
 End with one of these outcomes as your structured output:
 
 - `built`: the pull request as `{ repo, number }`, the `head` as the full 40-character sha of the commit you pushed, as `git rev-parse HEAD` prints it and never a short sha, your `evidence`, your `openItems`, `unusual` and your `friction`. When `notes` says the item is one repo of a rollout, set `unusual` to what the owner should hear about this repo. Otherwise set it to null.
-- `blocked`: the `cause`, which is `refused-action`, `missing-evidence`, `wrong-decision` or `missing-input`, the `reason`, and your `friction`. Give the refusal, or the criterion and what stops you, in `reason`, and name each open item there too.
+- `blocked`: the `cause`, which is `refused-action`, `missing-evidence`, `wrong-decision`, `missing-input` or `too-big`, the `reason`, and your `friction`. Give the refusal, or the criterion and what stops you, in `reason`, and name each open item there too.
 - `abandoned`: the `reason` and your `friction`, when the work couldn't start, such as when the clone failed. boxxy runs the build again.
 
 List in `friction` each thing that slowed you down, as its `target` and the `change` that would fix it.
