@@ -1,5 +1,4 @@
 import { expect, test } from 'bun:test';
-import { createStubRenameAnswer } from '../../../../mocks/create-stub-rename-answer.ts';
 import { github } from '../../../../mocks/network.ts';
 import { paths } from './paths.ts';
 
@@ -57,7 +56,6 @@ test("it lists a renamed file's two paths, at the head it read", async () => {
   });
 
   github.pulls.seed({ repo: 'acme/kettle', number: 12, id: 9001, head: 'lid' });
-  github.intercept(createStubRenameAnswer({ from: 'src/lid.ts', to: 'src/kettle/lid.ts' }));
 
   const result = await ctx.runChangedPaths({
     pullRequest: { repo: 'acme/kettle', number: 12 },
