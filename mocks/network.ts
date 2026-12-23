@@ -3,12 +3,15 @@ import {
   atcGatewayHandlers,
   resetAtcGateway,
 } from '@zgeoff/boxxy-atc/test-utils/atc-gateway-handlers';
-import { githubHandlers, resetGithub } from '@zgeoff/boxxy-paths/test-utils/github-handlers';
 import { createTestNetwork } from '@zgeoff/testing/fetch';
+import { createFakeGitHub } from '@zgeoff/testing/github';
+
+// The GitHub that every test shares. It answers 401 to a token no test seeded.
+export const github = createFakeGitHub();
 
 // The one mock network of the test process, which the test preload lists, so every test file gets
 // it. A request that no handler matches fails the test. A test adds its own handler with
 // `network.use`, and the reset after the test removes it.
-export const network = createTestNetwork({ handlers: [...githubHandlers, ...atcGatewayHandlers] });
-afterEach(resetGithub);
+export const network = createTestNetwork({ handlers: [...github.handlers, ...atcGatewayHandlers] });
+afterEach(github.reset);
 afterEach(resetAtcGateway);
