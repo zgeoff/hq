@@ -2,10 +2,11 @@
 
 ## [2.1.2](https://github.com/zgeoff/hq/compare/boxxy-noslop@2.1.1...boxxy-noslop@2.1.2) (2026-12-23)
 
-
 ### Bug Fixes
 
-* **noslop:** review only what changed after the first review ([#183](https://github.com/zgeoff/hq/issues/183)) ([3685562](https://github.com/zgeoff/hq/commit/36855620b6a1aa4731497d0bbb697c67d3d70f19))
+- **noslop:** review only what changed after the first review
+  ([#183](https://github.com/zgeoff/hq/issues/183))
+  ([3685562](https://github.com/zgeoff/hq/commit/36855620b6a1aa4731497d0bbb697c67d3d70f19))
 
 ## [2.1.1](https://github.com/zgeoff/hq/compare/boxxy-noslop@2.1.0...boxxy-noslop@2.1.1) (2026-12-23)
 
