@@ -120,7 +120,7 @@ export async function readNoslopResult(
   const findings = [
     ...collectFindings(result, check.data),
     ...collectOpenFindings(result, check.data),
-  ].map((finding) => finding.replaceAll(/\s*\n\s*/gu, ' '));
+  ].map((finding) => finding.replaceAll(/\s*[\n\r\p{Zl}\p{Zp}]\s*/gu, ' '));
 
   if (findings.length > 0) {
     return {

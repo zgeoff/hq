@@ -42,7 +42,7 @@ test('it asks for changes when a clean review leaves an earlier finding open', a
   // answers the one command it expects, with the App ID from its environment as the reason
   await ctx.writeNoslop(`
     [ "$*" = "check --pr 12 --repo acme/kettle --read-only --json" ] || exit 9
-    echo '{"conclusion":"failure","title":"1 findings are open.","summary":"1 findings are open.","open":[{"id":"aaaaaaaaaaaaaaaa","title":"The lid opens early","reason":"app '"$NOSLOP_GITHUB_APP_ID"'","answer":null}]}'
+    printf '%s' '{"conclusion":"failure","title":"1 findings are open.","summary":"1 findings are open.\\n- \`aaaaaaaaaaaaaaaa\` The lid opens early: app '"$NOSLOP_GITHUB_APP_ID"'","open":[{"id":"aaaaaaaaaaaaaaaa","title":"The lid opens early","reason":"app '"$NOSLOP_GITHUB_APP_ID"'","answer":null}]}'
     exit 1`);
 
   const env = { PATH: `${ctx.folder}:/usr/bin:/bin`, NOSLOP_GITHUB_APP_ID: '41' };

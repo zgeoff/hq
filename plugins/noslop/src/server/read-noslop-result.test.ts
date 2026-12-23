@@ -218,7 +218,7 @@ test("it ends each finding's line with the latest answer the check gives it", as
     fixChecks: [
       { findingID: 'bbbbbbbbbbbbbbbb', fixed: false, reason: 'The timer still rounds down.' },
     ],
-    unjudgedFixes: [{ findingID: 'dddddddddddddddd', reason: 'The file passes the limit.' }],
+    unjudgedFixes: [{ findingID: 'dddddddddddddddd', reason: 'The model timed out.' }],
   });
 
   const check = buildMockNoslopCheckExit([
@@ -231,7 +231,7 @@ test("it ends each finding's line with the latest answer the check gives it", as
     {
       id: 'bbbbbbbbbbbbbbbb',
       title: 'The timer rounds down',
-      reason: 'no fix check has confirmed the fix yet',
+      reason: 'the re-review still finds it',
       answer: { kind: 'fixed', text: '' },
     },
     {
@@ -243,7 +243,7 @@ test("it ends each finding's line with the latest answer the check gives it", as
     {
       id: 'dddddddddddddddd',
       title: 'The lid opens early',
-      reason: 'the fix check could not judge the commit abc1234: The file passes the limit.',
+      reason: 'the fix check could not judge the commit abc1234: The model timed out.',
       answer: { kind: 'fixed', text: 'abc1234' },
     },
   ]);
@@ -259,7 +259,7 @@ test("it ends each finding's line with the latest answer the check gives it", as
         findings: [
           'src/boil.ts:14 The boil time ignores the altitude (latest answer, not-a-defect: The kettle reports sea level only.)',
           'The fix of finding bbbbbbbbbbbbbbbb does not hold: The timer still rounds down. (latest answer, fixed)',
-          'noslop could not judge the fix of finding dddddddddddddddd: The file passes the limit. (latest answer, fixed: abc1234)',
+          'noslop could not judge the fix of finding dddddddddddddddd: The model timed out. (latest answer, fixed: abc1234)',
           'noslop still holds the finding cccccccccccccccc open, "The lid check runs late": only a repo admin accepts the risk of a security defect or a data loss. Reply in its thread on the pull request with an answer noslop takes. (latest answer, accepted-risk: The lid is checked by hand.)',
         ],
         head: '2222222222222222222222222222222222222222',
@@ -289,7 +289,7 @@ test('it keeps each finding on one line when noslop gives text of several lines'
       id: 'bbbbbbbbbbbbbbbb',
       title: 'The timer rounds down',
       reason: 'a re-check did not accept the reason: post a new reason, or fix the code',
-      answer: { kind: 'not-a-defect', text: 'The valve opens at 20 kPa.\n\nThe log shows it.' },
+      answer: { kind: 'not-a-defect', text: 'The valve opens at 20 kPa.\r\rThe log shows it.' },
     },
   ]);
 
