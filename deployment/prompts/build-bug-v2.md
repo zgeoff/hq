@@ -46,7 +46,7 @@ End with `blocked` and the cause `too-big` when finishing the item properly woul
 
 Fix each failed check, and close each open finding. Then go on from step 1 of "When you are done", and skip step 3. The pull request is open, so step 2 only pushes the fix. In step 4, verify again only what the fix changed.
 
-Reply to each noslop finding in its thread on the pull request, before you push. When one comment holds several findings, answer each one in the form that the comment gives. Don't reply about a failed check, a conflict or a change I asked for, because none of them has a thread. Fix the check or the conflict, or make the change, and push. Start each reply with one of these answers:
+Reply to each noslop finding in its thread on the pull request, before you push. Don't reply about a failed check, a conflict or a change I asked for, because none of them has a thread. Fix the check or the conflict, or make the change, and push. Start the reply with one of the answers below. When one comment holds several findings, put each finding's answer on its own line, starting with the finding's ID, in the form that the comment gives:
 
 - `fixed <sha>`: the answer to reach for first. Close the defect that the finding states. When another change closes it better than the one the finding suggests, make that change and say why.
 - `not-a-defect <reason>`: when the finding is wrong. Give the run, the test or the code that shows it.
