@@ -5,9 +5,10 @@ test('it exits 0 with a success when no finding is open', () => {
   const exit = buildMockNoslopCheckExit();
   const check: unknown = JSON.parse(exit.stdout);
 
-  expect({ code: exit.code, check }).toStrictEqual({
+  expect({ ...exit, stdout: check }).toStrictEqual({
     code: 0,
-    check: { conclusion: 'success', title: 'No open finding (0)', summary: '', open: [] },
+    stdout: { conclusion: 'success', title: 'No open finding (0)', summary: '', open: [] },
+    stderr: '',
   });
 });
 
@@ -24,8 +25,14 @@ test('it exits 1 with each open finding', () => {
   const exit = buildMockNoslopCheckExit(open);
   const check: unknown = JSON.parse(exit.stdout);
 
-  expect({ code: exit.code, check }).toStrictEqual({
+  expect({ ...exit, stdout: check }).toStrictEqual({
     code: 1,
-    check: { conclusion: 'failure', title: '1 findings are open.', summary: '', open },
+    stdout: {
+      conclusion: 'failure',
+      title: '1 findings are open.',
+      summary: '1 findings are open.\n- `aaaaaaaaaaaaaaaa` The lid opens early: no disposition',
+      open,
+    },
+    stderr: '',
   });
 });

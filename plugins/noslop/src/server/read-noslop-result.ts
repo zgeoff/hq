@@ -116,10 +116,11 @@ export async function readNoslopResult(
     };
   }
 
+  // a reason or an answer can run over several lines, and each finding is one
   const findings = [
     ...collectFindings(result, check.data),
     ...collectOpenFindings(result, check.data),
-  ];
+  ].map((finding) => finding.replaceAll(/\s*\n\s*/gu, ' '));
 
   if (findings.length > 0) {
     return {

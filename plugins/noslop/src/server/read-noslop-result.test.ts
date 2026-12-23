@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import type { ProcessExit } from '@boxxy/kit/server';
 import { buildMockNoslopCall } from '../test-utils/build-mock-noslop-call.ts';
 import { buildMockNoslopCheckExit } from '../test-utils/build-mock-noslop-check-exit.ts';
+import { buildMockNoslopFinding } from '../test-utils/build-mock-noslop-finding.ts';
 import { buildMockNoslopResult } from '../test-utils/build-mock-noslop-result.ts';
 import { readNoslopResult } from './read-noslop-result.ts';
 
@@ -67,13 +68,7 @@ test.each<[string, ProcessExit, Awaited<ReturnType<typeof readNoslopResult>>]>([
     {
       code: 0,
       stdout: buildMockNoslopResult({
-        findings: [
-          {
-            id: 'aaaaaaaaaaaaaaaa',
-            title: 'The boil time ignores the altitude',
-            anchor: { path: 'src/boil.ts', startLine: 14, endLine: 16 },
-          },
-        ],
+        findings: [buildMockNoslopFinding()],
         fixesOnly: true,
         fixChecks: [
           { findingID: 'bbbbbbbbbbbbbbbb', fixed: false, reason: 'The timer still rounds down.' },
@@ -162,13 +157,7 @@ test('it fails a run that printed no result, with its last error line and no usa
 
 test('it asks for changes on each finding the check holds open, with the reason, and names none twice', async () => {
   const stdout = buildMockNoslopResult({
-    findings: [
-      {
-        id: 'aaaaaaaaaaaaaaaa',
-        title: 'The boil time ignores the altitude',
-        anchor: { path: 'src/boil.ts', startLine: 14, endLine: 16 },
-      },
-    ],
+    findings: [buildMockNoslopFinding()],
     fixChecks: [
       { findingID: 'bbbbbbbbbbbbbbbb', fixed: false, reason: 'The timer still rounds down.' },
     ],
@@ -225,36 +214,37 @@ test('it asks for changes on each finding the check holds open, with the reason,
 
 test("it ends each finding's line with the latest answer the check gives it", async () => {
   const stdout = buildMockNoslopResult({
-    findings: [
-      {
-        id: 'aaaaaaaaaaaaaaaa',
-        title: 'The boil time ignores the altitude',
-        anchor: { path: 'src/boil.ts', startLine: 14, endLine: 16 },
-      },
-    ],
+    findings: [buildMockNoslopFinding()],
     fixChecks: [
       { findingID: 'bbbbbbbbbbbbbbbb', fixed: false, reason: 'The timer still rounds down.' },
     ],
+    unjudgedFixes: [{ findingID: 'dddddddddddddddd', reason: 'The file passes the limit.' }],
   });
 
   const check = buildMockNoslopCheckExit([
     {
       id: 'aaaaaaaaaaaaaaaa',
       title: 'The boil time ignores the altitude',
-      reason: 'no disposition',
+      reason: 'no re-check has accepted the reason yet',
       answer: { kind: 'not-a-defect', text: 'The kettle reports sea level only.' },
     },
     {
       id: 'bbbbbbbbbbbbbbbb',
       title: 'The timer rounds down',
-      reason: 'the fix does not hold',
+      reason: 'no fix check has confirmed the fix yet',
       answer: { kind: 'fixed', text: '' },
     },
     {
       id: 'cccccccccccccccc',
       title: 'The lid check runs late',
-      reason: 'only a repo admin gives accepted-risk',
+      reason: 'only a repo admin accepts the risk of a security defect or a data loss',
       answer: { kind: 'accepted-risk', text: 'The lid is checked by hand.' },
+    },
+    {
+      id: 'dddddddddddddddd',
+      title: 'The lid opens early',
+      reason: 'the fix check could not judge the commit abc1234: The file passes the limit.',
+      answer: { kind: 'fixed', text: 'abc1234' },
     },
   ]);
 
@@ -269,7 +259,8 @@ test("it ends each finding's line with the latest answer the check gives it", as
         findings: [
           'src/boil.ts:14 The boil time ignores the altitude (latest answer, not-a-defect: The kettle reports sea level only.)',
           'The fix of finding bbbbbbbbbbbbbbbb does not hold: The timer still rounds down. (latest answer, fixed)',
-          'noslop still holds the finding cccccccccccccccc open, "The lid check runs late": only a repo admin gives accepted-risk. Reply in its thread on the pull request with an answer noslop takes. (latest answer, accepted-risk: The lid is checked by hand.)',
+          'noslop could not judge the fix of finding dddddddddddddddd: The file passes the limit. (latest answer, fixed: abc1234)',
+          'noslop still holds the finding cccccccccccccccc open, "The lid check runs late": only a repo admin accepts the risk of a security defect or a data loss. Reply in its thread on the pull request with an answer noslop takes. (latest answer, accepted-risk: The lid is checked by hand.)',
         ],
         head: '2222222222222222222222222222222222222222',
       },
@@ -279,6 +270,44 @@ test("it ends each finding's line with the latest answer the check gives it", as
       kind: 'reported',
       models: [],
     },
+  });
+});
+
+test('it keeps each finding on one line when noslop gives text of several lines', async () => {
+  const stdout = buildMockNoslopResult({
+    fixChecks: [
+      {
+        findingID: 'bbbbbbbbbbbbbbbb',
+        fixed: false,
+        reason: 'The timer rounds down.\nSo does it.',
+      },
+    ],
+  });
+
+  const check = buildMockNoslopCheckExit([
+    {
+      id: 'bbbbbbbbbbbbbbbb',
+      title: 'The timer rounds down',
+      reason: 'a re-check did not accept the reason: post a new reason, or fix the code',
+      answer: { kind: 'not-a-defect', text: 'The valve opens at 20 kPa.\n\nThe log shows it.' },
+    },
+  ]);
+
+  const outcome = await readNoslopResult({ code: 0, stdout, stderr: '' }, () =>
+    Promise.resolve(check),
+  );
+
+  expect(outcome).toStrictEqual({
+    result: {
+      outcome: 'changes-requested',
+      value: {
+        head: '2222222222222222222222222222222222222222',
+        findings: [
+          'The fix of finding bbbbbbbbbbbbbbbb does not hold: The timer rounds down. So does it. (latest answer, not-a-defect: The valve opens at 20 kPa. The log shows it.)',
+        ],
+      },
+    },
+    usage: { kind: 'reported', models: [], cost: null },
   });
 });
 
