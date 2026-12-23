@@ -24,7 +24,8 @@ test("it lists a renamed file's two paths, at the head it read", async () => {
   const added = Array.from({ length: 100 }, (_, index) => `docs/note-${100 + index}.md`);
 
   github.tokens.seed({ token: 'read-only-token', user: 'mira' });
-  github.repos.seed({ fullName: 'acme/kettle' });
+  github.repos.seed({ fullName: 'acme/kettle', private: true });
+  github.collaborators.seed({ repo: 'acme/kettle', login: 'mira', permission: 'read' });
 
   github.commits.seed({
     repo: 'acme/kettle',

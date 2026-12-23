@@ -43,7 +43,8 @@ test("it spawns a headless session named for the step and item, on the recipe's 
   seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read', 'kill', 'message'] });
 
   github.tokens.seed({ token: 'github-token', user: 'mira' });
-  github.repos.seed({ fullName: 'acme/notes', defaultBranch: 'master' });
+  github.repos.seed({ fullName: 'acme/notes', private: true, defaultBranch: 'master' });
+  github.collaborators.seed({ repo: 'acme/notes', login: 'mira', permission: 'read' });
 
   seedAtcRepo({
     url: 'https://github.com/acme/notes.git',
