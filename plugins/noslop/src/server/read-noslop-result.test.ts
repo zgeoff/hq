@@ -180,21 +180,25 @@ test('it asks for changes on each finding the check holds open, with the reason,
       id: 'aaaaaaaaaaaaaaaa',
       title: 'The boil time ignores the altitude',
       reason: 'no disposition',
+      answer: null,
     },
     {
       id: 'bbbbbbbbbbbbbbbb',
       title: 'The timer rounds down',
       reason: 'the re-review still finds it',
+      answer: null,
     },
     {
       id: 'cccccccccccccccc',
       title: 'The lid opens early',
       reason: 'the fix check could not judge it',
+      answer: null,
     },
     {
       id: 'dddddddddddddddd',
       title: 'The kettle boils dry',
       reason: 'only a repo admin gives accepted-risk',
+      answer: null,
     },
   ]);
 
@@ -238,19 +242,19 @@ test("it ends each finding's line with the latest answer the check gives it", as
       id: 'aaaaaaaaaaaaaaaa',
       title: 'The boil time ignores the altitude',
       reason: 'no disposition',
-      answer: { kind: 'not-a-defect', value: 'The kettle reports sea level only.' },
+      answer: { kind: 'not-a-defect', text: 'The kettle reports sea level only.' },
     },
     {
       id: 'bbbbbbbbbbbbbbbb',
       title: 'The timer rounds down',
       reason: 'the fix does not hold',
-      answer: { kind: 'fixed', value: '' },
+      answer: { kind: 'fixed', text: '' },
     },
     {
       id: 'cccccccccccccccc',
       title: 'The lid check runs late',
       reason: 'only a repo admin gives accepted-risk',
-      answer: { kind: 'accepted-risk', value: 'The lid is checked by hand.' },
+      answer: { kind: 'accepted-risk', text: 'The lid is checked by hand.' },
     },
   ]);
 
@@ -280,7 +284,7 @@ test("it ends each finding's line with the latest answer the check gives it", as
 
 test.each([
   ['a null answer', null],
-  ['an answer with no value', { kind: 'fixed' }],
+  ['an answer with no text', { kind: 'fixed' }],
 ])("it leaves a finding's line as it is when the check gives %s", async (_case, answer) => {
   const open = [
     { id: 'aaaaaaaaaaaaaaaa', title: 'The lid check runs late', reason: 'no disposition', answer },

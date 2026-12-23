@@ -205,10 +205,10 @@ function collectFindings(result: NoslopResult, check: NoslopCheck): string[] {
 }
 
 // the latest answer in the finding's thread, which an older noslop leaves out
-const answerSchema = z.object({ kind: z.string(), value: z.string() });
+const answerSchema = z.object({ kind: z.string(), text: z.string() });
 
 // What a finding's line ends with when the check gives its latest answer, so a reader sees both
-// sides. Only a `fixed` answer may have no value.
+// sides. Only a `fixed` answer may have empty text.
 function formatAnswer(answer: unknown): string {
   const parsed = answerSchema.safeParse(answer);
 
@@ -216,9 +216,9 @@ function formatAnswer(answer: unknown): string {
     return '';
   }
 
-  const value = parsed.data.value === '' ? '' : `: ${parsed.data.value}`;
+  const text = parsed.data.text === '' ? '' : `: ${parsed.data.text}`;
 
-  return ` (latest answer, ${parsed.data.kind}${value})`;
+  return ` (latest answer, ${parsed.data.kind}${text})`;
 }
 
 // The findings the check holds open that the review's own lines don't name, each with the reason

@@ -1,7 +1,7 @@
-// A review result as `noslop review --json` prints it, at noslop's result version 7.
+// A review result as `noslop review --json` prints it, at noslop's result version 8.
 export function buildMockNoslopResult(overrides: Readonly<Record<string, unknown>> = {}): string {
   return JSON.stringify({
-    version: 7,
+    version: 8,
     reviewID: 'review-1',
     repo: 'acme/kettle',
     pullRequest: { owner: 'acme', repo: 'kettle', number: 12 },

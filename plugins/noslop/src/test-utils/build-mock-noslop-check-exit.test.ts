@@ -12,7 +12,15 @@ test('it exits 0 with a success when no finding is open', () => {
 });
 
 test('it exits 1 with each open finding', () => {
-  const open = [{ id: 'aaaaaaaaaaaaaaaa', title: 'The lid opens early', reason: 'no disposition' }];
+  const open = [
+    {
+      id: 'aaaaaaaaaaaaaaaa',
+      title: 'The lid opens early',
+      reason: 'no disposition',
+      answer: null,
+    },
+  ];
+
   const exit = buildMockNoslopCheckExit(open);
   const check: unknown = JSON.parse(exit.stdout);
 
