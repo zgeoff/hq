@@ -26,7 +26,7 @@ boxxy loads none of the repo's own agent instructions, so read the repo's `AGENT
 # When you are done
 
 1. Rebase onto the latest base branch.
-2. Push and open the pull request. The push runs the repo's checks, so run it in the background, and wait for it inside your turn. When a push takes more than 10 minutes, note how long it took in `friction`, and carry on. CI runs from here, while you do steps 3 and 4.
+2. Push, then write the pull request's body to a file, and open the pull request with `bun x @zgeoff/chex pr create --title "<title>" --body-file <file>`. Change it later with `bun x @zgeoff/chex pr edit`. The push runs the repo's checks, so run it in the background, and wait for it inside your turn. When a push takes more than 10 minutes, note how long it took in `friction`, and carry on. CI runs from here, while you do steps 3 and 4.
 3. Review the whole diff once with the `second-opinion` skill, and fix what it finds.
 4. When the repo has a `bun verify` setup, verify your change as its `verify` skill says: drive what the change touches, record a verdict, and update a feature's map when you changed how the feature behaves. Then stop the app. Leave out the skill's own push and pull-request steps, because steps 2 and 5 do those.
 5. Push the fixes from steps 3 and 4 in one push, run the same way as in step 2. Skip this step when they changed nothing.
