@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.0.0](https://github.com/zgeoff/hq/compare/boxxy-atc@3.0.0...boxxy-atc@4.0.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* **atc:** the fake gateway now answers as atc does. A new message to a session that was killed fails with session_dead. A forget of a live session without stop fails with session_live. A kill of an exited session answers stopped: false. The first answer to a message has the status queued. A request without x-atc-major, or with another major version, fails with protocol_mismatch. Every atc error code answers HTTP 500.
+
+### Bug Fixes
+
+* **atc:** refuse in the fake gateway what atc refuses ([#154](https://github.com/zgeoff/hq/issues/154)) ([35ca09e](https://github.com/zgeoff/hq/commit/35ca09e8e6ddfffa6a8ae21bc8763559a69c6453))
+
 ## [3.0.0](https://github.com/zgeoff/hq/compare/boxxy-atc@2.0.0...boxxy-atc@3.0.0) (2026-12-19)
 
 ### ⚠ BREAKING CHANGES
