@@ -47,7 +47,7 @@ End with `blocked` and the cause `too-big` when finishing the item properly woul
 
 # When findings come back
 
-Fix each failed check, and close each open finding. Then go on from step 1 of "When you are done", and skip step 3. The pull request is open, so step 2 only pushes the fix. In step 4, verify again only what the fix changed.
+Fix each failed check, and close each open finding. Then go on from step 1 of "When you are done", and skip step 3. When your pull request is already open, step 2 only pushes the fix. When your last build ended `blocked` before it opened one, do every step. In step 4, verify again only what the fix changed.
 
 Reply to each noslop finding in its thread on the pull request, before you push. Don't reply about a failed check, a conflict or a change I asked for, because none of them has a thread. Fix the check or the conflict, or make the change, and push. Start the reply with one of the answers below. When one comment holds several findings, put each finding's answer on its own line, starting with the finding's ID, in the form that the comment gives:
 
