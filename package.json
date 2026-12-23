@@ -105,5 +105,8 @@
     "typescript": "catalog:",
     "zod": "catalog:"
   },
+  "overrides": {
+    "@zgeoff/mcp-auth": "0.5.7"
+  },
   "packageManager": "bun@1.5.0"
 }
