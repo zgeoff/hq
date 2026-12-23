@@ -126,10 +126,10 @@ End with the step's outcome as structured output in place of the close-out. Drop
 
 | Prompt                                      | Step and recipe              | What else changes                                                                                                    |
 | ------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `triage-v1`                                 | `triage`, `triage-v2`        | Setting the kind becomes `accepted` with the item type; the design mode is an input field.                           |
-| `design-v1`                                 | `design`, `design-v2`        | `result.set.acceptance` becomes `designed`'s acceptance.                                                             |
-| `plan-v1`                                   | `design`, `plan-v2`          | The follow-ups become `designed`'s parts and follow-ups.                                                             |
-| `investigation-v1`                          | `design`, `investigation-v2` | The answers become `designed`'s text.                                                                                |
+| `triage-v1`                                 | `triage`, `triage-v3`        | Setting the kind becomes `accepted` with the item type; the design mode is an input field.                           |
+| `design-v1`                                 | `design`, `design-v3`        | `result.set.acceptance` becomes `designed`'s acceptance.                                                             |
+| `plan-v1`                                   | `design`, `plan-v3`          | The follow-ups become `designed`'s parts and follow-ups.                                                             |
+| `investigation-v1`                          | `design`, `investigation-v3` | The answers become `designed`'s text.                                                                                |
 | the six `build-<type>-v1` prompts           | `build`, `build-<type>-v2`   | `evidence`, `openItems` and `friction` are fields of `built`. `findings` arrive as an input field on a send-back.    |
 | `design-attended-v1` and `plan-attended-v1` | none                         | The owner runs them in his own session, outside boxxy. boxxy sends `designWanted` with the prompt and awaits `attendedDesign`. |
 | `merge-v1`                                  | none                         | `@boxxy/github`'s `merge` step merges, and its recipe and the flow hold the merge rules.                             |
@@ -204,10 +204,12 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
   No prompt tells an agent to call boxxy to finish or to record evidence.
 - Triage's `accepted` names an item type that builds only from this list: bug, feature,
   improvement, chore, refactor, perf, hillclimb, design and investigation.
-- `review` passes only when its result covers the pull request's current head. A result for another
-  head ends `failed`.
-- The first review of a pull request is a full review. Each later round checks only the answers to the
-  open findings, except a round that builds changes the owner asked for, which gets a full review.
+- A review counts only for the head it names, and the review process can't compare that head with
+  the requested one. The flow never sends a build the findings of another head, and puts the head a
+  pass names in the merge's `heads`, where the merge refuses one that isn't current.
+- The first review of a pull request is a full review. Each later round checks only the answers to
+  the open findings, except a round that builds changes the owner asked for, which gets a full
+  review.
 - `changed-paths` ends `listed` with `truncated: true` when GitHub cuts the list short, and the flow
   then treats the change as touching an owner-held path.
 
@@ -217,7 +219,7 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
   schema, and the SDK re-prompts on a mismatch.
 - **Review runs the review tool as a command,** as a process through `proc`. The review agent in
   `rules.yaml` ran one command and judged nothing, and a command needs no session.
-- **The changed paths come from git,** through the deployment's own worker.
+- **The changed paths come from GitHub,** through the `changed-paths` step.
 
 ## Designer's calls and assumptions
 
@@ -228,8 +230,8 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
   would stop the merge.
 - **One `design` step serves the design, the plan and the investigation recipes.** Their outcomes
   share a shape: a text, its location, criteria and follow-ups.
-- **Recipes take `-v2` names,** because their prompts end with structured output where the `-v1`
-  prompts called boxxy to close out.
+- **A recipe whose prompt replaces a `-v1` prompt is named `-v2` or later,** because its prompt ends
+  with structured output, where the `-v1` prompt called boxxy to close out.
 
 ## Accepted risks
 

@@ -88,9 +88,11 @@ refused its answer. When the check also gives a finding's latest answer, the rea
 finding's line with it, so a ruling shows both sides. The review ends `passed` only when noslop's
 check does. A builder hears about a finding nobody answered and about an answer noslop doesn't take.
 Name noslop's check in the merge's `checks` all the same, because the check can change between the
-review and the merge. The reader sums the model calls into one usage entry per provider and model,
-with no cost, because noslop prices no call. noslop counts an input token read from the cache apart
-from its input count, and boxxy counts it inside, so the reader adds the two.
+review and the merge.
+
+The reader sums the model calls into one usage entry per provider and model, with no cost, because
+noslop prices no call. noslop counts an input token read from the cache apart from its input count,
+and boxxy counts it inside, so the reader adds the two.
 
 noslop can post its review of a head newer than the build's before the flow refuses that result. The
 review is of real code on the pull request, so it reaches the owner as one extra review comment, and

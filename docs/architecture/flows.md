@@ -3,9 +3,12 @@
 The deployment routes each item to a flow by its item type, and the flow puts the
 [steps](./steps.md) in order. An `idea` runs triage and files the item it becomes. Each item type
 that builds runs rounds of build, review and changed-paths until a merge lands it, or until it needs
-the owner, and a `feature` runs the design step first. A `design` or an `investigation` ends with
-its design and builds nothing. A `rollout` files one item per repo and reports once they have all
-ended. A source files a `bug` when a repo's main breaks. Most items end silently.
+the owner, and a `feature` runs the design step first. A pull request gets one full review, and
+later reviews only re-check the open findings, except where
+[the rounds of a build](#the-rounds-of-a-build) call for another full one. When the rounds run out,
+the flow asks the owner for [a ruling](#the-ruling). A `design` or an `investigation` ends with its
+design and builds nothing. A `rollout` files one item per repo and reports once they have all ended.
+A source files a `bug` when a repo's main breaks. Most items end silently.
 
 The owner hears of an item only through a report or a hold, and every flow binds both to
 `@boxxy/reporter-jsonl`, so each one lands as a line in that reporter's file. He reads the file, and
@@ -107,8 +110,8 @@ A build flow runs the build, then the review and changed-paths together on the h
 pushed. A later round continues the earlier build's session, with the findings that sent it back as
 input. Review's `changes-requested`, the merge's `repair`, the merge's `stale` and the owner's
 `changes` each send a build back. Each cause has its own budget of 3, and the fourth send-back of
-one cause [asks the owner for a ruling](#the-ruling). An item takes as many rounds as his rulings
-pay for.
+one cause [asks the owner for a ruling](#the-ruling). A ruling of `changes` renews the budgets, and
+the flow sets no limit on an item's total rounds.
 
 A pull request gets one full review. Once a review of it ends `passed` or `changes-requested`, every
 later review of it takes the earlier head and `fixes: true`, so noslop only re-checks the open
@@ -208,17 +211,17 @@ kept `changes`, and the flow asks again about that head. A later head needs its 
 When a cause has used its budget, the flow sends `rulingNeeded` with the pull request, the head, the
 cause and the findings still open, and waits for a `ruling` message. The flow applies a `ruling`
 under the same rules as a `goAhead`: the same two callers, the same pull request and the same head.
-Each ask consumes a new message. A `ruling` takes one of three decisions:
+Each ask takes a new message. A `ruling` takes one of three decisions:
 
 - `stop` ends the item `stopped`.
 - `changes` sends its findings to the builder, and gives every cause a fresh budget.
-- `merge` runs the re-check of the open findings again. Before sending it, the owner accepts the
-  finding in its thread on the pull request as a repo admin, so noslop's check can pass. When the
-  re-check passes, the flow carries on to the go-ahead and the merge. When it finds something, the
-  flow asks again with the new findings. When it read another head, the flow asks again with the
-  earlier findings and names that head. A re-check whose attempts run out holds the item on its key,
-  and `boxxy run retry` runs it again with the ruling still standing. The merge still requires
-  noslop's check.
+- `merge` runs the re-check of the open findings again. The owner first accepts the finding in its
+  thread on the pull request as a repo admin, so noslop's check can pass, and then sends the ruling.
+  When the re-check passes, the flow carries on to the go-ahead and the merge. When it finds
+  something, the flow asks again with the new findings. When it read another head, the flow asks
+  again with the earlier findings and names that head. A re-check whose attempts run out holds the
+  item on its key, and `boxxy run retry` runs it again with the ruling still standing. The merge
+  still requires noslop's check.
 
 ## The design-only flow
 

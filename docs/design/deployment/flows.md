@@ -34,15 +34,16 @@ flowchart LR
 - `bug`, `improvement`, `chore`, `refactor`, `perf`, `hillclimb` and `designed-feature` each run
   their own build flow, `build-<type>`, and report `designWanted`, `goAheadNeeded`, `rulingNeeded` and `landed`.
 - `feature` runs `build-feature`, which designs first, and reports the same.
-- `design` and `investigation` run the `design-only` flow, and report `designWanted` and
-  `followUps`.
+- `design` and `investigation` run the `design-only` flow, and report `designWanted`. The lead
+  agent reads the finished design from the item's result, as
+  [the design-only flow](../../architecture/flows.md#the-design-only-flow) says.
 - `rollout` runs the `rollout` flow, and reports `summary`.
 - `audit` runs the `audit` flow, and reports `followUps`.
 
 Every flow also binds boxxy's `item.held` fact to the lead agent, so each hold reaches the owner.
-Each binding uses [the atc reporter](../../architecture/atc.md#the-atc-reporter), whose settings name the lead
-agent's session. Until that reporter is built, each binding uses `@boxxy/reporter-jsonl`, as set out
-in [the build order](./README.md#build-order).
+Bind each report and that fact to [the atc reporter](../../architecture/atc.md#the-atc-reporter),
+whose settings name the lead agent's session. The deployment's flows bind
+`@boxxy/reporter-jsonl` until step 3 of the [build order](./README.md#build-order) moves them.
 
 Each item type owns its items' fields and routes each item to its flow. Each item type that runs the
 build flow gets its own build flow, because each has its own build recipe; one function makes them
@@ -60,14 +61,14 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
     input: buildInput, // repo, tell, designMode, body, acceptance, waitsFor, rollout
     steps: { design, build, review, changedPaths, merge },
     recipes: {
-      design: designV2,
+      design: designV3,
       build: buildRecipe,
       review: reviewNoslopV1,
       changedPaths: changedPathsV1,
       merge: mergeSquashV1,
     },
     reports: { designWanted, goAheadNeeded, rulingNeeded, landed },
-    receives: { designed, goAhead, ruling },
+    receives: { attendedDesign, designed, goAhead, ruling },
     reporters: {
       designWanted: toLead,
       goAheadNeeded: toLead,
@@ -132,7 +133,7 @@ export const weeklyAudits = defineSource({
 
 The `audit` flow runs one `audit` step, sends `followUps` with the report's location, its summary
 and its suggestions, and ends `reported`. The cost and delivery audits read the record through
-pepys, so the agent that reviews how the factory runs is ordinary work, measured like the rest.
+pepys. An audit of how the factory runs is an ordinary item, measured like the rest.
 
 ### Reports and messages
 
@@ -147,20 +148,22 @@ The reports:
 - **`landed`**, when an item filed with `tell: true` merged: the pull request and the merge commit.
 - **`rulingNeeded`**, when the rounds of a build run out: the pull request, the head, the cause and
   the findings still open.
-- **`followUps`**, when a doc-only item or an audit ends: the location and each suggested item.
+- **`followUps`**, when an audit ends: the location and each suggested item.
 - **`summary`**, when a rollout's children have all ended: what merged, what was flagged and why,
   and every other end.
 
 The messages:
 
 - **`answer`**, from the owner or his lead agent, the answer to triage's question.
-- **`designed`**, from the owner or his lead agent: the design's location and its acceptance lines.
-  An attended design session sends it under one of those callers. The session files the design's
-  parts itself.
+- **`attendedDesign`**, from the owner or his lead agent: the design step's own result, or
+  `dropped` with the owner's reason. An attended design session sends it under one of those callers,
+  and the flow files the design's parts and follow-ups.
+- **`designed`** holds a design's location and acceptance lines. No flow reads it. Keep it in each
+  flow's `receives`, because a live item may wait on it.
 - **`goAhead`**, from the owner or his lead agent, which sends one only on his word: the pull
   request as `{ repo, number }`, the head, and `merge`, `changes` with findings, or `stop`.
 - **`ruling`**, the answer to `rulingNeeded`, from the same senders and with the same parts as
-  `goAhead`.
+  `goAhead`. Read [the ruling](../../architecture/flows.md#the-ruling) for what each decision does.
 
 ### The owner-held paths
 
@@ -201,8 +204,8 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
   is owner-held or GitHub cut the list of changed paths short, that the owner's `goAhead` named.
   Each of those heads goes in the merge's `heads`.
 - A `goAhead` or `ruling` message for another pull request or head is skipped, never applied.
-- An `answer`, `designed`, `goAhead` or `ruling` message whose sender (`by`) is neither the owner nor his lead
-  agent is skipped, never applied. The server install's middleware names every agent as its own
+- An `answer`, `attendedDesign`, `goAhead` or `ruling` message whose sender (`by`) is neither the
+  owner nor his lead agent is skipped, never applied. The server install's middleware names every agent as its own
   caller, so the agent that built a change can't give it a go-ahead or its own design. The owner
   trusts his lead agent to speak for him.
 - A `changes` answer sends the build back with the owner's findings, and a later head needs its own

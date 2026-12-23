@@ -96,7 +96,7 @@ repo's main breaks, as [the red-main source](../../architecture/flows.md#the-red
   and `{ hold }` and `{ end }` become `hold(reason)` and `end(reason)`.
 - `maxAttempts`, `again` and `timeoutMinutes` become the recipe's `attempts`, `again` and
   `timeoutMinutes`.
-- An attended design phase and its seat become a `designWanted` report and a `designed` message.
+- An attended design phase and its seat become a `designWanted` report and an `attendedDesign` message.
 - `merge.signoff` path rules become the owner-held path list and the go-ahead in the flow.
 - The merge job and `merge.forge` become `@boxxy/github`'s `merge` step.
 - `review-run` and the server's review gate become the `review` step on the noslop review process.
@@ -158,11 +158,12 @@ Until then the deployment declares no `audit` item type, step, recipe or pool, a
   plug-in's server code changes with a publish and a server deploy.
 - **An attended design happens outside boxxy.** The owner designs with an agent in conversation; the
   flow reports that a design is wanted and awaits the message that names the result.
-- **The owner's go-ahead is the deployment's code,** read from git's changed paths, never a boxxy
-  concept.
+- **The owner's go-ahead is the deployment's code,** read from GitHub's list of changed paths, never
+  a boxxy concept.
 - **Most work ends silently.** The owner hears of an item only through a hold, a triage question, a
-  wanted design, a go-ahead, a ruling, a rollout's summary, the follow-ups of a doc-only item or an audit, or
-  a `landed` report on an item filed asking to hear.
+  wanted design, a go-ahead, a ruling, a rollout's summary, an audit's follow-ups, or a `landed`
+  report on an item filed asking to hear. His lead agent watches for a doc-only item to end, and
+  reads its result.
 
 ## Designer's calls and assumptions
 
