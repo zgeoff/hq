@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { HttpResponse, http } from 'msw';
-import { github, network } from '../../../../mocks/network.ts';
+import { createStubRenameAnswer } from '../../../../mocks/create-stub-rename-answer.ts';
+import { github } from '../../../../mocks/network.ts';
 import { paths } from './paths.ts';
 
 function setupTest() {
@@ -30,7 +30,7 @@ test("it lists a renamed file's two paths, at the head it read", async () => {
   github.commits.seed({
     repo: 'acme/kettle',
     sha: '1111111111111111111111111111111111111111',
-    files: { 'README.md': 'kettle' },
+    files: { 'src/lid.ts': 'closed' },
   });
 
   github.branches.seed({
@@ -39,13 +39,13 @@ test("it lists a renamed file's two paths, at the head it read", async () => {
     sha: '1111111111111111111111111111111111111111',
   });
 
-  // The fake counts a rename as two changed files and GitHub as one, so the head only adds the file.
   github.commits.seed({
     repo: 'acme/kettle',
     sha: '2222222222222222222222222222222222222222',
     parents: ['1111111111111111111111111111111111111111'],
     files: {
       ...Object.fromEntries(added.map((path) => [path, 'note'])),
+      'src/lid.ts': null,
       'src/kettle/lid.ts': 'closed',
     },
   });
@@ -57,20 +57,7 @@ test("it lists a renamed file's two paths, at the head it read", async () => {
   });
 
   github.pulls.seed({ repo: 'acme/kettle', number: 12, id: 9001, head: 'lid' });
-
-  // The fake's comparison lists a rename as a removal and an addition, with no previous name.
-  network.use(
-    http.get(
-      'https://api.github.com/repos/acme/kettle/compare/1111111111111111111111111111111111111111...2222222222222222222222222222222222222222',
-      () =>
-        HttpResponse.json({
-          files: [
-            ...added.map((filename) => ({ filename })),
-            { filename: 'src/kettle/lid.ts', previous_filename: 'src/lid.ts' },
-          ],
-        }),
-    ),
-  );
+  github.intercept(createStubRenameAnswer({ from: 'src/lid.ts', to: 'src/kettle/lid.ts' }));
 
   const result = await ctx.runChangedPaths({
     pullRequest: { repo: 'acme/kettle', number: 12 },
@@ -86,6 +73,8 @@ test("it lists a renamed file's two paths, at the head it read", async () => {
     },
     touched: ['github:pull_request:9001'],
   });
+
+  expect(github.requests).toSatisfyAll((sent) => sent.method === 'GET');
 });
 
 test('it fails when the pull request moved past the requested head', async () => {
@@ -182,9 +171,17 @@ test('it reads no files when the pull request moved past the requested head', as
 
   github.pulls.seed({ repo: 'acme/kettle', number: 12, id: 9001, head: 'lid' });
 
-  await ctx.runChangedPaths({
+  const result = await ctx.runChangedPaths({
     pullRequest: { repo: 'acme/kettle', number: 12 },
     head: '2222222222222222222222222222222222222222',
+  });
+
+  expect(result).toStrictEqual({
+    outcome: 'failed',
+    value: {
+      reason: `The pull request's head is 3333333333333333333333333333333333333333, not 2222222222222222222222222222222222222222.`,
+    },
+    touched: ['github:pull_request:9001'],
   });
 
   expect(github.requests.map((request) => `${request.method} ${request.path}`)).toStrictEqual([
@@ -192,7 +189,7 @@ test('it reads no files when the pull request moved past the requested head', as
   ]);
 });
 
-test('it lists the files of the requested head when a push moves the head between its reads', async () => {
+test('it lists the files of the requested head when pushes move the head away and back between its reads', async () => {
   const ctx = setupTest();
 
   github.tokens.seed({ token: 'read-only-token', user: 'mira' });
@@ -232,15 +229,17 @@ test('it lists the files of the requested head when a push moves the head betwee
 
   github.pulls.seed({ repo: 'acme/kettle', number: 12, id: 9001, head: 'lid' });
 
-  github.intercept(async (_request, answer) => {
-    const response = await answer();
+  let [head, nextHead] = [
+    '2222222222222222222222222222222222222222',
+    '3333333333333333333333333333333333333333',
+  ];
 
-    github.branches.update(
-      { repo: 'acme/kettle', name: 'lid' },
-      { sha: '3333333333333333333333333333333333333333' },
-    );
+  github.intercept((_request, answer) => {
+    github.branches.update({ repo: 'acme/kettle', name: 'lid' }, { sha: head });
 
-    return response;
+    [head, nextHead] = [nextHead, head];
+
+    return answer();
   });
 
   const result = await ctx.runChangedPaths({
@@ -257,6 +256,8 @@ test('it lists the files of the requested head when a push moves the head betwee
     },
     touched: ['github:pull_request:9001'],
   });
+
+  expect(github.requests).toSatisfyAll((sent) => sent.method === 'GET');
 });
 
 test('it says when GitHub cut the list short', async () => {
@@ -307,4 +308,6 @@ test('it says when GitHub cut the list short', async () => {
     },
     touched: ['github:pull_request:9001'],
   });
+
+  expect(github.requests).toSatisfyAll((sent) => sent.method === 'GET');
 });

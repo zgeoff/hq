@@ -124,9 +124,6 @@
         "@boxxy/kit": "catalog:",
         "zod": "catalog:",
       },
-      "devDependencies": {
-        "msw": "catalog:",
-      },
     },
     "plugins/pepys": {
       "name": "@zgeoff/boxxy-pepys",

@@ -4,7 +4,7 @@
   "ignore": [".claude/hooks/start.ts", "plugins/*/src/generated/**"],
   "workspaces": {
     ".": {
-      "entry": ["rig.config.ts", "scripts/**/*.test.ts"]
+      "entry": ["rig.config.ts", "mocks/**/*.test.ts", "scripts/**/*.test.ts"]
     },
     "deployment": {
       "entry": ["deployment.ts", "src/**/*.test.ts"]

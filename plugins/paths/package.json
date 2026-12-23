@@ -30,9 +30,6 @@
     "@boxxy/kit": "catalog:",
     "zod": "catalog:"
   },
-  "devDependencies": {
-    "msw": "catalog:"
-  },
   "engines": {
     "bun": ">=1.3"
   }
