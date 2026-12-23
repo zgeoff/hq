@@ -13,8 +13,8 @@
       "plugins/*"
     ],
     "catalog": {
-      "@atcx/client": "10.0.0-rc.4",
-      "@atcx/contract": "10.0.0-rc.4",
+      "@atcx/client": "10.0.0-rc.5",
+      "@atcx/contract": "10.0.0-rc.5",
       "@boxxy/auth-oauth": "0.13.2",
       "@boxxy/cli": "0.13.2",
       "@boxxy/dispatch": "0.13.2",
