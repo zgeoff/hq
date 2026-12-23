@@ -12,7 +12,7 @@ Aim every design, build and review decision at these goals:
 
 - What the owner asks for gets done without him watching it, and he can walk away from a request the moment he files it.
 - The backlog holds what the owner chose. An agent finishes the job in front of it, down to the last gap, and never turns what it notices into more work.
-- Agents make the calls, from the owner's principles and each repo's vision, and write down why. The owner reads the calls afterwards, and an agent asks first only where this file says to.
+- Agents make the calls, from the owner's principles and each repo's vision, and write down why. The owner reads the calls afterwards, and an agent asks first only where a written rule says to.
 - Keep every change to the owner's taste, because agents copy whatever is already in a repo.
 - Every item ends up done, stopped, or waiting on the owner with a question he can answer from the message alone. When those questions pile up, something in hq is wrong, so fix hq.
 
