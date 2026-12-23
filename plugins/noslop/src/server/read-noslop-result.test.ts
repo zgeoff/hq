@@ -258,13 +258,60 @@ test("it ends each finding's line with the latest answer the check gives it", as
     Promise.resolve(check),
   );
 
-  expect(outcome.result.value).toStrictEqual({
-    head: '2222222222222222222222222222222222222222',
-    findings: [
-      'src/boil.ts:14 The boil time ignores the altitude (latest answer, not-a-defect: The kettle reports sea level only.)',
-      'The fix of finding bbbbbbbbbbbbbbbb does not hold: The timer still rounds down. (latest answer, fixed)',
-      'noslop still holds the finding cccccccccccccccc open, "The lid check runs late": only a repo admin gives accepted-risk. Reply in its thread on the pull request with an answer noslop takes. (latest answer, accepted-risk: The lid is checked by hand.)',
-    ],
+  expect(outcome).toStrictEqual({
+    result: {
+      outcome: 'changes-requested',
+      value: {
+        findings: [
+          'src/boil.ts:14 The boil time ignores the altitude (latest answer, not-a-defect: The kettle reports sea level only.)',
+          'The fix of finding bbbbbbbbbbbbbbbb does not hold: The timer still rounds down. (latest answer, fixed)',
+          'noslop still holds the finding cccccccccccccccc open, "The lid check runs late": only a repo admin gives accepted-risk. Reply in its thread on the pull request with an answer noslop takes. (latest answer, accepted-risk: The lid is checked by hand.)',
+        ],
+        head: '2222222222222222222222222222222222222222',
+      },
+    },
+    usage: {
+      cost: null,
+      kind: 'reported',
+      models: [],
+    },
+  });
+});
+
+test.each([
+  ['a null answer', null],
+  ['an answer with no value', { kind: 'fixed' }],
+])("it leaves a finding's line as it is when the check gives %s", async (_case, answer) => {
+  const open = [
+    { id: 'aaaaaaaaaaaaaaaa', title: 'The lid check runs late', reason: 'no disposition', answer },
+  ];
+
+  const check = {
+    code: 1,
+    stdout: JSON.stringify({ conclusion: 'failure', title: '1 findings are open.', open }),
+    stderr: '',
+  };
+
+  const outcome = await readNoslopResult(
+    { code: 0, stdout: buildMockNoslopResult(), stderr: '' },
+    () => Promise.resolve(check),
+  );
+
+  expect(outcome).toStrictEqual({
+    result: {
+      outcome: 'changes-requested',
+      value: {
+        findings: [
+          'noslop still holds the finding aaaaaaaaaaaaaaaa open, "The lid check runs late": no disposition. Reply in its thread on the pull request with an answer noslop takes.',
+        ],
+        head: '2222222222222222222222222222222222222222',
+      },
+    },
+    usage: {
+      cost: null,
+      kind: 'reported',
+      models: [],
+    },
   });
 });
 
@@ -275,9 +322,18 @@ test('it passes a fixes-only run that had no answer to check, at the head it rea
     Promise.resolve(buildMockNoslopCheckExit()),
   );
 
-  expect(outcome.result).toStrictEqual({
-    outcome: 'passed',
-    value: { head: '2222222222222222222222222222222222222222' },
+  expect(outcome).toStrictEqual({
+    result: {
+      outcome: 'passed',
+      value: {
+        head: '2222222222222222222222222222222222222222',
+      },
+    },
+    usage: {
+      cost: null,
+      kind: 'reported',
+      models: [],
+    },
   });
 });
 

@@ -881,9 +881,32 @@ test('it asks for a ruling on the fourth send-back from review', async () => {
 
   const evaluation = await evaluate({ flow: buildBugFlow, item, history });
 
-  expect({ intents: evaluation.intents, awaits: evaluation.awaits }).toMatchObject({
-    intents: [{ kind: 'report', report: 'rulingNeeded', value: { cause: 'review' } }],
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
     awaits: ['ruling'],
+    intents: [
+      {
+        key: 'ruling/example/notes/12/4444444444444444444444444444444444444444/1',
+        kind: 'report',
+        report: 'rulingNeeded',
+        value: {
+          cause: 'review',
+          findings: ['Name the limit on the title length.'],
+          head: '4444444444444444444444444444444444444444',
+          pullRequest: {
+            number: 12,
+            repo: 'example/notes',
+          },
+          reply: 'ruling',
+        },
+      },
+    ],
+    verdict: {
+      kind: 'waiting',
+    },
   });
 });
 

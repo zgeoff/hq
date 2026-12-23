@@ -23,7 +23,24 @@ test('it builds rounds that carry the chore flow to the build after the last one
 
   const evaluation = await evaluate({ flow: buildChoreFlow, item, history });
 
-  expect(evaluation.intents).toMatchObject([
-    { kind: 'start', key: 'build/3', input: { findings: ['Escape the titles, round 2.'] } },
+  expect(evaluation.intents).toStrictEqual([
+    {
+      continues: 'build/2',
+      fields: {},
+      input: {
+        acceptance: ['An export writes one file per note.'],
+        body: 'Export every note as a markdown file.',
+        design: null,
+        findings: ['Escape the titles, round 2.'],
+        notes: [],
+        repo: 'example/notes',
+        title: 'Export notes',
+      },
+      key: 'build/3',
+      kind: 'start',
+      recipe: 'build-chore-v2',
+      state: 'wanted',
+      step: 'build',
+    },
   ]);
 });

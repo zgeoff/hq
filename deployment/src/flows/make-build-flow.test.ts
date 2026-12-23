@@ -235,7 +235,7 @@ test.each<[string, 'repair' | 'stale', { cause: 'conflict'; failed: string[] } |
     .done('review', 'review/1', 'passed', { head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1' })
     .done(
       'changedPaths',
-      `changed-paths/example/notes/31/${'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1'}`,
+      'changed-paths/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
       'listed',
       {
         head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
@@ -243,7 +243,7 @@ test.each<[string, 'repair' | 'stale', { cause: 'conflict'; failed: string[] } |
         truncated: false,
       },
     )
-    .done('merge', `merge/${'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1'}/1`, outcome, value)
+    .done('merge', 'merge/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1/1', outcome, value)
     .done('build', 'build/2', 'built', {
       pullRequest: { repo: 'example/notes', number: 31 },
       head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2',
@@ -255,17 +255,52 @@ test.each<[string, 'repair' | 'stale', { cause: 'conflict'; failed: string[] } |
 
   const evaluation = await evaluate({ flow: buildChoreFlow, item, history });
 
-  expect(evaluation.intents).toContainEqual(
-    expect.objectContaining({
-      key: 'review/2',
-      input: {
-        pullRequest: { repo: 'example/notes', number: 31 },
-        head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2',
-        earlierHead: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
-        fixes: true,
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
+    awaits: [],
+    intents: [
+      {
+        continues: null,
+        fields: {},
+        input: {
+          earlierHead: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+          fixes: true,
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2',
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+        },
+        key: 'review/2',
+        kind: 'start',
+        recipe: 'review-noslop-v1',
+        state: 'wanted',
+        step: 'review',
       },
-    }),
-  );
+      {
+        continues: null,
+        fields: {},
+        input: {
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2',
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+        },
+        key: 'changed-paths/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2',
+        kind: 'start',
+        recipe: 'changed-paths-v1',
+        state: 'wanted',
+        step: 'changed-paths',
+      },
+    ],
+    verdict: {
+      kind: 'waiting',
+    },
+  });
 });
 
 test('it gives the changes the owner asked for at a go-ahead a full review', async () => {
@@ -309,7 +344,7 @@ test('it gives the changes the owner asked for at a go-ahead a full review', asy
     .done('review', 'review/1', 'passed', { head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1' })
     .done(
       'changedPaths',
-      `changed-paths/example/notes/31/${'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1'}`,
+      'changed-paths/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
       'listed',
       {
         head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
@@ -328,9 +363,66 @@ test('it gives the changes the owner asked for at a go-ahead a full review', asy
 
   const evaluation = await evaluate({ flow: buildChoreFlow, item, history });
 
-  expect(evaluation.intents).toContainEqual(
-    expect.objectContaining({ key: 'review/2', input: expect.objectContaining({ fixes: false }) }),
-  );
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
+    awaits: [],
+    intents: [
+      {
+        continues: null,
+        fields: {},
+        input: {
+          earlierHead: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+          fixes: false,
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2',
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+        },
+        key: 'review/2',
+        kind: 'start',
+        recipe: 'review-noslop-v1',
+        state: 'wanted',
+        step: 'review',
+      },
+      {
+        continues: null,
+        fields: {},
+        input: {
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2',
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+        },
+        key: 'changed-paths/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2',
+        kind: 'start',
+        recipe: 'changed-paths-v1',
+        state: 'wanted',
+        step: 'changed-paths',
+      },
+      {
+        key: 'go-ahead/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+        kind: 'report',
+        report: 'goAheadNeeded',
+        value: {
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+          paths: ['README.md'],
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+          reply: 'goAhead',
+        },
+      },
+    ],
+    verdict: {
+      kind: 'waiting',
+    },
+  });
 });
 
 test('it asks the owner for a ruling on the findings still open when review runs out of rounds', async () => {
@@ -358,22 +450,27 @@ test('it asks the owner for a ruling on the findings still open when review runs
     verdict: evaluation.verdict,
     awaits: evaluation.awaits,
   }).toStrictEqual({
+    awaits: ['ruling'],
     intents: [
       {
+        key: 'ruling/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4/1',
         kind: 'report',
-        key: `ruling/example/notes/31/${'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4'}/1`,
         report: 'rulingNeeded',
         value: {
-          pullRequest: { repo: 'example/notes', number: 31 },
-          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
           cause: 'review',
           findings: ['Escape the titles, round 4.'],
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
           reply: 'ruling',
         },
       },
     ],
-    verdict: { kind: 'waiting' },
-    awaits: ['ruling'],
+    verdict: {
+      kind: 'waiting',
+    },
   });
 });
 
@@ -419,9 +516,32 @@ test.each([
 
   const evaluation = await evaluate({ flow: buildChoreFlow, item, history });
 
-  expect({ verdict: evaluation.verdict, awaits: evaluation.awaits }).toStrictEqual({
-    verdict: { kind: 'waiting' },
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
     awaits: ['ruling'],
+    intents: [
+      {
+        key: 'ruling/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4/1',
+        kind: 'report',
+        report: 'rulingNeeded',
+        value: {
+          cause: 'review',
+          findings: ['Escape the titles, round 4.'],
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+          reply: 'ruling',
+        },
+      },
+    ],
+    verdict: {
+      kind: 'waiting',
+    },
   });
 });
 
@@ -458,7 +578,34 @@ test('it ends the item stopped when the ruling says stop', async () => {
 
   const evaluation = await evaluate({ flow: buildChoreFlow, item, history });
 
-  expect(evaluation.verdict).toStrictEqual({ kind: 'end', reason: 'stopped' });
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
+    awaits: [],
+    intents: [
+      {
+        key: 'ruling/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4/1',
+        kind: 'report',
+        report: 'rulingNeeded',
+        value: {
+          cause: 'review',
+          findings: ['Escape the titles, round 4.'],
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+          reply: 'ruling',
+        },
+      },
+    ],
+    verdict: {
+      kind: 'end',
+      reason: 'stopped',
+    },
+  });
 });
 
 test('it sends the findings of a ruling to the builder, and gives its changes a full review', async () => {
@@ -501,9 +648,67 @@ test('it sends the findings of a ruling to the builder, and gives its changes a 
 
   const evaluation = await evaluate({ flow: buildChoreFlow, item, history });
 
-  expect(evaluation.intents).toContainEqual(
-    expect.objectContaining({ key: 'review/5', input: expect.objectContaining({ fixes: false }) }),
-  );
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
+    awaits: [],
+    intents: [
+      {
+        continues: null,
+        fields: {},
+        input: {
+          earlierHead: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+          fixes: false,
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa5',
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+        },
+        key: 'review/5',
+        kind: 'start',
+        recipe: 'review-noslop-v1',
+        state: 'wanted',
+        step: 'review',
+      },
+      {
+        continues: null,
+        fields: {},
+        input: {
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa5',
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+        },
+        key: 'changed-paths/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa5',
+        kind: 'start',
+        recipe: 'changed-paths-v1',
+        state: 'wanted',
+        step: 'changed-paths',
+      },
+      {
+        key: 'ruling/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4/1',
+        kind: 'report',
+        report: 'rulingNeeded',
+        value: {
+          cause: 'review',
+          findings: ['Escape the titles, round 4.'],
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+          reply: 'ruling',
+        },
+      },
+    ],
+    verdict: {
+      kind: 'waiting',
+    },
+  });
 });
 
 test('it takes as many rounds as the rulings of the owner pay for', async () => {
@@ -544,9 +749,96 @@ test('it takes as many rounds as the rulings of the owner pay for', async () => 
 
   const evaluation = await evaluate({ flow: buildChoreFlow, item, history });
 
-  expect(evaluation.intents.filter((intent) => intent.kind === 'start')).toMatchObject([
-    { key: 'build/17' },
-  ]);
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
+    awaits: [],
+    intents: [
+      {
+        continues: 'build/16',
+        fields: {},
+        input: {
+          acceptance: ['An export writes one file per note.'],
+          body: 'Export every note as a markdown file.',
+          design: null,
+          findings: ['Escape every title in one place.'],
+          notes: [],
+          repo: 'example/notes',
+          title: 'Export notes',
+        },
+        key: 'build/17',
+        kind: 'start',
+        recipe: 'build-chore-v2',
+        state: 'wanted',
+        step: 'build',
+      },
+      {
+        key: 'ruling/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4/1',
+        kind: 'report',
+        report: 'rulingNeeded',
+        value: {
+          cause: 'review',
+          findings: ['Escape the titles, round 4.'],
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+          reply: 'ruling',
+        },
+      },
+      {
+        key: 'ruling/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8/2',
+        kind: 'report',
+        report: 'rulingNeeded',
+        value: {
+          cause: 'review',
+          findings: ['Escape the titles, round 8.'],
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8',
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+          reply: 'ruling',
+        },
+      },
+      {
+        key: 'ruling/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa12/3',
+        kind: 'report',
+        report: 'rulingNeeded',
+        value: {
+          cause: 'review',
+          findings: ['Escape the titles, round 12.'],
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa12',
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+          reply: 'ruling',
+        },
+      },
+      {
+        key: 'ruling/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa16/4',
+        kind: 'report',
+        report: 'rulingNeeded',
+        value: {
+          cause: 'review',
+          findings: ['Escape the titles, round 16.'],
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa16',
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+          reply: 'ruling',
+        },
+      },
+    ],
+    verdict: {
+      kind: 'waiting',
+    },
+  });
 });
 
 test('it re-checks the open findings under a new key when the ruling says merge', async () => {
@@ -582,17 +874,51 @@ test('it re-checks the open findings under a new key when the ruling says merge'
 
   const evaluation = await evaluate({ flow: buildChoreFlow, item, history });
 
-  expect(evaluation.intents).toContainEqual(
-    expect.objectContaining({
-      key: 'review/4/ruling-1',
-      input: {
-        pullRequest: { repo: 'example/notes', number: 31 },
-        head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
-        earlierHead: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
-        fixes: true,
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
+    awaits: [],
+    intents: [
+      {
+        continues: null,
+        fields: {},
+        input: {
+          earlierHead: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+          fixes: true,
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+        },
+        key: 'review/4/ruling-1',
+        kind: 'start',
+        recipe: 'review-noslop-v1',
+        state: 'wanted',
+        step: 'review',
       },
-    }),
-  );
+      {
+        key: 'ruling/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4/1',
+        kind: 'report',
+        report: 'rulingNeeded',
+        value: {
+          cause: 'review',
+          findings: ['Escape the titles, round 4.'],
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+          reply: 'ruling',
+        },
+      },
+    ],
+    verdict: {
+      kind: 'waiting',
+    },
+  });
 });
 
 test('it merges once the re-check a ruling asked for passes, and gates on noslop', async () => {
@@ -633,20 +959,54 @@ test('it merges once the re-check a ruling asked for passes, and gates on noslop
 
   const evaluation = await evaluate({ flow: buildChoreFlow, item, history });
 
-  expect(evaluation.intents).toContainEqual(
-    expect.objectContaining({
-      key: `merge/${'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4'}/4/ruling-1`,
-      input: {
-        pullRequest: { repo: 'example/notes', number: 31 },
-        heads: [
-          'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
-          'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
-          'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
-        ],
-        checks: ['noslop'],
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
+    awaits: [],
+    intents: [
+      {
+        continues: null,
+        fields: {},
+        input: {
+          checks: ['noslop'],
+          heads: [
+            'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+            'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+            'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+          ],
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+        },
+        key: 'merge/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4/4/ruling-1',
+        kind: 'start',
+        recipe: 'merge-squash-v1',
+        state: 'wanted',
+        step: 'merge',
       },
-    }),
-  );
+      {
+        key: 'ruling/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4/1',
+        kind: 'report',
+        report: 'rulingNeeded',
+        value: {
+          cause: 'review',
+          findings: ['Escape the titles, round 4.'],
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+          reply: 'ruling',
+        },
+      },
+    ],
+    verdict: {
+      kind: 'waiting',
+    },
+  });
 });
 
 test('it asks again when the re-check a ruling asked for still finds something', async () => {
@@ -690,28 +1050,66 @@ test('it asks again when the re-check a ruling asked for still finds something',
 
   const evaluation = await evaluate({ flow: buildChoreFlow, item, history });
 
-  expect({ intents: evaluation.intents, awaits: evaluation.awaits }).toMatchObject({
-    intents: expect.arrayContaining([
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
+    awaits: ['ruling'],
+    intents: [
       {
+        key: 'ruling/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4/1',
         kind: 'report',
-        key: `ruling/example/notes/31/${'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4'}/2`,
         report: 'rulingNeeded',
-        value: expect.objectContaining({
+        value: {
+          cause: 'review',
+          findings: ['Escape the titles, round 4.'],
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+          reply: 'ruling',
+        },
+      },
+      {
+        key: 'ruling/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4/2',
+        kind: 'report',
+        report: 'rulingNeeded',
+        value: {
           cause: 'review',
           findings: ['The title finding is still open.'],
-        }),
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+          reply: 'ruling',
+        },
       },
-    ]),
-    awaits: ['ruling'],
+    ],
+    verdict: {
+      kind: 'waiting',
+    },
   });
 });
 
-test.each<[string, 'repair' | 'stale', { cause: 'conflict'; failed: string[] } | { head: string }]>(
+test.each<
+  [string, 'repair' | 'stale', { cause: 'conflict'; failed: string[] } | { head: string }, string]
+>([
   [
-    ['repair', 'repair', { cause: 'conflict', failed: [] }],
-    ['stale', 'stale', { head: 'fffffffffffffffffffffffffffffffffffffff1' }],
+    'repair',
+    'repair',
+    { cause: 'conflict', failed: [] },
+    'The pull request conflicts with its base branch. Rebase, fix the conflict, then push.',
   ],
-)('it asks for a ruling when the %s rounds run out', async (cause, outcome, value) => {
+  [
+    'stale',
+    'stale',
+    { head: 'fffffffffffffffffffffffffffffffffffffff1' },
+    "The pull request's head moved to fffffffffffffffffffffffffffffffffffffff1 before the merge. Check the head, then push.",
+  ],
+])('it asks for a ruling when the %s rounds run out', async (cause, outcome, value, finding) => {
   const item = {
     key: 'idea/note-export/chore',
     type: 'chore',
@@ -750,7 +1148,28 @@ test.each<[string, 'repair' | 'stale', { cause: 'conflict'; failed: string[] } |
 
   const evaluation = await evaluate({ flow: buildChoreFlow, item, history });
 
-  expect(evaluation.intents).toMatchObject([{ report: 'rulingNeeded', value: { cause } }]);
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
+    intents: [
+      {
+        kind: 'report',
+        key: 'ruling/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4/1',
+        report: 'rulingNeeded',
+        value: {
+          pullRequest: { repo: 'example/notes', number: 31 },
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+          cause,
+          findings: [finding],
+          reply: 'ruling',
+        },
+      },
+    ],
+    verdict: { kind: 'waiting' },
+    awaits: ['ruling'],
+  });
 });
 
 test('it asks for the go-ahead again after a ruling to merge a head the go-ahead sent back', async () => {
@@ -820,7 +1239,7 @@ test('it asks for the go-ahead again after a ruling to merge a head the go-ahead
         .done('review', 'review/1', 'passed', { head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1' })
         .done(
           'changedPaths',
-          `changed-paths/example/notes/31/${'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1'}`,
+          'changed-paths/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
           'listed',
           {
             head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
@@ -835,13 +1254,168 @@ test('it asks for the go-ahead again after a ruling to merge a head the go-ahead
 
   const evaluation = await evaluate({ flow: buildChoreFlow, item, history });
 
-  expect({ intents: evaluation.intents, awaits: evaluation.awaits }).toMatchObject({
-    intents: expect.arrayContaining([
-      expect.objectContaining({
-        key: `go-ahead/example/notes/31/${'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1'}/ruling-1`,
-        report: 'goAheadNeeded',
-      }),
-    ]),
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
     awaits: ['goAhead'],
+    intents: [
+      {
+        key: 'go-ahead/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+        kind: 'report',
+        report: 'goAheadNeeded',
+        value: {
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+          paths: ['README.md'],
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+          reply: 'goAhead',
+        },
+      },
+      {
+        key: 'ruling/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1/1',
+        kind: 'report',
+        report: 'rulingNeeded',
+        value: {
+          cause: 'owner',
+          findings: ['Keep the readme short.'],
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+          reply: 'ruling',
+        },
+      },
+      {
+        key: 'go-ahead/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1/ruling-1',
+        kind: 'report',
+        report: 'goAheadNeeded',
+        value: {
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+          paths: ['README.md'],
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+          reply: 'goAhead',
+        },
+      },
+    ],
+    verdict: {
+      kind: 'waiting',
+    },
+  });
+});
+
+test('it asks again when the merge after a ruling ends stale once more', async () => {
+  const item = {
+    key: 'idea/note-export/chore',
+    type: 'chore',
+    title: 'Export notes',
+    body: 'Export every note as a markdown file.',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      acceptance: ['An export writes one file per note.'],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const sent = await loadHistoryWithSenders(buildChoreFlow, item, [
+    {
+      name: 'ruling',
+      value: {
+        pullRequest: { repo: 'example/notes', number: 31 },
+        head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+        decision: 'merge',
+        findings: [],
+      },
+      by: 'owner',
+    },
+  ]);
+
+  const history = [1, 2, 3, 4]
+    .reduce((built, round) => {
+      const head = String(round).padStart(40, 'a');
+
+      return built
+        .done('build', `build/${round}`, 'built', {
+          pullRequest: { repo: 'example/notes', number: 31 },
+          head,
+          evidence: [],
+          openItems: [],
+          unusual: null,
+          friction: [],
+        })
+        .done('review', `review/${round}`, 'passed', { head })
+        .done('changedPaths', `changed-paths/example/notes/31/${head}`, 'listed', {
+          head,
+          paths: ['src/export.ts'],
+          truncated: false,
+        })
+        .done('merge', `merge/${head}/${round}`, 'stale', {
+          head: 'fffffffffffffffffffffffffffffffffffffff1',
+        });
+    }, sent)
+    .done('review', 'review/4/ruling-1', 'passed', {
+      head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+    })
+    .done('merge', 'merge/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4/4/ruling-1', 'stale', {
+      head: 'fffffffffffffffffffffffffffffffffffffff1',
+    });
+
+  const evaluation = await evaluate({ flow: buildChoreFlow, item, history });
+
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
+    awaits: ['ruling'],
+    intents: [
+      {
+        key: 'ruling/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4/1',
+        kind: 'report',
+        report: 'rulingNeeded',
+        value: {
+          cause: 'stale',
+          findings: [
+            "The pull request's head moved to fffffffffffffffffffffffffffffffffffffff1 before the merge. Check the head, then push.",
+          ],
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+          reply: 'ruling',
+        },
+      },
+      {
+        key: 'ruling/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4/2',
+        kind: 'report',
+        report: 'rulingNeeded',
+        value: {
+          cause: 'stale',
+          findings: [
+            "The pull request's head moved to fffffffffffffffffffffffffffffffffffffff1 before the merge. Check the head, then push.",
+          ],
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+          pullRequest: {
+            number: 31,
+            repo: 'example/notes',
+          },
+          reply: 'ruling',
+        },
+      },
+    ],
+    verdict: {
+      kind: 'waiting',
+    },
   });
 });

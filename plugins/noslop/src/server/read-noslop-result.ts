@@ -36,14 +36,13 @@ const noslopResultSchema = z.object({
   unjudgedFixes: z.array(unjudgedFixSchema).default([]),
 });
 
-// the latest answer in the finding's thread, which an older noslop leaves out
-const answerSchema = z.object({ kind: z.string(), value: z.string() });
-
 const openFindingSchema = z.object({
   id: z.string(),
   title: z.string(),
   reason: z.string(),
-  answer: answerSchema.optional(),
+
+  // parsed apart, so an answer it can't read only shortens the finding's line
+  answer: z.unknown().optional(),
 });
 
 const noslopCheckSchema = z.object({
@@ -205,16 +204,21 @@ function collectFindings(result: NoslopResult, check: NoslopCheck): string[] {
   ];
 }
 
+// the latest answer in the finding's thread, which an older noslop leaves out
+const answerSchema = z.object({ kind: z.string(), value: z.string() });
+
 // What a finding's line ends with when the check gives its latest answer, so a reader sees both
 // sides. Only a `fixed` answer may have no value.
-function formatAnswer(answer: z.output<typeof answerSchema> | undefined): string {
-  if (answer === undefined) {
+function formatAnswer(answer: unknown): string {
+  const parsed = answerSchema.safeParse(answer);
+
+  if (!parsed.success) {
     return '';
   }
 
-  const value = answer.value === '' ? '' : `: ${answer.value}`;
+  const value = parsed.data.value === '' ? '' : `: ${parsed.data.value}`;
 
-  return ` (latest answer, ${answer.kind}${value})`;
+  return ` (latest answer, ${parsed.data.kind}${value})`;
 }
 
 // The findings the check holds open that the review's own lines don't name, each with the reason
