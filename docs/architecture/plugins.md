@@ -300,17 +300,17 @@ fails on stale glue.
 The tests fake noslop with the JSON it prints, and GitHub at the HTTP boundary. `mocks/network.ts`
 is the test process's one mock network, from the bun test preload, with the fake GitHub that
 `createFakeGitHub` from `@zgeoff/testing/github` builds. In each test, seed the repos, commits and
-pull requests that the fake answers with, and each token the test sends, because the fake answers
-401 to a token it doesn't know.
+pull requests that the fake answers with. Seed each token the test sends too, because the fake
+answers 401 to a token it doesn't know.
 
 The atc plug-in's tests run the real gateway client against a stand-in gateway that
 `@zgeoff/boxxy-atc/test-utils/atc-gateway-handlers` exports. The stand-in serves the headless
 session calls and `session.message` through atc's own fleet contract. Like atc, it holds each keyed
 spawn, submit and message once per grant and key, and answers `idempotency_conflict` for a key
 resent with another payload. A resent spawn or submit answers the first send's turn. When a test
-resends a message that the stand-in took, it gets the first one's ID with the status `queued`,
-because the stand-in never delivers a message. atc answers the message's current status. The
-stand-in also refuses these calls, as atc's gateway does: a caller of another major version
+resends a message that the stand-in took, the test gets the first message's ID with the status
+`queued`, because the stand-in never delivers a message. atc answers the message's current status.
+The stand-in also refuses these calls, as atc's gateway does: a caller of another major version
 (`protocol_mismatch`), a new message to a session whose process is gone (`session_dead`), a forget
 of a pinned session (`session_pinned`), and a forget of a live session that doesn't ask to stop it
 (`session_live`). The same message sent again after `session_dead` answers `outcome_unknown`, and
