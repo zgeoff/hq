@@ -1,8 +1,9 @@
-import { FLEET_CONTRACT } from '@atcx/contract';
+import { FLEET_CONTRACT, GATEWAY_MAJOR_HEADER } from '@atcx/contract';
 import type { FleetErrorMap, TurnEnd } from '@atcx/contract';
 import { implement } from '@orpc/server';
 import { RPCHandler } from '@orpc/server/fetch';
 import { HttpResponse, http } from 'msw';
+import { buildAtcRPCOptions, isAtcMajor } from './build-atc-rpc-options.ts';
 
 export const atcGatewayURL = 'https://atc-gateway.example.test';
 
@@ -11,6 +12,11 @@ interface FakeGrant {
 
   // atc's fleet scopes, such as `message`
   readonly scopes: readonly string[];
+}
+
+interface RequestContext {
+  readonly grant: FakeGrant;
+  readonly isMajorMatching: boolean;
 }
 
 interface SentMessage {
@@ -47,6 +53,7 @@ interface FakeSession {
   readonly host: string | null;
   readonly createdAt: number;
   readonly turns: FakeTurn[];
+  readonly pinned: boolean;
   alive: boolean;
 }
 
@@ -87,12 +94,15 @@ const sessions = new Map<string, FakeSession>();
 // by `<token> <procedure> <key>`
 const keyedAnswers = new Map<string, KeyedAnswer>();
 
+// by `<token> <key>`, the payload of each message refused as `session_dead`
+const refusedMessages = new Map<string, string>();
+
 // every message the gateway posted, in order
 export const sentMessages: SentMessage[] = [];
 
 // every spawn that started a session, in order
 export const spawnRequests: SpawnRequest[] = [];
-const fleet = implement(FLEET_CONTRACT).$context<{ readonly grant: FakeGrant }>();
+const fleet = implement(FLEET_CONTRACT).$context<RequestContext>();
 
 const spawn = fleet.session.spawn.handler((call) => {
   takeRefusal(call, 'session.spawn', 'spawn');
@@ -119,6 +129,7 @@ const spawn = fleet.session.spawn.handler((call) => {
     host: input.target === undefined ? null : `imp-${sessions.size + 1}`,
     createdAt: Date.now(),
     turns: [{ number: 1, prompt: input.prompt, idempotencyKey: input.idempotencyKey, end: null }],
+    pinned: false,
     alive: true,
   };
 
@@ -231,6 +242,7 @@ const kill = fleet.session.kill.handler((call) => {
   takeRefusal(call, 'session.kill', 'kill');
 
   const session = readSession(call, call.input.session);
+  const stopped = session.alive;
 
   for (const turn of session.turns) {
     turn.end ??= {
@@ -243,7 +255,7 @@ const kill = fleet.session.kill.handler((call) => {
 
   session.alive = false;
 
-  return { stopped: true };
+  return { stopped };
 });
 
 // A forget of a session on an imp answers a confirm token first, and destroys the imp when the
@@ -252,6 +264,22 @@ const forget = fleet.session.forget.handler((call) => {
   takeRefusal(call, 'session.forget', 'kill');
 
   const session = readSession(call, call.input.session);
+
+  // atc checks the pin first, and a request to stop the session doesn't lift it
+  if (session.pinned) {
+    throw call.errors.session_pinned({
+      message: `session ${session.id} is pinned; unpin it before forgetting it`,
+      data: { session: session.id },
+    });
+  }
+
+  if (session.alive && call.input.stop !== true) {
+    throw call.errors.session_live({
+      message: `session ${session.id} is live; stop it before forgetting it`,
+      data: { session: session.id },
+    });
+  }
+
   const confirmToken = `confirm-${session.id}`;
 
   if (session.host !== null && call.input.confirmToken !== confirmToken) {
@@ -270,7 +298,9 @@ const forget = fleet.session.forget.handler((call) => {
 const message = fleet.session.message.handler((call) => {
   takeRefusal(call, 'session.message', 'message');
 
-  if (!qualifiedSessionPattern.test(call.input.session) || !sessions.has(call.input.session)) {
+  const session = sessions.get(call.input.session);
+
+  if (!qualifiedSessionPattern.test(call.input.session) || session === undefined) {
     throw call.errors.no_such_session({ message: `no session '${call.input.session}'` });
   }
 
@@ -283,6 +313,32 @@ const message = fleet.session.message.handler((call) => {
   const held = sentMessages[index];
 
   if (held === undefined) {
+    const refusedKey = `${call.context.grant.token} ${call.input.idempotencyKey}`;
+    const payload = JSON.stringify({ session: call.input.session, text: call.input.text });
+    const refused = refusedMessages.get(refusedKey);
+
+    if (refused !== undefined && refused !== payload) {
+      throw call.errors.idempotency_conflict({
+        message: `idempotency key '${call.input.idempotencyKey}' was first used with a different session.message payload`,
+      });
+    }
+
+    // atc's gateway sends a key to run only once, and its daemon keeps no key it refused
+    if (refused !== undefined) {
+      throw call.errors.outcome_unknown({
+        message: `the session.message under idempotency key '${call.input.idempotencyKey}' may or may not have taken effect`,
+      });
+    }
+
+    // only a new key meets the check, so a held key is answered after its session's process is gone
+    if (!session.alive) {
+      refusedMessages.set(refusedKey, payload);
+
+      throw call.errors.session_dead({
+        message: `session '${call.input.session}' has no live process`,
+      });
+    }
+
     sentMessages.push({
       token: call.context.grant.token,
       session: call.input.session,
@@ -290,7 +346,7 @@ const message = fleet.session.message.handler((call) => {
       idempotencyKey: call.input.idempotencyKey,
     });
 
-    return { message: `message-${sentMessages.length}`, status: 'delivered' as const };
+    return { message: `message-${sentMessages.length}`, status: 'queued' as const };
   }
 
   if (held.session !== call.input.session || held.text !== call.input.text) {
@@ -299,10 +355,13 @@ const message = fleet.session.message.handler((call) => {
     });
   }
 
-  return { message: `message-${index + 1}`, status: 'delivered' as const };
+  return { message: `message-${index + 1}`, status: 'queued' as const };
 });
 
-const rpc = new RPCHandler({ session: { spawn, submit, get, kill, forget, message } });
+const rpc = new RPCHandler(
+  { session: { spawn, submit, get, kill, forget, message } },
+  buildAtcRPCOptions<RequestContext>(),
+);
 
 // A small atc gateway that serves the headless session calls and `session.message` through atc's
 // own fleet contract. Like atc, it holds each keyed call once per grant and key. A headless turn
@@ -317,7 +376,13 @@ export const atcGatewayHandlers = [
       return new HttpResponse(null, { status: 401, headers: { 'www-authenticate': 'Bearer' } });
     }
 
-    const handled = await rpc.handle(request, { prefix: '/rpc', context: { grant } });
+    const handled = await rpc.handle(request, {
+      prefix: '/rpc',
+      context: {
+        grant,
+        isMajorMatching: isAtcMajor(request.headers.get(GATEWAY_MAJOR_HEADER)),
+      },
+    });
 
     return handled.matched ? handled.response : HttpResponse.json(null, { status: 404 });
   }),
@@ -328,7 +393,7 @@ export function seedAtcGrant(grant: FakeGrant): void {
 }
 
 // Seeds a live session by the qualified ID that atc's `session.list` returns.
-export function seedAtcSession(id: string): void {
+export function seedAtcSession(id: string, options: { readonly pinned?: boolean } = {}): void {
   sessions.set(id, {
     id,
     mode: 'pty',
@@ -338,6 +403,7 @@ export function seedAtcSession(id: string): void {
     host: null,
     createdAt: Date.now(),
     turns: [],
+    pinned: options.pinned === true,
     alive: true,
   });
 }
@@ -391,6 +457,7 @@ export function resetAtcGateway(): void {
   sessions.clear();
   repos.clear();
   keyedAnswers.clear();
+  refusedMessages.clear();
   refusals.clear();
   lostReplies.clear();
   hiddenWorkspaces.clear();
@@ -467,7 +534,7 @@ function describeSession(session: FakeSession) {
     state: pickSessionState(session),
     lastMsg: '',
     agent: session.agent,
-    pinned: false,
+    pinned: session.pinned,
     lastAttachedAt: 0,
     repoRoot: '',
     namedBy: 'auto',
