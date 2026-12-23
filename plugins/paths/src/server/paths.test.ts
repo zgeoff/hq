@@ -74,7 +74,7 @@ test("it lists a renamed file's two paths, at the head it read", async () => {
     touched: ['github:pull_request:9001'],
   });
 
-  expect(github.requests).toSatisfyAll((sent) => sent.method === 'GET');
+  expect(github.requests.filter((sent) => sent.method !== 'GET')).toStrictEqual([]);
 });
 
 test('it fails when the pull request moved past the requested head', async () => {
@@ -257,7 +257,7 @@ test('it lists the files of the requested head when pushes move the head away an
     touched: ['github:pull_request:9001'],
   });
 
-  expect(github.requests).toSatisfyAll((sent) => sent.method === 'GET');
+  expect(github.requests.filter((sent) => sent.method !== 'GET')).toStrictEqual([]);
 });
 
 test('it says when GitHub cut the list short', async () => {
@@ -309,5 +309,5 @@ test('it says when GitHub cut the list short', async () => {
     touched: ['github:pull_request:9001'],
   });
 
-  expect(github.requests).toSatisfyAll((sent) => sent.method === 'GET');
+  expect(github.requests.filter((sent) => sent.method !== 'GET')).toStrictEqual([]);
 });
