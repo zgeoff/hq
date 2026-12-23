@@ -22,8 +22,23 @@ const callSchema = z.object({
 const anchorSchema = z.object({ path: z.string(), startLine: z.number() });
 const findingSchema = z.object({ id: z.string(), title: z.string(), anchor: anchorSchema });
 const failedCallSchema = z.object({ id: z.string(), reason: z.string() });
-const fixCheckSchema = z.object({ findingID: z.string(), fixed: z.boolean(), reason: z.string() });
-const unjudgedFixSchema = z.object({ findingID: z.string(), reason: z.string() });
+
+// the answer noslop judged, which is a reason unless its kind is `fixed`
+const judgedAnswerSchema = z.object({ kind: z.string() });
+
+const fixCheckSchema = z.object({
+  findingID: z.string(),
+  fixed: z.boolean(),
+  reason: z.string(),
+  answer: judgedAnswerSchema.optional(),
+});
+
+const unjudgedFixSchema = z.object({
+  findingID: z.string(),
+  reason: z.string(),
+  answer: judgedAnswerSchema.optional(),
+});
+
 const pullRequestSchema = z.object({ owner: z.string(), repo: z.string(), number: z.number() });
 
 const noslopResultSchema = z.object({
@@ -116,10 +131,11 @@ export async function readNoslopResult(
     };
   }
 
+  // a reason or an answer can run over several lines, and each finding is one
   const findings = [
     ...collectFindings(result, check.data),
     ...collectOpenFindings(result, check.data),
-  ];
+  ].map((finding) => finding.replaceAll(/\s*[\n\r\p{Zl}\p{Zp}]\s*/gu, ' '));
 
   if (findings.length > 0) {
     return {
@@ -195,20 +211,20 @@ function collectFindings(result: NoslopResult, check: NoslopCheck): string[] {
       .filter((fix) => !fix.fixed)
       .map(
         (fix) =>
-          `The fix of finding ${fix.findingID} does not hold: ${fix.reason}${answers.get(fix.findingID) ?? ''}`,
+          `${isReason(fix.answer) ? `noslop did not accept the reason on finding ${fix.findingID}` : `The fix of finding ${fix.findingID} does not hold`}: ${fix.reason}${answers.get(fix.findingID) ?? ''}`,
       ),
     ...result.unjudgedFixes.map(
       (fix) =>
-        `noslop could not judge the fix of finding ${fix.findingID}: ${fix.reason}${answers.get(fix.findingID) ?? ''}`,
+        `noslop could not judge the ${isReason(fix.answer) ? 'reason on' : 'fix of'} finding ${fix.findingID}: ${fix.reason}${answers.get(fix.findingID) ?? ''}`,
     ),
   ];
 }
 
 // the latest answer in the finding's thread, which an older noslop leaves out
-const answerSchema = z.object({ kind: z.string(), value: z.string() });
+const answerSchema = z.object({ kind: z.string(), text: z.string() });
 
 // What a finding's line ends with when the check gives its latest answer, so a reader sees both
-// sides. Only a `fixed` answer may have no value.
+// sides. Only a `fixed` answer may have empty text.
 function formatAnswer(answer: unknown): string {
   const parsed = answerSchema.safeParse(answer);
 
@@ -216,9 +232,14 @@ function formatAnswer(answer: unknown): string {
     return '';
   }
 
-  const value = parsed.data.value === '' ? '' : `: ${parsed.data.value}`;
+  const text = parsed.data.text === '' ? '' : `: ${parsed.data.text}`;
 
-  return ` (latest answer, ${parsed.data.kind}${value})`;
+  return ` (latest answer, ${parsed.data.kind}${text})`;
+}
+
+// a check that names no answer read a `fixed` one
+function isReason(answer: z.output<typeof judgedAnswerSchema> | undefined): boolean {
+  return answer !== undefined && answer.kind !== 'fixed';
 }
 
 // The findings the check holds open that the review's own lines don't name, each with the reason
