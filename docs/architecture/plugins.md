@@ -299,8 +299,9 @@ fails on stale glue.
 
 The tests fake noslop with the JSON it prints, and GitHub at the HTTP boundary. `mocks/network.ts`
 is the test process's one mock network, from the bun test preload, with the fake GitHub that
-`@zgeoff/boxxy-paths/test-utils/github-handlers` exports. In each test, seed the pull requests that
-the fake answers with.
+`createFakeGitHub` from `@zgeoff/testing/github` builds. In each test, seed the repos, commits and
+pull requests that the fake answers with, and each token the test sends, because the fake answers
+401 to a token it doesn't know.
 
 The atc plug-in's tests run the real gateway client against a stand-in gateway that
 `@zgeoff/boxxy-atc/test-utils/atc-gateway-handlers` exports. The stand-in serves the headless
@@ -315,8 +316,7 @@ forget of a live session that doesn't ask to stop it (`session_live`). The same 
 after `session_dead` answers `outcome_unknown`, and another text under its key answers
 `idempotency_conflict`. In each test, seed the grant, the repos and the sessions the stand-in
 answers for. To end a headless turn, call `endAtcTurn`. To make a call fail, call `refuseAtcCall`.
-The fake GitHub answers the worker's read of a repo's default branch, from the repos a test seeds
-with `seedRepo`.
+The fake GitHub answers the worker's read of a repo's default branch.
 
 The bug flow's tests run triage and the build on the atc worker against the stand-in, with each
 start request built from the flow's evaluation as dispatch builds it.

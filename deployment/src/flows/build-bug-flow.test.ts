@@ -15,10 +15,10 @@ import {
   spawnRequests,
 } from '@zgeoff/boxxy-atc/test-utils/atc-gateway-handlers';
 import { buildMockTurnUsage } from '@zgeoff/boxxy-atc/test-utils/build-mock-turn-usage';
-import { seedRepo } from '@zgeoff/boxxy-paths/test-utils/github-handlers';
 import { registerTestCleanup } from '@zgeoff/testing';
 import { createTempDir } from '@zgeoff/testing/fs';
 import invariant from 'tiny-invariant';
+import { github } from '../../../mocks/network.ts';
 import deployment from '../index.ts';
 import { buildBugV2 } from '../recipes/build-bug-v2.ts';
 import { triageV3 } from '../recipes/triage-v3.ts';
@@ -1663,7 +1663,9 @@ test("it runs a bug's triage on the atc worker through dispatch, and files the b
   const ctx = await setupTest();
 
   seedAtcGrant({ token: 'boxxy-token', scopes: ['spawn', 'read', 'kill', 'message'] });
-  seedRepo({ repo: 'example/notes', defaultBranch: 'main' });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
+  github.repos.seed({ fullName: 'example/notes', defaultBranch: 'main' });
 
   seedAtcRepo({
     url: 'https://github.com/example/notes.git',
@@ -1729,7 +1731,9 @@ test("it runs a bug's build on the atc worker through dispatch, and wants the re
   const ctx = await setupTest();
 
   seedAtcGrant({ token: 'boxxy-token', scopes: ['spawn', 'read', 'kill', 'message'] });
-  seedRepo({ repo: 'example/notes', defaultBranch: 'master' });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
+  github.repos.seed({ fullName: 'example/notes', defaultBranch: 'master' });
 
   seedAtcRepo({
     url: 'https://github.com/example/notes.git',
@@ -1821,7 +1825,9 @@ test("it returns a build attempt that atc ends at the account's usage limit, and
   const ctx = await setupTest();
 
   seedAtcGrant({ token: 'boxxy-token', scopes: ['spawn', 'read', 'kill', 'message'] });
-  seedRepo({ repo: 'example/notes', defaultBranch: 'main' });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
+  github.repos.seed({ fullName: 'example/notes', defaultBranch: 'main' });
 
   seedAtcRepo({
     url: 'https://github.com/example/notes.git',

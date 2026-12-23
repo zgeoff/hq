@@ -38,7 +38,6 @@
   "devDependencies": {
     "@atcx/contract": "catalog:",
     "@orpc/server": "catalog:",
-    "@zgeoff/boxxy-paths": "workspace:*",
     "msw": "catalog:"
   },
   "peerDependencies": {

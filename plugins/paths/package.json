@@ -17,8 +17,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./server": "./src/server/index.ts",
-    "./test-utils/*": "./src/test-utils/*.ts"
+    "./server": "./src/server/index.ts"
   },
   "publishConfig": {
     "access": "public"
@@ -32,16 +31,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@zgeoff/testing": "catalog:",
     "msw": "catalog:"
-  },
-  "peerDependencies": {
-    "msw": "catalog:"
-  },
-  "peerDependenciesMeta": {
-    "msw": {
-      "optional": true
-    }
   },
   "engines": {
     "bun": ">=1.3"

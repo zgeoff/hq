@@ -87,7 +87,6 @@
     "@tsconfig/strictest": "catalog:",
     "@types/bun": "catalog:",
     "@zgeoff/boxxy-atc": "workspace:*",
-    "@zgeoff/boxxy-paths": "workspace:*",
     "@zgeoff/bun-test-extended": "catalog:",
     "@zgeoff/chex": "catalog:",
     "@zgeoff/commitlint-config": "catalog:",

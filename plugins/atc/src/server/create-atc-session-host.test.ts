@@ -1,9 +1,8 @@
 import { expect, test } from 'bun:test';
 import type { TurnEnd } from '@atcx/contract';
 import type { Reading, StartOutcome, StartRequest } from '@boxxy/model';
-import { seedRepo } from '@zgeoff/boxxy-paths/test-utils/github-handlers';
 import { http } from 'msw';
-import { network } from '../../../../mocks/network.ts';
+import { github, network } from '../../../../mocks/network.ts';
 import {
   atcGatewayURL,
   endAtcTurn,
@@ -42,7 +41,9 @@ test("it spawns a headless session named for the step and item, on the recipe's 
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read', 'kill', 'message'] });
-  seedRepo({ repo: 'acme/notes', defaultBranch: 'master' });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
+  github.repos.seed({ fullName: 'acme/notes', defaultBranch: 'master' });
 
   seedAtcRepo({
     url: 'https://github.com/acme/notes.git',
@@ -120,7 +121,9 @@ test("it adds the try's branch rule after the prompt on a try", async () => {
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'worker-token', scopes: ['spawn'] });
-  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
+  github.repos.seed({ fullName: 'acme/notes', defaultBranch: 'main' });
 
   seedAtcRepo({
     url: 'https://github.com/acme/notes.git',
@@ -142,7 +145,9 @@ test('it answers a start sent again under the same attempt with the session and 
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'worker-token', scopes: ['spawn'] });
-  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
+  github.repos.seed({ fullName: 'acme/notes', defaultBranch: 'main' });
 
   seedAtcRepo({
     url: 'https://github.com/acme/notes.git',
@@ -166,7 +171,9 @@ test('it answers unknown on outcome_unknown, and the attempt reads gone so dispa
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read'] });
-  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
+  github.repos.seed({ fullName: 'acme/notes', defaultBranch: 'main' });
 
   seedAtcRepo({
     url: 'https://github.com/acme/notes.git',
@@ -190,7 +197,9 @@ test('it answers unknown when atc starts the session and the reply is lost, and 
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read'] });
-  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
+  github.repos.seed({ fullName: 'acme/notes', defaultBranch: 'main' });
 
   seedAtcRepo({
     url: 'https://github.com/acme/notes.git',
@@ -215,7 +224,9 @@ test('it stops a session that atc started with no turn, and refuses the start', 
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read', 'kill'] });
-  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
+  github.repos.seed({ fullName: 'acme/notes', defaultBranch: 'main' });
 
   seedAtcRepo({
     url: 'https://github.com/acme/notes.git',
@@ -241,7 +252,9 @@ test('it stops a session that atc started with no checked-out commit, and refuse
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read', 'kill'] });
-  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
+  github.repos.seed({ fullName: 'acme/notes', defaultBranch: 'main' });
 
   seedAtcRepo({
     url: 'https://github.com/acme/notes.git',
@@ -309,7 +322,10 @@ test.each<[Parameters<typeof refuseAtcCall>[1], StartOutcome]>([
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'worker-token', scopes: ['spawn'] });
-  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
+  github.repos.seed({ fullName: 'acme/notes', defaultBranch: 'main' });
+
   refuseAtcCall('session.spawn', code);
 
   const answer = await ctx.start(buildMockStartRequest());
@@ -321,6 +337,8 @@ test('it returns the attempt when GitHub answers no default branch for the repo'
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'worker-token', scopes: ['spawn'] });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
 
   const answer = await ctx.start(buildMockStartRequest());
 
@@ -355,7 +373,9 @@ test.each<[string, StartRequest['continues']]>([
     const requests: string[] = [];
 
     seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read'] });
-    seedRepo({ repo: 'other-org/pty', defaultBranch: 'main' });
+
+    github.tokens.seed({ token: 'github-token', user: 'mira' });
+    github.repos.seed({ fullName: 'other-org/pty', defaultBranch: 'main' });
 
     seedAtcRepo({
       url: 'https://github.com/other-org/pty.git',
@@ -403,7 +423,9 @@ test('it submits a continue as the next turn of the session it continues', async
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read'] });
-  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
+  github.repos.seed({ fullName: 'acme/notes', defaultBranch: 'main' });
 
   seedAtcRepo({
     url: 'https://github.com/acme/notes.git',
@@ -445,7 +467,9 @@ test('it answers unknown when a submit reaches atc and the reply is lost, and th
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read'] });
-  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
+  github.repos.seed({ fullName: 'acme/notes', defaultBranch: 'main' });
 
   seedAtcRepo({
     url: 'https://github.com/acme/notes.git',
@@ -481,7 +505,9 @@ test('it answers unknown when a submit started a turn and the read of its commit
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read', 'kill'] });
-  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
+  github.repos.seed({ fullName: 'acme/notes', defaultBranch: 'main' });
 
   seedAtcRepo({
     url: 'https://github.com/acme/notes.git',
@@ -517,7 +543,9 @@ test('it refuses the start when the session a submit reached is gone before the 
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read', 'kill'] });
-  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
+  github.repos.seed({ fullName: 'acme/notes', defaultBranch: 'main' });
 
   seedAtcRepo({
     url: 'https://github.com/acme/notes.git',
@@ -554,7 +582,9 @@ test('it stops the turn a submit started and refuses the start when atc refuses 
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read', 'kill'] });
-  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
+  github.repos.seed({ fullName: 'acme/notes', defaultBranch: 'main' });
 
   seedAtcRepo({
     url: 'https://github.com/acme/notes.git',
@@ -602,7 +632,9 @@ test.each<[string, () => void, string]>([
     const ctx = setupTest();
 
     seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read', 'kill'] });
-    seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+    github.tokens.seed({ token: 'github-token', user: 'mira' });
+    github.repos.seed({ fullName: 'acme/notes', defaultBranch: 'main' });
 
     seedAtcRepo({
       url: 'https://github.com/acme/notes.git',
@@ -648,7 +680,9 @@ test('it spawns a fresh session when the session a continue names is not one the
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read'] });
-  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
+  github.repos.seed({ fullName: 'acme/notes', defaultBranch: 'main' });
 
   seedAtcRepo({
     url: 'https://github.com/acme/notes.git',
@@ -682,7 +716,9 @@ test.each<['no_such_session' | 'session_dead']>([['no_such_session'], ['session_
     const ctx = setupTest();
 
     seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read'] });
-    seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+    github.tokens.seed({ token: 'github-token', user: 'mira' });
+    github.repos.seed({ fullName: 'acme/notes', defaultBranch: 'main' });
 
     seedAtcRepo({
       url: 'https://github.com/acme/notes.git',
@@ -793,7 +829,9 @@ test.each<[string, TurnEnd, Reading]>([
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read'] });
-  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
+  github.repos.seed({ fullName: 'acme/notes', defaultBranch: 'main' });
 
   seedAtcRepo({
     url: 'https://github.com/acme/notes.git',
@@ -813,7 +851,9 @@ test('it reads a running turn as going, with no usage', async () => {
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read'] });
-  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
+  github.repos.seed({ fullName: 'acme/notes', defaultBranch: 'main' });
 
   seedAtcRepo({
     url: 'https://github.com/acme/notes.git',
@@ -835,7 +875,9 @@ test('it reads an attempt at its own turn after a later attempt continues the se
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read'] });
-  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
+  github.repos.seed({ fullName: 'acme/notes', defaultBranch: 'main' });
 
   seedAtcRepo({
     url: 'https://github.com/acme/notes.git',
@@ -871,7 +913,9 @@ test('it reads an attempt whose session atc no longer lists as gone', async () =
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read'] });
-  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
+  github.repos.seed({ fullName: 'acme/notes', defaultBranch: 'main' });
 
   seedAtcRepo({
     url: 'https://github.com/acme/notes.git',
@@ -891,7 +935,9 @@ test('it stops the session and keeps it listed, so the attempt reads stopped', a
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read', 'kill'] });
-  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
+  github.repos.seed({ fullName: 'acme/notes', defaultBranch: 'main' });
 
   seedAtcRepo({
     url: 'https://github.com/acme/notes.git',
@@ -913,7 +959,9 @@ test('it forgets the session, sending back the token that confirms its imp is de
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read', 'kill'] });
-  seedRepo({ repo: 'acme/notes', defaultBranch: 'main' });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
+  github.repos.seed({ fullName: 'acme/notes', defaultBranch: 'main' });
 
   seedAtcRepo({
     url: 'https://github.com/acme/notes.git',

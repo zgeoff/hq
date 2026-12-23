@@ -11,7 +11,6 @@
         "@tsconfig/strictest": "catalog:",
         "@types/bun": "catalog:",
         "@zgeoff/boxxy-atc": "workspace:*",
-        "@zgeoff/boxxy-paths": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/chex": "catalog:",
         "@zgeoff/commitlint-config": "catalog:",
@@ -70,7 +69,6 @@
       "devDependencies": {
         "@atcx/contract": "catalog:",
         "@orpc/server": "catalog:",
-        "@zgeoff/boxxy-paths": "workspace:*",
         "msw": "catalog:",
       },
       "peerDependencies": {
@@ -127,15 +125,8 @@
         "zod": "catalog:",
       },
       "devDependencies": {
-        "@zgeoff/testing": "catalog:",
         "msw": "catalog:",
       },
-      "peerDependencies": {
-        "msw": "catalog:",
-      },
-      "optionalPeers": [
-        "msw",
-      ],
     },
     "plugins/pepys": {
       "name": "@zgeoff/boxxy-pepys",
