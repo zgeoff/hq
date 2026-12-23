@@ -278,8 +278,13 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
           continue;
         }
 
+        const reason =
+          merged.outcome === 'blocked' || merged.outcome === 'refused'
+            ? `merge ${merged.outcome}: ${merged.value.reason}`
+            : `merge ${merged.outcome}`;
+
         // a merge a setting refused, such as a repo off the merge list, runs again on a retry
-        return hold(`merge ${merged.outcome}`, { retry: mergeKey });
+        return hold(reason, { retry: mergeKey });
       }
 
       return hold('rounds used up');

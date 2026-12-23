@@ -1488,6 +1488,61 @@ test('it holds the item with the name of a merge outcome it cannot act on', asyn
   });
 });
 
+test.each([
+  { outcome: 'blocked', reason: 'the merge job may not write to the repo example/notes' },
+  { outcome: 'refused', reason: 'At least 1 approving review is required.' },
+] as const)(
+  'it holds the item with the reason the merge gave when it was $outcome',
+  async (row) => {
+    const item = {
+      key: 'idea/empty-titles/bug',
+      type: 'bug',
+      title: 'Refuse empty note titles',
+      body: 'Saving a note with an empty title stores it with no title.',
+      fields: {
+        repo: 'example/notes',
+        tell: false,
+        designMode: 'agent',
+        acceptance: [],
+        waitsFor: [],
+        rollout: null,
+      },
+    };
+
+    const history = buildHistory(buildBugFlow)
+      .done('build', 'build/1', 'built', {
+        pullRequest: { repo: 'example/notes', number: 12 },
+        head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+        evidence: [],
+        openItems: [],
+        unusual: null,
+        friction: [],
+      })
+      .done('review', 'review/1', 'passed', { head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11' })
+      .done(
+        'changedPaths',
+        'changed-paths/example/notes/12/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+        'listed',
+        {
+          head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+          paths: ['src/save-note.ts'],
+          truncated: false,
+        },
+      )
+      .done('merge', 'merge/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11/1', row.outcome, {
+        reason: row.reason,
+      });
+
+    const evaluation = await evaluate({ flow: buildBugFlow, item, history });
+
+    expect(evaluation.verdict).toStrictEqual({
+      kind: 'hold',
+      reason: `merge ${row.outcome}: ${row.reason}`,
+      key: 'merge/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11/1',
+    });
+  },
+);
+
 test("it holds on the merge's key once each attempt stalls, so a person can retry the merge", async () => {
   const item = {
     key: 'idea/empty-titles/bug',
