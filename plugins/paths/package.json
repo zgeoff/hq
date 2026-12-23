@@ -1,6 +1,6 @@
 {
   "name": "@zgeoff/boxxy-paths",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "A boxxy plug-in that serves the changed-paths step by asking GitHub for the paths a pull request changed",
   "homepage": "https://github.com/zgeoff/hq/tree/main/plugins/paths#readme",
   "bugs": "https://github.com/zgeoff/hq/issues",
