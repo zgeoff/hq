@@ -98,7 +98,7 @@
     },
     "plugins/noslop": {
       "name": "@zgeoff/boxxy-noslop",
-      "version": "2.1.1",
+      "version": "2.1.2",
       "dependencies": {
         "@boxxy/github": "catalog:",
         "@boxxy/kit": "catalog:",
