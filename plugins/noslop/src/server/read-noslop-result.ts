@@ -36,7 +36,15 @@ const noslopResultSchema = z.object({
   unjudgedFixes: z.array(unjudgedFixSchema).default([]),
 });
 
-const openFindingSchema = z.object({ id: z.string(), title: z.string(), reason: z.string() });
+// the latest answer in the finding's thread, which an older noslop leaves out
+const answerSchema = z.object({ kind: z.string(), value: z.string() });
+
+const openFindingSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  reason: z.string(),
+  answer: answerSchema.optional(),
+});
 
 const noslopCheckSchema = z.object({
   conclusion: z.enum(['success', 'failure']),
@@ -109,7 +117,10 @@ export async function readNoslopResult(
     };
   }
 
-  const findings = [...collectFindings(result), ...collectOpenFindings(result, check.data)];
+  const findings = [
+    ...collectFindings(result, check.data),
+    ...collectOpenFindings(result, check.data),
+  ];
 
   if (findings.length > 0) {
     return {
@@ -171,21 +182,40 @@ function collectModelUsage(calls: NoslopResult['calls']): ModelUsage[] {
   return [...byModel.values()];
 }
 
-function collectFindings(result: NoslopResult): string[] {
+type NoslopCheck = z.output<typeof noslopCheckSchema>;
+
+function collectFindings(result: NoslopResult, check: NoslopCheck): string[] {
+  const answers = new Map(check.open.map((finding) => [finding.id, formatAnswer(finding.answer)]));
+
   return [
     ...result.findings.map(
-      (finding) => `${finding.anchor.path}:${finding.anchor.startLine} ${finding.title}`,
+      (finding) =>
+        `${finding.anchor.path}:${finding.anchor.startLine} ${finding.title}${answers.get(finding.id) ?? ''}`,
     ),
     ...result.fixChecks
-      .filter((check) => !check.fixed)
-      .map((check) => `The fix of finding ${check.findingID} does not hold: ${check.reason}`),
+      .filter((fix) => !fix.fixed)
+      .map(
+        (fix) =>
+          `The fix of finding ${fix.findingID} does not hold: ${fix.reason}${answers.get(fix.findingID) ?? ''}`,
+      ),
     ...result.unjudgedFixes.map(
-      (fix) => `noslop could not judge the fix of finding ${fix.findingID}: ${fix.reason}`,
+      (fix) =>
+        `noslop could not judge the fix of finding ${fix.findingID}: ${fix.reason}${answers.get(fix.findingID) ?? ''}`,
     ),
   ];
 }
 
-type NoslopCheck = z.output<typeof noslopCheckSchema>;
+// What a finding's line ends with when the check gives its latest answer, so a reader sees both
+// sides. Only a `fixed` answer may have no value.
+function formatAnswer(answer: z.output<typeof answerSchema> | undefined): string {
+  if (answer === undefined) {
+    return '';
+  }
+
+  const value = answer.value === '' ? '' : `: ${answer.value}`;
+
+  return ` (latest answer, ${answer.kind}${value})`;
+}
 
 // The findings the check holds open that the review's own lines don't name, each with the reason
 // noslop gives. A check can also fail with no open finding, such as on a comment it can't read, and
@@ -205,6 +235,6 @@ function collectOpenFindings(result: NoslopResult, check: NoslopCheck): string[]
     .filter((finding) => !named.has(finding.id))
     .map(
       (finding) =>
-        `noslop still holds the finding ${finding.id} open, "${finding.title}": ${finding.reason}. Reply in its thread on the pull request with an answer noslop takes.`,
+        `noslop still holds the finding ${finding.id} open, "${finding.title}": ${finding.reason}. Reply in its thread on the pull request with an answer noslop takes.${formatAnswer(finding.answer)}`,
     );
 }

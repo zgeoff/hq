@@ -835,7 +835,7 @@ test('it runs a fixes review of the new head after review findings sent the buil
   ]);
 });
 
-test('it holds the item on the fourth send-back from review', async () => {
+test('it asks for a ruling on the fourth send-back from review', async () => {
   const item = {
     key: 'idea/empty-titles/bug',
     type: 'bug',
@@ -881,7 +881,10 @@ test('it holds the item on the fourth send-back from review', async () => {
 
   const evaluation = await evaluate({ flow: buildBugFlow, item, history });
 
-  expect(evaluation.verdict).toStrictEqual({ kind: 'hold', reason: 'rounds used up', key: null });
+  expect({ intents: evaluation.intents, awaits: evaluation.awaits }).toMatchObject({
+    intents: [{ kind: 'report', report: 'rulingNeeded', value: { cause: 'review' } }],
+    awaits: ['ruling'],
+  });
 });
 
 test('it asks for an attended design session, with the prompt filled in for the item, and waits for the design', async () => {

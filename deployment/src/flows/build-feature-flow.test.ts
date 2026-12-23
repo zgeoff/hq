@@ -43,7 +43,7 @@ test('it designs a feature first, and starts no build until the design ends', as
   ]);
 });
 
-test("it builds a feature from its design's text and acceptance, and files its follow-ups as ideas", async () => {
+test("it builds a feature from its design's text and acceptance, and files none of its follow-ups", async () => {
   const item = {
     key: 'idea/note-tags/feature',
     type: 'feature',
@@ -89,17 +89,6 @@ test("it builds a feature from its design's text and acceptance, and files its f
       },
       continues: null,
       fields: {},
-    },
-    {
-      kind: 'file',
-      key: 'idea/note-tags/feature/design/follow-up-1',
-      filing: {
-        key: 'idea/note-tags/feature/design/follow-up-1',
-        type: 'idea',
-        title: 'Tag colours',
-        body: 'Let a tag have a colour.',
-        fields: { repo: 'example/web' },
-      },
     },
   ]);
 });

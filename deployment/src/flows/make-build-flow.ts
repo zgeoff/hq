@@ -39,6 +39,15 @@ const reports = {
     paths: lines,
     reply: z.literal('goAhead'),
   }),
+  rulingNeeded: z.object({
+    pullRequest,
+    head: z.string(),
+    cause: z.enum(['review', 'repair', 'stale', 'owner']),
+
+    // the findings still open
+    findings: lines,
+    reply: z.literal('ruling'),
+  }),
   landed: z.object({ pullRequest, commit: z.string() }),
 };
 
@@ -57,13 +66,15 @@ const receives = {
   attendedDesign: attendedDesignMessage,
   designed: designedMessage,
   goAhead,
+
+  // the owner's answer once the rounds run out, with the same parts as a go-ahead
+  ruling: goAhead,
 };
 
+// how many times each cause sends a build back before the flow asks the owner for a ruling
 const sendBackBudget = 3;
-const sendBackCauses = ['review', 'repair', 'stale', 'owner'] as const;
-const roundsMax = 1 + sendBackCauses.length * sendBackBudget;
 
-type SendBackCause = (typeof sendBackCauses)[number];
+type SendBackCause = z.output<typeof reports.rulingNeeded>['cause'];
 
 // the design the build reads, as its text or its location, and the acceptance lines that replace
 // the item's
@@ -71,6 +82,22 @@ interface Designed {
   readonly design: string;
   readonly acceptance: readonly string[];
 }
+
+// the owner's go-ahead for each head, and the key of the report that asks for it once a ruling has
+// set an earlier answer aside
+interface GoAheads {
+  readonly answers: Map<string, GoAhead>;
+  readonly reportKeys: Map<string, string>;
+}
+
+// what comes of a reviewed head: the flow's verdict, or findings for a build or for the owner
+type Landing =
+  | { readonly kind: 'over'; readonly verdict: ReturnType<typeof end> | ReturnType<typeof hold> }
+  | {
+      readonly kind: 'send-back' | 'ask';
+      readonly cause: SendBackCause;
+      readonly findings: readonly string[];
+    };
 
 // One build flow per item type, named `build-<type>`, which differ only in the build recipe. A
 // `feature` runs the design step first, unless its design is attended.
@@ -88,7 +115,12 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
     },
     reports,
     receives,
-    reporters: { designWanted: toJsonl, goAheadNeeded: toJsonl, landed: toJsonl },
+    reporters: {
+      designWanted: toJsonl,
+      goAheadNeeded: toJsonl,
+      rulingNeeded: toJsonl,
+      landed: toJsonl,
+    },
     facts: { 'item.held': [toJsonl] },
     async run(item, steps, tools) {
       for (const waited of item.fields.waitsFor) {
@@ -120,14 +152,16 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
           : [`This item is one repo of the rollout ${item.fields.rollout}.`];
 
       const sendBacks = new Map<SendBackCause, number>();
-      const goAheads = new Map<string, GoAhead>();
+
+      const goAheads: GoAheads = { answers: new Map(), reportKeys: new Map() };
 
       // the open items that earlier rounds filed, each as its repo and title
       const filedItems = new Set<string>();
 
       let findings: string[] = [];
-      let findingsFromReview = false;
+      let isReviewed = false;
       let earlierHead: string | null = null;
+      let rulingsAsked = 0;
 
       const canSendBack = (cause: SendBackCause): boolean => {
         const spent = (sendBacks.get(cause) ?? 0) + 1;
@@ -137,7 +171,8 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
         return spent <= sendBackBudget;
       };
 
-      for (let round = 1; round <= roundsMax; round += 1) {
+      // each pass starts a build under a new key, so the loop stops at the first one with no result
+      for (let round = 1; ; round += 1) {
         const built = await steps.build.start(
           `build/${round}`,
           {
@@ -173,121 +208,121 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
         const reviewKey = `review/${round}`;
         const changedKey = `changed-paths/${builtPullRequest.repo}/${builtPullRequest.number}/${head}`;
 
+        // one full review of the item, then only re-checks of the findings still open
         const [reviewed, changed] = await Promise.all([
           steps.review.start(reviewKey, {
             pullRequest: builtPullRequest,
             head,
             earlierHead,
-            fixes: findingsFromReview,
+            fixes: isReviewed,
           }),
           steps.changedPaths.start(changedKey, { pullRequest: builtPullRequest, head }),
         ]);
 
         earlierHead = head;
 
-        // review's contract: a result for another head ends failed, which the process can't check
-        if (reviewed.outcome === 'changes-requested' && reviewed.value.head === head) {
-          if (!canSendBack('review')) {
-            return hold('rounds used up');
-          }
-
-          findings = reviewed.value.findings;
-          findingsFromReview = true;
-          continue;
+        if (reviewed.outcome !== 'failed') {
+          isReviewed = true;
         }
 
-        if (reviewed.outcome !== 'passed' || changed.outcome !== 'listed') {
+        // review's contract: a result for another head ends failed, which the process can't check
+        const requested =
+          reviewed.outcome === 'changes-requested' && reviewed.value.head === head
+            ? reviewed.value.findings
+            : null;
+
+        if (changed.outcome !== 'listed' || (requested === null && reviewed.outcome !== 'passed')) {
           // changed-paths has no answer but `listed`, so only the review can be the one that failed
           return hold('review or changed-paths failed', { retry: reviewKey });
         }
 
-        findingsFromReview = false;
+        const land = (reviewedHead: string, mergeKey: string): Promise<Landing> =>
+          landHead(
+            {
+              item,
+              pullRequest: builtPullRequest,
+              head,
+              heads: [head, reviewedHead, changed.value.head],
+              ownerHeld: changed.value.paths.filter(isOwnerHeld),
+              isTruncated: changed.value.truncated,
+              mergeKey,
+              goAheads,
+            },
+            steps.merge,
+            tools,
+          );
 
-        if (changed.value.truncated || changed.value.paths.some(isOwnerHeld)) {
-          const at = `${builtPullRequest.repo}/${builtPullRequest.number}/${head}`;
+        let landing: Landing =
+          requested === null && reviewed.outcome === 'passed'
+            ? await land(reviewed.value.head, `merge/${head}/${round}`)
+            : { kind: 'send-back', cause: 'review', findings: requested ?? [] };
 
-          tools.reports.goAheadNeeded.send(`go-ahead/${at}`, {
-            pullRequest: builtPullRequest,
-            head,
-            paths: changed.value.paths.filter(isOwnerHeld),
-            reply: 'goAhead',
-          });
+        // a send-back past its cause's budget asks the owner, as does a re-check he asked for that
+        // found something
+        while (
+          landing.kind === 'ask' ||
+          (landing.kind === 'send-back' && !canSendBack(landing.cause))
+        ) {
+          rulingsAsked += 1;
 
-          let answer = goAheads.get(at);
-
-          if (answer === undefined) {
-            answer = await readSteeringMessage(
-              () => tools.messages.next('goAhead'),
-              (value) => isSameHead(value, builtPullRequest, head),
-            );
-
-            goAheads.set(at, answer);
-          }
+          const answer = await readRuling(
+            {
+              pullRequest: builtPullRequest,
+              head,
+              cause: landing.cause,
+              findings: landing.findings,
+              asked: rulingsAsked,
+            },
+            tools,
+          );
 
           if (answer.decision === 'stop') {
             return end('stopped');
           }
 
+          forgetSendBack(goAheads, nameHead(builtPullRequest, head), rulingsAsked);
+
           if (answer.decision === 'changes') {
-            if (!canSendBack('owner')) {
-              return hold('rounds used up');
-            }
+            sendBacks.clear();
 
-            findings = answer.findings;
-            continue;
+            landing = { kind: 'send-back', cause: 'owner', findings: answer.findings };
+            break;
+          }
+
+          // the owner answered a finding in its thread before he sent this, so judge it again
+          const rechecked = await steps.review.start(`${reviewKey}/ruling-${rulingsAsked}`, {
+            pullRequest: builtPullRequest,
+            head,
+            earlierHead: head,
+            fixes: true,
+          });
+
+          if (rechecked.outcome === 'passed') {
+            landing = await land(
+              rechecked.value.head,
+              `merge/${head}/${round}/ruling-${rulingsAsked}`,
+            );
+          } else {
+            const open =
+              rechecked.outcome === 'changes-requested'
+                ? rechecked.value.findings
+                : landing.findings;
+
+            landing = { kind: 'ask', cause: landing.cause, findings: open };
           }
         }
 
-        const mergeKey = `merge/${head}/${round}`;
-
-        const merged = await steps.merge.start(mergeKey, {
-          pullRequest: builtPullRequest,
-          heads: [head, reviewed.value.head, changed.value.head],
-          checks: [noslopCheck],
-        });
-
-        if (merged.outcome === 'merged') {
-          if (item.fields.tell) {
-            tools.reports.landed.send('landed', {
-              pullRequest: builtPullRequest,
-              commit: merged.value.commit,
-            });
-          }
-
-          return end('merged');
+        if (landing.kind === 'over') {
+          return landing.verdict;
         }
 
-        if (merged.outcome === 'repair') {
-          if (!canSendBack('repair')) {
-            return hold('rounds used up');
-          }
+        findings = [...landing.findings];
 
-          findings = buildRepairFindings(merged.value.cause, merged.value.failed);
-          continue;
+        // changes the owner asked for are new work, so they get a full review
+        if (landing.cause === 'owner') {
+          isReviewed = false;
         }
-
-        if (merged.outcome === 'stale') {
-          if (!canSendBack('stale')) {
-            return hold('rounds used up');
-          }
-
-          findings = [
-            `The pull request's head moved to ${merged.value.head} before the merge. Check the head, then push.`,
-          ];
-
-          continue;
-        }
-
-        const reason =
-          merged.outcome === 'blocked' || merged.outcome === 'refused'
-            ? `merge ${merged.outcome}: ${merged.value.reason}`
-            : `merge ${merged.outcome}`;
-
-        // a merge a setting refused, such as a repo off the merge list, runs again on a retry
-        return hold(reason, { retry: mergeKey });
       }
-
-      return hold('rounds used up');
     },
   });
 }
@@ -324,7 +359,7 @@ async function readAttendedDesign(item: BuildItem, tools: BuildTools): Promise<D
     return { kind: 'dropped', reason: received.reason };
   }
 
-  await fileDesign(describeDesignedFor(item), received, tools.items);
+  await fileDesign(describeDesignedFor(item), received, 'attended', tools.items);
 
   return {
     kind: 'designed',
@@ -346,8 +381,8 @@ function describeDesignedFor(item: BuildItem): DesignedFor {
   };
 }
 
-// Runs the design step, files its parts ready to build and its follow-ups as ideas, and waits for
-// each part the item itself waits on.
+// Runs the design step, files its parts ready to build, and waits for each part the item itself
+// waits on.
 async function runDesign(
   item: BuildItem,
   designStep: StepHandle<typeof design>,
@@ -364,7 +399,7 @@ async function runDesign(
     return { kind: 'held', reason: `design ${ran.outcome}` };
   }
 
-  await fileDesign(describeDesignedFor(item), ran.value, tools.items);
+  await fileDesign(describeDesignedFor(item), ran.value, 'agent', tools.items);
 
   return {
     kind: 'designed',
@@ -402,6 +437,114 @@ function fileOpenItems(report: OpenItemsReport, tools: BuildTools): void {
 
 type PullRequest = z.output<typeof pullRequest>;
 
+interface HeadToLand {
+  readonly item: BuildItem;
+  readonly pullRequest: PullRequest;
+  readonly head: string;
+
+  // the heads the build pushed, the review read and changed-paths listed
+  readonly heads: string[];
+  readonly ownerHeld: string[];
+
+  // GitHub cut the list of changed paths short
+  readonly isTruncated: boolean;
+  readonly mergeKey: string;
+  readonly goAheads: GoAheads;
+}
+
+// Gets the owner's go-ahead for a head that needs one, then merges it.
+async function landHead(
+  target: HeadToLand,
+  mergeStep: StepHandle<typeof merge>,
+  tools: BuildTools,
+): Promise<Landing> {
+  if (target.isTruncated || target.ownerHeld.length > 0) {
+    const answer = await readGoAhead(target, tools);
+
+    if (answer.decision === 'stop') {
+      return { kind: 'over', verdict: end('stopped') };
+    }
+
+    if (answer.decision === 'changes') {
+      return { kind: 'send-back', cause: 'owner', findings: answer.findings };
+    }
+  }
+
+  const merged = await mergeStep.start(target.mergeKey, {
+    pullRequest: target.pullRequest,
+    heads: target.heads,
+    checks: [noslopCheck],
+  });
+
+  if (merged.outcome === 'merged') {
+    if (target.item.fields.tell) {
+      tools.reports.landed.send('landed', {
+        pullRequest: target.pullRequest,
+        commit: merged.value.commit,
+      });
+    }
+
+    return { kind: 'over', verdict: end('merged') };
+  }
+
+  if (merged.outcome === 'repair') {
+    return {
+      kind: 'send-back',
+      cause: 'repair',
+      findings: buildRepairFindings(merged.value.cause, merged.value.failed),
+    };
+  }
+
+  if (merged.outcome === 'stale') {
+    return {
+      kind: 'send-back',
+      cause: 'stale',
+      findings: [
+        `The pull request's head moved to ${merged.value.head} before the merge. Check the head, then push.`,
+      ],
+    };
+  }
+
+  const reason =
+    merged.outcome === 'blocked' || merged.outcome === 'refused'
+      ? `merge ${merged.outcome}: ${merged.value.reason}`
+      : `merge ${merged.outcome}`;
+
+  // a merge a setting refused, such as a repo off the merge list, runs again on a retry
+  return { kind: 'over', verdict: hold(reason, { retry: target.mergeKey }) };
+}
+
+// The go-ahead for a head, asked for once and kept, so a later round on the same head reuses it.
+async function readGoAhead(target: HeadToLand, tools: BuildTools): Promise<GoAhead> {
+  const at = nameHead(target.pullRequest, target.head);
+
+  tools.reports.goAheadNeeded.send(target.goAheads.reportKeys.get(at) ?? `go-ahead/${at}`, {
+    pullRequest: target.pullRequest,
+    head: target.head,
+    paths: target.ownerHeld,
+    reply: 'goAhead',
+  });
+
+  const kept = target.goAheads.answers.get(at);
+
+  if (kept !== undefined) {
+    return kept;
+  }
+
+  const answer = await readSteeringMessage(
+    () => tools.messages.next('goAhead'),
+    (value) => isSameHead(value, target.pullRequest, target.head),
+  );
+
+  target.goAheads.answers.set(at, answer);
+
+  return answer;
+}
+
+function nameHead(target: PullRequest, head: string): string {
+  return `${target.repo}/${target.number}/${head}`;
+}
+
 function isSameHead(answer: GoAhead, target: PullRequest, head: string): boolean {
   return (
     answer.pullRequest.repo === target.repo &&
@@ -414,4 +557,39 @@ function buildRepairFindings(cause: 'conflict' | 'checks-red', failed: readonly 
   return cause === 'conflict'
     ? ['The pull request conflicts with its base branch. Rebase, fix the conflict, then push.']
     : [`These required checks failed at the head: ${failed.join(', ')}. Fix each one, then push.`];
+}
+
+interface RulingAsk {
+  readonly pullRequest: PullRequest;
+  readonly head: string;
+  readonly cause: SendBackCause;
+  readonly findings: readonly string[];
+
+  // how many rulings the item has asked for, this one included
+  readonly asked: number;
+}
+
+// Asks the owner to rule on a head, and waits for his answer to this ask.
+function readRuling(ask: RulingAsk, tools: BuildTools): Promise<GoAhead> {
+  tools.reports.rulingNeeded.send(`ruling/${nameHead(ask.pullRequest, ask.head)}/${ask.asked}`, {
+    pullRequest: ask.pullRequest,
+    head: ask.head,
+    cause: ask.cause,
+    findings: [...ask.findings],
+    reply: 'ruling',
+  });
+
+  return readSteeringMessage(
+    () => tools.messages.next('ruling'),
+    (value) => isSameHead(value, ask.pullRequest, ask.head),
+  );
+}
+
+// A ruling sets aside a go-ahead that sent the build back, so the owner is asked again about that
+// head, under a new key.
+function forgetSendBack(goAheads: GoAheads, at: string, rulingsAsked: number): void {
+  if (goAheads.answers.get(at)?.decision === 'changes') {
+    goAheads.answers.delete(at);
+    goAheads.reportKeys.set(at, `go-ahead/${at}/ruling-${rulingsAsked}`);
+  }
 }
