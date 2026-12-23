@@ -4,8 +4,8 @@ import { atcSession } from '@zgeoff/boxxy-atc';
 import { review } from '@zgeoff/boxxy-noslop';
 
 export const limits = [
-  // one at a time while the review rounds get fixed; set max back to 3 after that
-  defineLimit({ name: 'agent-sessions', max: 1, counts: { worker: atcSession } }),
+  // paused for the boxxy 0.14.7 update; set max back to 1 once it passes its checks
+  defineLimit({ name: 'agent-sessions', max: 0, counts: { worker: atcSession } }),
   defineLimit({ name: 'reviews', max: 4, counts: { step: review } }),
 
   // a merge waiting on CI holds no session
