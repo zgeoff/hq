@@ -84,6 +84,8 @@ test("it spawns a headless session named for the step and item, on the recipe's 
       idempotencyKey: 'att-triage-1',
     },
   ]);
+
+  expect(github.requests).toSatisfyAll((sent) => sent.method === 'GET');
 });
 
 test('it spawns a rerun at the start commit its earlier run recorded', async () => {
@@ -348,6 +350,8 @@ test('it returns the attempt when GitHub answers no default branch for the repo'
     cause: 'host-unavailable',
     reason: 'Error: GitHub answered 404 to GET /repos/acme/notes',
   });
+
+  expect(github.requests).toSatisfyAll((sent) => sent.method === 'GET');
 });
 
 test('it refuses a run that names no repo', async () => {
@@ -374,9 +378,6 @@ test.each<[string, StartRequest['continues']]>([
     const requests: string[] = [];
 
     seedAtcGrant({ token: 'worker-token', scopes: ['spawn', 'read'] });
-
-    github.tokens.seed({ token: 'github-token', user: 'mira' });
-    github.repos.seed({ fullName: 'other-org/pty', defaultBranch: 'main' });
 
     seedAtcRepo({
       url: 'https://github.com/other-org/pty.git',
@@ -462,6 +463,7 @@ test('it submits a continue as the next turn of the session it continues', async
   });
 
   expect(spawnRequests).toHaveLength(1);
+  expect(github.requests).toSatisfyAll((sent) => sent.method === 'GET');
 });
 
 test('it answers unknown when a submit reaches atc and the reply is lost, and the resend answers the turn the first send started', async () => {
