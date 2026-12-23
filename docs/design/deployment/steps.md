@@ -159,8 +159,8 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
    everything the next step needs.
 4. **Finish the item, and file nothing beside it.** A builder fixes every defect it meets in the same
    pull request, and extends `bun verify` there when the setup can't drive the change. It reports
-   work as an open item only when the item isn't finished without it, and either it belongs in
-   another repo, which the item names, or it needs the owner's decision. What an agent notices and
+   work as an open item only when it has to be done in another repo, which the item names, and the
+   item isn't finished without it. It makes each open decision itself and records it. What an agent notices and
    the item doesn't need stays in the design, and the owner chooses what to file.
 5. **Evidence, not votes.** Rest each claim on a run, a test or a check, and label a suspected cause
    as suspected.
