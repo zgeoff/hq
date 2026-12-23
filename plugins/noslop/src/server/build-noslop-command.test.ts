@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test';
 import { buildNoslopCommand } from './build-noslop-command.ts';
 
-test.each<[string, boolean, string]>([
-  ['the fixes only', true, '--fixes-only'],
-  ['the whole pull request', false, '--full'],
+test.each<[string, boolean, readonly string[]]>([
+  ['the fixes only', true, ['--fixes-only']],
+  ['what no review has covered yet', false, []],
 ])('it reviews %s and posts on GitHub, with no head', (_case, fixes, mode) => {
   const command = buildNoslopCommand({
     pullRequest: { repo: 'acme/kettle', number: 12 },
@@ -19,7 +19,7 @@ test.each<[string, boolean, string]>([
     '12',
     '--repo',
     'acme/kettle',
-    mode,
+    ...mode,
     '--report',
     'github',
     '--json',

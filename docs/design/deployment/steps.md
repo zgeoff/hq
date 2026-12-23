@@ -217,8 +217,8 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
   the requested one. The flow never sends a build the findings of another head, and puts the head a
   pass names in the merge's `heads`, where the merge refuses one that isn't current.
 - The first review of a pull request is a full review. Each later round checks only the answers to
-  the open findings, except a round that builds changes the owner asked for, which gets a full
-  review.
+  the open findings, except a round that builds changes the owner asked for, which gets a review of
+  what changed since the last review that wasn't a re-check.
 - `changed-paths` ends `listed` with `truncated: true` when GitHub cuts the list short, and the flow
   then treats the change as touching an owner-held path.
 

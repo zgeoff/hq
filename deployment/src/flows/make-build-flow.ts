@@ -201,7 +201,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
           }
 
           // the reason goes along because the next build runs in a fresh session when the blocked one
-          // is gone. What the owner adds is new work, so it gets a full review
+          // is gone. What the owner adds is new work, so it gets a review
           const unresolved = findings;
 
           findings = [
@@ -236,7 +236,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
         const changedKey = `changed-paths/${builtPullRequest.repo}/${builtPullRequest.number}/${head}`;
 
         // one full review of the pull request, then only re-checks of the findings still open. noslop
-        // passes a re-check of a pull request no review covered, so another one gets a full review
+        // passes a re-check of a pull request no review covered, so another one gets its own review
         const [reviewed, changed] = await Promise.all([
           steps.review.start(reviewKey, {
             pullRequest: builtPullRequest,
@@ -352,7 +352,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
 
         findings = [...landing.findings];
 
-        // changes the owner asked for are new work, so they get a full review
+        // changes the owner asked for are new work, so they get a review of what changed
         if (landing.cause === 'owner') {
           reviewedNumber = null;
         }

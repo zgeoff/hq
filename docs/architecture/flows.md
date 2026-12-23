@@ -5,11 +5,12 @@ The deployment routes each item to a flow by its item type, and the flow puts th
 that builds runs rounds of build, review and changed-paths until a merge lands it, or until it needs
 the owner, and a `feature` runs the design step first. A pull request gets one full review, and
 later reviews only re-check the open findings, except where
-[the rounds of a build](#the-rounds-of-a-build) call for another full one. When the rounds run out,
-the flow asks the owner for [a ruling](#the-ruling), and when a build ends `blocked`, it asks him
-[what the builder does next](#a-blocked-build). A `design` or an `investigation` ends with its
-design and builds nothing. A `rollout` files one item per repo and reports once they have all ended.
-A source files a `bug` when a repo's main breaks. Most items end silently.
+[the rounds of a build](#the-rounds-of-a-build) call for a review of what changed since. When the
+rounds run out, the flow asks the owner for [a ruling](#the-ruling), and when a build ends
+`blocked`, it asks him [what the builder does next](#a-blocked-build). A `design` or an
+`investigation` ends with its design and builds nothing. A `rollout` files one item per repo and
+reports once they have all ended. A source files a `bug` when a repo's main breaks. Most items end
+silently.
 
 The owner hears of an item only through a report or a hold, and every flow binds both to
 `@boxxy/reporter-jsonl`, so each one lands as a line in that reporter's file. He reads the file, and
@@ -118,13 +119,14 @@ the flow sets no limit on an item's total rounds.
 
 A pull request gets one full review. Once a review of it ends `passed` or `changes-requested`, every
 later review of it takes the earlier head and `fixes: true`, so noslop only re-checks the open
-findings. A merge repair or a moved head changes nothing about that. A review is full again in three
-cases:
+findings. A merge repair or a moved head changes nothing about that. In these cases, noslop reviews
+again, and reads only the files whose change differs from the last one it reviewed:
 
 - The owner asked for changes, in a `goAhead` or a `ruling`, because that is new work.
 - The owner answered a blocked build, because his answer can change what the builder builds.
 - A later build answers with another pull request. noslop passes a re-check of a pull request that
-  no review covered, so a re-check would let its whole diff merge unread.
+  no review covered, so a re-check would let its whole diff merge unread. noslop reviews all of a
+  pull request it has never reviewed.
 
 Code written to repair a conflict or a red check after a pass gets CI and no fresh review, so a
 break shows in CI or on `main`, where [the red-main source](#the-red-main-source) files it.
