@@ -37,6 +37,7 @@ minimumReleaseAgeExcludes = [
   "@pepys/schema",
   "@pepys/store-turso",
   "@pepys/testing",
+  "@zgeoff/agent-hooks",
   "@zgeoff/bun-test-extended",
   "@zgeoff/chex",
   "@zgeoff/commitlint-config",

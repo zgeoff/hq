@@ -21,9 +21,6 @@
   "publishConfig": {
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsrs --fast --noEmit"
-  },
   "dependencies": {
     "@boxxy/auth-oauth": "catalog:"
   },

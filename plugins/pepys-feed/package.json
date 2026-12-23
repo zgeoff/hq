@@ -23,9 +23,6 @@
   "publishConfig": {
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsrs --fast --noEmit"
-  },
   "dependencies": {
     "@boxxy/kit": "catalog:",
     "@zgeoff/std": "catalog:",

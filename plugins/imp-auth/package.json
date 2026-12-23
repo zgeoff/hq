@@ -21,9 +21,6 @@
   "publishConfig": {
     "access": "public"
   },
-  "scripts": {
-    "typecheck": "tsrs --fast --noEmit"
-  },
   "dependencies": {
     "@impz/client": "catalog:",
     "@zgeoff/std": "catalog:",
