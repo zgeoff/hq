@@ -2,10 +2,11 @@
 
 ## [2.1.0](https://github.com/zgeoff/hq/compare/boxxy-noslop@2.0.0...boxxy-noslop@2.1.0) (2026-12-23)
 
-
 ### Features
 
-* **deployment:** review each item once, ask when rounds run out ([#174](https://github.com/zgeoff/hq/issues/174)) ([d6e3392](https://github.com/zgeoff/hq/commit/d6e3392f205d44310db1947cd60b2d6c0436ffbf))
+- **deployment:** review each item once, ask when rounds run out
+  ([#174](https://github.com/zgeoff/hq/issues/174))
+  ([d6e3392](https://github.com/zgeoff/hq/commit/d6e3392f205d44310db1947cd60b2d6c0436ffbf))
 
 ## [2.0.0](https://github.com/zgeoff/hq/compare/boxxy-noslop@1.0.0...boxxy-noslop@2.0.0) (2026-12-18)
 
