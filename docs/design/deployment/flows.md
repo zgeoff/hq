@@ -18,7 +18,11 @@ flowchart LR
   round --> merge
   goAhead --> merge
   round -->|"rounds run out"| ruling[ruling report, await message]
-  ruling -->|"merge, changes"| round
+  ruling -->|"changes"| round
+  ruling -->|"merge"| recheck[re-check the head]
+  recheck -->|"passes"| merge
+  recheck -->|"passes, owner-held path"| goAhead
+  recheck -->|"finds something"| ruling
   rollout[rollout flow] -->|"files one item per repo"| build
 ```
 

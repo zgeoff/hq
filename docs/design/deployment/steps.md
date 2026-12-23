@@ -206,8 +206,8 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
   improvement, chore, refactor, perf, hillclimb, design and investigation.
 - `review` passes only when its result covers the pull request's current head. A result for another
   head ends `failed`.
-- The first review of an item is a full review. Each later round checks only the answers to the open
-  findings, except a round that builds changes the owner asked for, which gets a full review.
+- The first review of a pull request is a full review. Each later round checks only the answers to the
+  open findings, except a round that builds changes the owner asked for, which gets a full review.
 - `changed-paths` ends `listed` with `truncated: true` when GitHub cuts the list short, and the flow
   then treats the change as touching an owner-held path.
 

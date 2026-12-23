@@ -1419,3 +1419,248 @@ test('it asks again when the merge after a ruling ends stale once more', async (
     },
   });
 });
+
+test('it holds on the re-check a ruling asked for, with a retry, once its attempts run out', async () => {
+  const item = {
+    key: 'idea/note-export/chore',
+    type: 'chore',
+    title: 'Export notes',
+    body: 'Export every note as a markdown file.',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      acceptance: ['An export writes one file per note.'],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const sent = await loadHistoryWithSenders(buildChoreFlow, item, [
+    {
+      name: 'ruling',
+      value: {
+        pullRequest: { repo: 'example/notes', number: 31 },
+        head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+        decision: 'merge',
+        findings: [],
+      },
+      by: 'owner',
+    },
+  ]);
+
+  const history = buildSentBackRounds(sent, [1, 2, 3, 4])
+    .done('review', 'review/4/ruling-1', 'failed', { reason: 'noslop exited 1' })
+    .done('review', 'review/4/ruling-1', 'failed', { reason: 'noslop exited 1' });
+
+  const evaluation = await evaluate({ flow: buildChoreFlow, item, history });
+
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
+    intents: [
+      {
+        kind: 'start',
+        key: 'review/4/ruling-1',
+        step: 'review',
+        recipe: 'review-noslop-v1',
+        state: 'used-up',
+        input: {
+          pullRequest: { repo: 'example/notes', number: 31 },
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+          earlierHead: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+          fixes: true,
+        },
+        continues: null,
+        fields: {},
+      },
+      {
+        kind: 'report',
+        key: 'ruling/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4/1',
+        report: 'rulingNeeded',
+        value: {
+          pullRequest: { repo: 'example/notes', number: 31 },
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+          cause: 'review',
+          findings: ['Escape the titles, round 4.'],
+          reply: 'ruling',
+        },
+      },
+    ],
+    verdict: { kind: 'hold', reason: 'attempts used up', key: 'review/4/ruling-1' },
+    awaits: [],
+  });
+});
+
+test('it keeps the findings of another head out of a ruling ask', async () => {
+  const item = {
+    key: 'idea/note-export/chore',
+    type: 'chore',
+    title: 'Export notes',
+    body: 'Export every note as a markdown file.',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      acceptance: ['An export writes one file per note.'],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const sent = await loadHistoryWithSenders(buildChoreFlow, item, [
+    {
+      name: 'ruling',
+      value: {
+        pullRequest: { repo: 'example/notes', number: 31 },
+        head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+        decision: 'merge',
+        findings: [],
+      },
+      by: 'owner',
+    },
+  ]);
+
+  const history = buildSentBackRounds(sent, [1, 2, 3, 4]).done(
+    'review',
+    'review/4/ruling-1',
+    'changes-requested',
+    {
+      head: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      findings: ['The newer commit drops the header row.'],
+    },
+  );
+
+  const evaluation = await evaluate({ flow: buildChoreFlow, item, history });
+
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
+    intents: [
+      {
+        kind: 'report',
+        key: 'ruling/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4/1',
+        report: 'rulingNeeded',
+        value: {
+          pullRequest: { repo: 'example/notes', number: 31 },
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+          cause: 'review',
+          findings: ['Escape the titles, round 4.'],
+          reply: 'ruling',
+        },
+      },
+      {
+        kind: 'report',
+        key: 'ruling/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4/2',
+        report: 'rulingNeeded',
+        value: {
+          pullRequest: { repo: 'example/notes', number: 31 },
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4',
+          cause: 'review',
+          findings: [
+            'Escape the titles, round 4.',
+            "The pull request's head moved to bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb, and the re-check read that commit. Send changes to have the builder check it.",
+          ],
+          reply: 'ruling',
+        },
+      },
+    ],
+    verdict: { kind: 'waiting' },
+    awaits: ['ruling'],
+  });
+});
+
+test('it gives another pull request from a repair round a full review', async () => {
+  const item = {
+    key: 'idea/note-export/chore',
+    type: 'chore',
+    title: 'Export notes',
+    body: 'Export every note as a markdown file.',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      acceptance: ['An export writes one file per note.'],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const history = buildHistory(buildChoreFlow)
+    .done('build', 'build/1', 'built', {
+      pullRequest: { repo: 'example/notes', number: 31 },
+      head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+      evidence: [],
+      openItems: [],
+      unusual: null,
+      friction: [],
+    })
+    .done('review', 'review/1', 'passed', { head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1' })
+    .done(
+      'changedPaths',
+      'changed-paths/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+      'listed',
+      {
+        head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+        paths: ['src/export.ts'],
+        truncated: false,
+      },
+    )
+    .done('merge', 'merge/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1/1', 'repair', {
+      cause: 'conflict',
+      failed: [],
+    })
+    .done('build', 'build/2', 'built', {
+      pullRequest: { repo: 'example/notes', number: 32 },
+      head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2',
+      evidence: [],
+      openItems: [],
+      unusual: null,
+      friction: [],
+    });
+
+  const evaluation = await evaluate({ flow: buildChoreFlow, item, history });
+
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
+    intents: [
+      {
+        kind: 'start',
+        key: 'review/2',
+        step: 'review',
+        recipe: 'review-noslop-v1',
+        state: 'wanted',
+        input: {
+          pullRequest: { repo: 'example/notes', number: 32 },
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2',
+          earlierHead: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+          fixes: false,
+        },
+        continues: null,
+        fields: {},
+      },
+      {
+        kind: 'start',
+        key: 'changed-paths/example/notes/32/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2',
+        step: 'changed-paths',
+        recipe: 'changed-paths-v1',
+        state: 'wanted',
+        input: {
+          pullRequest: { repo: 'example/notes', number: 32 },
+          head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2',
+        },
+        continues: null,
+        fields: {},
+      },
+    ],
+    verdict: { kind: 'waiting' },
+    awaits: [],
+  });
+});

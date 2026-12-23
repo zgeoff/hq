@@ -34,7 +34,11 @@ flowchart LR
   goAhead --> merge
   merge -->|"repair, stale"| round
   round -->|"rounds run out"| ruling[rulingNeeded report, ruling message]
-  ruling -->|"merge, changes"| round
+  ruling -->|"changes"| round
+  ruling -->|"merge"| recheck[re-check the head]
+  recheck -->|"passes"| merge
+  recheck -->|"passes, owner-held path"| goAhead
+  recheck -->|"finds something"| ruling
 ```
 
 Read [Steps](./steps.md) for what each step takes and ends with, and [Plug-ins](./plugins.md) for
@@ -106,12 +110,17 @@ input. Review's `changes-requested`, the merge's `repair`, the merge's `stale` a
 one cause [asks the owner for a ruling](#the-ruling). An item takes as many rounds as his rulings
 pay for.
 
-An item gets one full review. Once a review of it ends `passed` or `changes-requested`, every later
-review takes the earlier head and `fixes: true`, so noslop only re-checks the open findings. A merge
-repair or a moved head changes nothing about that. The exception is a send-back with changes the
-owner asked for, in a `goAhead` or a `ruling`: that is new work, so it gets a full review. Code
-written to repair a conflict or a red check after a pass gets CI and no fresh review, so a break
-shows in CI or on `main`, where [the red-main source](#the-red-main-source) files it.
+A pull request gets one full review. Once a review of it ends `passed` or `changes-requested`, every
+later review of it takes the earlier head and `fixes: true`, so noslop only re-checks the open
+findings. A merge repair or a moved head changes nothing about that. A review is full again in two
+cases:
+
+- The owner asked for changes, in a `goAhead` or a `ruling`, because that is new work.
+- A later build answers with another pull request. noslop passes a re-check of a pull request that
+  no review covered, so a re-check would let its whole diff merge unread.
+
+Code written to repair a conflict or a red check after a pass gets CI and no fresh review, so a
+break shows in CI or on `main`, where [the red-main source](#the-red-main-source) files it.
 
 The flow merges only a head that the build pushed, review passed and changed-paths listed, so all
 three heads go in the merge's `heads`. The merge's `checks` hold only noslop's own check, which
@@ -205,8 +214,11 @@ Each ask consumes a new message. A `ruling` takes one of three decisions:
 - `changes` sends its findings to the builder, and gives every cause a fresh budget.
 - `merge` runs the re-check of the open findings again. Before sending it, the owner accepts the
   finding in its thread on the pull request as a repo admin, so noslop's check can pass. When the
-  re-check passes, the flow carries on to the go-ahead and the merge. When it doesn't, the flow asks
-  again. The merge still requires noslop's check.
+  re-check passes, the flow carries on to the go-ahead and the merge. When it finds something, the
+  flow asks again with the new findings. When it read another head, the flow asks again with the
+  earlier findings and names that head. A re-check whose attempts run out holds the item on its key,
+  and `boxxy run retry` runs it again with the ruling still standing. The merge still requires
+  noslop's check.
 
 ## The design-only flow
 

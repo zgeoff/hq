@@ -13,7 +13,6 @@ import { mergeSquashV1 } from '../recipes/merge-squash-v1.ts';
 import { reviewNoslopV1 } from '../recipes/review-noslop-v1.ts';
 import { build } from '../steps/build.ts';
 import { design } from '../steps/design.ts';
-import type { openItem } from '../steps/open-item.ts';
 import { pullRequest } from '../steps/pull-request.ts';
 import { buildInput } from './build-input.ts';
 import { buildWaitedFiling } from './build-waited-filing.ts';
@@ -25,6 +24,7 @@ import {
 } from './constants.ts';
 import { fileDesign } from './file-design.ts';
 import type { DesignedFor } from './file-design.ts';
+import { fileOpenItems } from './file-open-items.ts';
 import { fillAttendedPrompt } from './fill-attended-prompt.ts';
 import { getItemText } from './get-item-text.ts';
 import { readSteeringMessage } from './read-steering-message.ts';
@@ -159,7 +159,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
       const filedItems = new Set<string>();
 
       let findings: string[] = [];
-      let isReviewed = false;
+      let reviewedNumber: number | null = null;
       let earlierHead: string | null = null;
       let rulingsAsked = 0;
 
@@ -194,7 +194,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
         const builtPullRequest = built.value.pullRequest;
         const head = built.value.head;
 
-        fileOpenItems({ item, round, openItems: built.value.openItems, filedItems }, tools);
+        fileOpenItems({ item, round, openItems: built.value.openItems, filedItems }, tools.items);
 
         // the merge can write to every repo on its list, so a build may name only its own item's
         if (builtPullRequest.repo !== item.fields.repo) {
@@ -208,13 +208,14 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
         const reviewKey = `review/${round}`;
         const changedKey = `changed-paths/${builtPullRequest.repo}/${builtPullRequest.number}/${head}`;
 
-        // one full review of the item, then only re-checks of the findings still open
+        // one full review of the pull request, then only re-checks of the findings still open. noslop
+        // passes a re-check of a pull request no review covered, so another one gets a full review
         const [reviewed, changed] = await Promise.all([
           steps.review.start(reviewKey, {
             pullRequest: builtPullRequest,
             head,
             earlierHead,
-            fixes: isReviewed,
+            fixes: reviewedNumber === builtPullRequest.number,
           }),
           steps.changedPaths.start(changedKey, { pullRequest: builtPullRequest, head }),
         ]);
@@ -222,7 +223,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
         earlierHead = head;
 
         if (reviewed.outcome !== 'failed') {
-          isReviewed = true;
+          reviewedNumber = builtPullRequest.number;
         }
 
         // review's contract: a result for another head ends failed, which the process can't check
@@ -302,11 +303,17 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
               rechecked.value.head,
               `merge/${head}/${round}/ruling-${rulingsAsked}`,
             );
-          } else {
+          } else if (rechecked.outcome === 'changes-requested') {
+            // findings of another head would go out under this one's name
             const open =
-              rechecked.outcome === 'changes-requested'
+              rechecked.value.head === head
                 ? rechecked.value.findings
-                : landing.findings;
+                : [
+                    ...new Set([
+                      ...landing.findings,
+                      `The pull request's head moved to ${rechecked.value.head}, and the re-check read that commit. Send changes to have the builder check it.`,
+                    ]),
+                  ];
 
             landing = { kind: 'ask', cause: landing.cause, findings: open };
           }
@@ -320,7 +327,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
 
         // changes the owner asked for are new work, so they get a full review
         if (landing.cause === 'owner') {
-          isReviewed = false;
+          reviewedNumber = null;
         }
       }
     },
@@ -405,34 +412,6 @@ async function runDesign(
     kind: 'designed',
     designed: { design: ran.value.location ?? ran.value.text, acceptance: ran.value.acceptance },
   };
-}
-
-interface OpenItemsReport {
-  readonly item: BuildItem;
-  readonly round: number;
-  readonly openItems: readonly z.output<typeof openItem>[];
-
-  // the items filed so far, which each filing adds to
-  readonly filedItems: Set<string>;
-}
-
-// Files each open item as an idea, in the repo its fix belongs in, without waiting on it. A builder
-// reports the same item again in a later round, so a title already filed for that repo is skipped.
-function fileOpenItems(report: OpenItemsReport, tools: BuildTools): void {
-  for (const [index, found] of report.openItems.entries()) {
-    const repo = found.repo ?? report.item.fields.repo;
-    const filed = JSON.stringify([repo, found.title]);
-
-    if (!report.filedItems.has(filed)) {
-      report.filedItems.add(filed);
-
-      tools.items.file('idea', `${report.item.key}/build/${report.round}/open-item-${index + 1}`, {
-        title: found.title,
-        body: found.body,
-        fields: { repo },
-      });
-    }
-  }
 }
 
 type PullRequest = z.output<typeof pullRequest>;

@@ -27,7 +27,7 @@ for the flows that put these steps in order.
 An agent runs `triage`, `design` and `build`, and returns its outcome as structured output, which
 the step's schemas check. The owner's [plug-ins](./plugins.md) declare and serve `review` and
 `changed-paths`, with no agent, so neither of their outcomes carries `friction`. `review` takes the
-head its last round read as `earlierHead`, and `fixes: true` once the item has had
+head its last round read as `earlierHead`, and `fixes: true` once the pull request has had
 [its one full review](./flows.md#the-rounds-of-a-build), so it re-checks only the open findings.
 `merge` comes with `@boxxy/github`. Its input holds the `pullRequest` shape that every step here
 uses, so a pull request that any step names passes to the merge unchanged. The input also holds the
