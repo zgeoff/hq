@@ -37,7 +37,7 @@ export const build = defineStep({
     body: z.string(),
     acceptance: z.array(z.string()),
     design: z.string().nullable(), // the design's text or its location, when a design ran
-    findings: z.array(z.string()), // what the last review, merge or go-ahead sent back
+    findings: z.array(z.string()), // what the last review, merge, go-ahead or ruling sent back
     notes: z.array(z.string()), // facts about the item, such as the rollout it belongs to
   }),
   outcomes: {
@@ -207,7 +207,7 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
 - `review` passes only when its result covers the pull request's current head. A result for another
   head ends `failed`.
 - The first review of an item is a full review. Each later round checks only the answers to the open
-  findings.
+  findings, except a round that builds changes the owner asked for, which gets a full review.
 - `changed-paths` ends `listed` with `truncated: true` when GitHub cuts the list short, and the flow
   then treats the change as touching an owner-held path.
 

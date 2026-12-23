@@ -17,6 +17,8 @@ flowchart LR
   round -->|"owner-held path"| goAhead[go-ahead report, await message]
   round --> merge
   goAhead --> merge
+  round -->|"rounds run out"| ruling[ruling report, await message]
+  ruling -->|"merge, changes"| round
   rollout[rollout flow] -->|"files one item per repo"| build
 ```
 
@@ -26,7 +28,7 @@ flowchart LR
 
 - `idea` runs the `idea` flow, and reports `question` when triage needs the owner.
 - `bug`, `improvement`, `chore`, `refactor`, `perf`, `hillclimb` and `designed-feature` each run
-  their own build flow, `build-<type>`, and report `designWanted`, `goAheadNeeded` and `landed`.
+  their own build flow, `build-<type>`, and report `designWanted`, `goAheadNeeded`, `rulingNeeded` and `landed`.
 - `feature` runs `build-feature`, which designs first, and reports the same.
 - `design` and `investigation` run the `design-only` flow, and report `designWanted` and
   `followUps`.
@@ -60,9 +62,14 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
       changedPaths: changedPathsV1,
       merge: mergeSquashV1,
     },
-    reports: { designWanted, goAheadNeeded, landed },
-    receives: { designed, goAhead },
-    reporters: { designWanted: toLead, goAheadNeeded: toLead, landed: toLead },
+    reports: { designWanted, goAheadNeeded, rulingNeeded, landed },
+    receives: { designed, goAhead, ruling },
+    reporters: {
+      designWanted: toLead,
+      goAheadNeeded: toLead,
+      rulingNeeded: toLead,
+      landed: toLead,
+    },
     facts: { 'item.held': [toLead] },
     run: runBuild, // the rounds of a build
   });
@@ -134,6 +141,8 @@ The reports:
   paths short: the pull request, the head and the changed owner-held paths. The paths are empty
   when the go-ahead is needed only because GitHub cut the list short.
 - **`landed`**, when an item filed with `tell: true` merged: the pull request and the merge commit.
+- **`rulingNeeded`**, when the rounds of a build run out: the pull request, the head, the cause and
+  the findings still open.
 - **`followUps`**, when a doc-only item or an audit ends: the location and each suggested item.
 - **`summary`**, when a rollout's children have all ended: what merged, what was flagged and why,
   and every other end.
@@ -146,6 +155,8 @@ The messages:
   parts itself.
 - **`goAhead`**, from the owner or his lead agent, which sends one only on his word: the pull
   request as `{ repo, number }`, the head, and `merge`, `changes` with findings, or `stop`.
+- **`ruling`**, the answer to `rulingNeeded`, from the same senders and with the same parts as
+  `goAhead`.
 
 ### The owner-held paths
 
@@ -185,8 +196,8 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
 - The flow merges only a head that review passed, that `changed-paths` listed, and, when a path
   is owner-held or GitHub cut the list of changed paths short, that the owner's `goAhead` named.
   Each of those heads goes in the merge's `heads`.
-- A `goAhead` message for another pull request or head is skipped, never applied.
-- An `answer`, `designed` or `goAhead` message whose sender (`by`) is neither the owner nor his lead
+- A `goAhead` or `ruling` message for another pull request or head is skipped, never applied.
+- An `answer`, `designed`, `goAhead` or `ruling` message whose sender (`by`) is neither the owner nor his lead
   agent is skipped, never applied. The server install's middleware names every agent as its own
   caller, so the agent that built a change can't give it a go-ahead or its own design. The owner
   trusts his lead agent to speak for him.

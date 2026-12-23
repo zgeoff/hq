@@ -33,6 +33,8 @@ flowchart LR
   round --> merge
   goAhead --> merge
   merge -->|"repair, stale"| round
+  round -->|"rounds run out"| ruling[rulingNeeded report, ruling message]
+  ruling -->|"merge, changes"| round
 ```
 
 Read [Steps](./steps.md) for what each step takes and ends with, and [Plug-ins](./plugins.md) for
@@ -46,13 +48,13 @@ design mode and `urgent`. `rollout` takes the repos, the item type of its childr
 `investigation` types included, because triage files them with the same fields. Only the pools read
 `urgent`, so add it to each item type's schema and keep it out of every flow's input.
 
-| Item type                                                                          | Flow                                            | Reports                                   |
-| ---------------------------------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------- |
-| `idea`                                                                             | `idea`                                          | `question`                                |
-| `bug`, `improvement`, `chore`, `refactor`, `perf`, `hillclimb`, `designed-feature` | `build-<type>`, on its `build-<type>-v2` recipe | `designWanted`, `goAheadNeeded`, `landed` |
-| `feature`                                                                          | `build-feature`, which designs first            | `designWanted`, `goAheadNeeded`, `landed` |
-| `design`, `investigation`                                                          | `design-only`                                   | `designWanted`                            |
-| `rollout`                                                                          | `rollout`                                       | `summary`                                 |
+| Item type                                                                          | Flow                                            | Reports                                                   |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------- |
+| `idea`                                                                             | `idea`                                          | `question`                                                |
+| `bug`, `improvement`, `chore`, `refactor`, `perf`, `hillclimb`, `designed-feature` | `build-<type>`, on its `build-<type>-v2` recipe | `designWanted`, `goAheadNeeded`, `rulingNeeded`, `landed` |
+| `feature`                                                                          | `build-feature`, which designs first            | `designWanted`, `goAheadNeeded`, `rulingNeeded`, `landed` |
+| `design`, `investigation`                                                          | `design-only`                                   | `designWanted`                                            |
+| `rollout`                                                                          | `rollout`                                       | `summary`                                                 |
 
 One function makes every build flow, so the build flows differ only in their build recipe, and in
 the design step that a `feature` runs first.
@@ -88,12 +90,12 @@ The flow acts on each outcome of triage this way:
 
 ## Who may steer an item
 
-A flow applies an `answer`, an `attendedDesign` or a `goAhead` message only from the callers named
-`owner` and `lead-agent`, and skips the same message from any other caller. Keep those two names the
-same as the names that the server install's middleware gives the owner and his lead agent. The flow
-sees only the caller that the middleware named for the call, so send an attended design session's
-`attendedDesign` message under one of those two callers. The flow can't tell that session apart from
-the owner or his lead agent.
+A flow applies an `answer`, an `attendedDesign`, a `goAhead` or a `ruling` message only from the
+callers named `owner` and `lead-agent`, and skips the same message from any other caller. Keep those
+two names the same as the names that the server install's middleware gives the owner and his lead
+agent. The flow sees only the caller that the middleware named for the call, so send an attended
+design session's `attendedDesign` message under one of those two callers. The flow can't tell that
+session apart from the owner or his lead agent.
 
 ## The rounds of a build
 
@@ -101,19 +103,24 @@ A build flow runs the build, then the review and changed-paths together on the h
 pushed. A later round continues the earlier build's session, with the findings that sent it back as
 input. Review's `changes-requested`, the merge's `repair`, the merge's `stale` and the owner's
 `changes` each send a build back. Each cause has its own budget of 3, and the fourth send-back of
-one cause holds the item with `rounds used up`.
+one cause [asks the owner for a ruling](#the-ruling). An item takes as many rounds as his rulings
+pay for.
 
-When the last send-back came from review, the next review judges the fixes: it takes the earlier
-head and `fixes: true`. Every other send-back gets a full review.
+An item gets one full review. Once a review of it ends `passed` or `changes-requested`, every later
+review takes the earlier head and `fixes: true`, so noslop only re-checks the open findings. A merge
+repair or a moved head changes nothing about that. The exception is a send-back with changes the
+owner asked for, in a `goAhead` or a `ruling`: that is new work, so it gets a full review. Code
+written to repair a conflict or a red check after a pass gets CI and no fresh review, so a break
+shows in CI or on `main`, where [the red-main source](#the-red-main-source) files it.
 
 The flow merges only a head that the build pushed, review passed and changed-paths listed, so all
 three heads go in the merge's `heads`. The merge's `checks` hold only noslop's own check, which
 stays red while a finding has no answer, and the merge job adds each check the base branch requires.
 The flow never gates on the evidence a builder lists, because a builder can name a check that never
 runs. To make a check gate the merge, require it in the repo's ruleset for `main`. The flow holds
-the item when the build ends `blocked` or names a pull request outside the item's repo, when a
-review requests changes on a head the build didn't push, when the merge ends with an outcome other
-than `merged`, `repair` or `stale`, or when a step's attempts run out.
+the item when the build ends `blocked` or names a pull request outside the item's repo, when a first
+review of a round requests changes on a head the build didn't push, when the merge ends with an
+outcome other than `merged`, `repair` or `stale`, or when a step's attempts run out.
 
 Each hold on a step's answer names that step's key, so once you fix the cause, `boxxy run retry`
 runs the step again, and the flow carries on from it. A build that ends `blocked` or names a pull
@@ -138,8 +145,8 @@ The flow files each part of the design as a `designed-feature` item, keyed
 `<feature key>/part/<part key>`, with the part's body, which holds its share of the design, and the
 part's acceptance lines. Each part waits on the parts its links name, and on the feature when a link
 names `item`. The feature waits for each part that blocks it before its first build. The flow files
-each of the design's follow-ups as an `idea`, in the repo the follow-up names, or in the feature's
-repo when it names none.
+none of an agent design's follow-ups. They stay in the design step's result, where the owner reads
+them and asks for any he wants.
 
 One design can split across the managed repos. Each part names its repo as `owner/name`, or names
 none for the feature's repo. The design step refuses a repo that boxxy doesn't manage, and compares
@@ -153,9 +160,10 @@ his agents, starts that session outside boxxy, at most one at a time, and the ow
 flow then waits for an `attendedDesign` message, which holds an `outcome`:
 
 - `designed` carries the design step's own result: text, location, acceptance, risks, parts,
-  follow-ups and friction. The flow files the parts and follow-ups exactly as it does for an agent's
-  design, so a builder can't tell who made the design. The build reads the design's location, or its
-  text, and its acceptance lines.
+  follow-ups and friction. The flow files the parts as it does for an agent's design, so a builder
+  can't tell who made the design. It also files each follow-up as an `idea`, in the repo the
+  follow-up names, or in the item's repo when it names none, because the owner approved each one in
+  the session. The build reads the design's location, or its text, and its acceptance lines.
 - `dropped` carries the owner's reason. The item ends `dropped` with that reason, and is not held.
 
 Each flow's `receives` keeps the `designed` message, which carries only a location and acceptance
@@ -183,8 +191,22 @@ waits for a `goAhead` message. The list of paths is empty when no listed path is
 go-ahead is needed only because GitHub cut the list short. The flow applies a `goAhead` only from
 the owner or his lead agent, as [who may steer an item](#who-may-steer-an-item) says, and only for
 the same pull request and head, so an agent that built a change can't give it a go-ahead. The answer
-is kept by pull request and head, so a later round on the same head reuses it. A later head needs
-its own go-ahead.
+is kept by pull request and head, so a later round on the same head reuses it. A ruling sets aside a
+kept `changes`, and the flow asks again about that head. A later head needs its own go-ahead.
+
+## The ruling
+
+When a cause has used its budget, the flow sends `rulingNeeded` with the pull request, the head, the
+cause and the findings still open, and waits for a `ruling` message. The flow applies a `ruling`
+under the same rules as a `goAhead`: the same two callers, the same pull request and the same head.
+Each ask consumes a new message. A `ruling` takes one of three decisions:
+
+- `stop` ends the item `stopped`.
+- `changes` sends its findings to the builder, and gives every cause a fresh budget.
+- `merge` runs the re-check of the open findings again. Before sending it, the owner accepts the
+  finding in its thread on the pull request as a repo admin, so noslop's check can pass. When the
+  re-check passes, the flow carries on to the go-ahead and the merge. When it doesn't, the flow asks
+  again. The merge still requires noslop's check.
 
 ## The design-only flow
 

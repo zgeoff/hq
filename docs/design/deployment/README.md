@@ -161,7 +161,7 @@ Until then the deployment declares no `audit` item type, step, recipe or pool, a
 - **The owner's go-ahead is the deployment's code,** read from git's changed paths, never a boxxy
   concept.
 - **Most work ends silently.** The owner hears of an item only through a hold, a triage question, a
-  wanted design, a go-ahead, a rollout's summary, the follow-ups of a doc-only item or an audit, or
+  wanted design, a go-ahead, a ruling, a rollout's summary, the follow-ups of a doc-only item or an audit, or
   a `landed` report on an item filed asking to hear.
 
 ## Designer's calls and assumptions
