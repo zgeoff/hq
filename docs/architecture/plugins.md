@@ -56,13 +56,14 @@ merge's.
 ## The review process
 
 The process runs `noslop review --pr <number> --repo <repo>`, with `--fixes-only` when the input's
-`fixes` is true and `--full` otherwise, then `--report github --json`. noslop runs the reporters its
-config lists, and by default it posts nothing, so the command names the GitHub reporter. It passes
-no head, because noslop refuses `--head` beside `--pr` and reviews the pull request's current head.
-The process can't compare that head with the requested one either: the process worker hands the
-result reader the command's exit and output, never the step's input. So `passed` and
-`changes-requested` carry the head noslop names. Put that head in the merge's `heads` beside the
-build's, so the merge refuses a head that review didn't cover.
+`fixes` is true, then `--report github --json`. Without `--fixes-only`, noslop reviews the whole
+pull request the first time, and later only the files whose change differs from the last one it
+reviewed. noslop runs the reporters its config lists, and by default it posts nothing, so the
+command names the GitHub reporter. It passes no head, because noslop refuses `--head` beside `--pr`
+and reviews the pull request's current head. The process can't compare that head with the requested
+one either: the process worker hands the result reader the command's exit and output, never the
+step's input. So `passed` and `changes-requested` carry the head noslop names. Put that head in the
+merge's `heads` beside the build's, so the merge refuses a head that review didn't cover.
 
 The command gets the environment from the server install's configuration and nothing else: `PATH`,
 noslop's GitHub App keys, and the sign-in of the model adapter that noslop's config names. noslop

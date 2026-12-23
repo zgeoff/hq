@@ -303,7 +303,7 @@ test.each<[string, 'repair' | 'stale', { cause: 'conflict'; failed: string[] } |
   });
 });
 
-test('it gives the changes the owner asked for at a go-ahead a full review', async () => {
+test('it gives the changes the owner asked for at a go-ahead a review', async () => {
   const item = {
     key: 'idea/note-export/chore',
     type: 'chore',
@@ -608,7 +608,7 @@ test('it ends the item stopped when the ruling says stop', async () => {
   });
 });
 
-test('it sends the findings of a ruling to the builder, and gives its changes a full review', async () => {
+test('it sends the findings of a ruling to the builder, and gives its changes a review', async () => {
   const item = {
     key: 'idea/note-export/chore',
     type: 'chore',
@@ -1574,7 +1574,7 @@ test('it keeps the findings of another head out of a ruling ask', async () => {
   });
 });
 
-test('it gives another pull request from a repair round a full review', async () => {
+test('it gives another pull request from a repair round a review of its own', async () => {
   const item = {
     key: 'idea/note-export/chore',
     type: 'chore',
