@@ -1,5 +1,19 @@
 # Changelog
 
+## [5.0.0](https://github.com/zgeoff/hq/compare/boxxy-atc@4.0.0...boxxy-atc@5.0.0) (2026-12-23)
+
+### ⚠ BREAKING CHANGES
+
+- **paths:** @zgeoff/boxxy-paths no longer exports ./test-utils/*, so its github-handlers module is
+  gone, and it no longer has an msw peer. Use createFakeGitHub from @zgeoff/testing/github in its
+  place.
+
+### Tests
+
+- **paths:** move the tests to the shared github fake
+  ([#158](https://github.com/zgeoff/hq/issues/158))
+  ([d1a0c4d](https://github.com/zgeoff/hq/commit/d1a0c4d77dbc63cf53f43640c37428374e659df6))
+
 ## [4.0.0](https://github.com/zgeoff/hq/compare/boxxy-atc@3.0.0...boxxy-atc@4.0.0) (2026-12-23)
 
 ### ⚠ BREAKING CHANGES

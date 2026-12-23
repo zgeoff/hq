@@ -56,7 +56,7 @@
     },
     "plugins/atc": {
       "name": "@zgeoff/boxxy-atc",
-      "version": "4.0.0",
+      "version": "5.0.0",
       "dependencies": {
         "@atcx/client": "catalog:",
         "@boxxy/kit": "catalog:",
@@ -118,7 +118,7 @@
     },
     "plugins/paths": {
       "name": "@zgeoff/boxxy-paths",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "dependencies": {
         "@boxxy/github": "catalog:",
         "@boxxy/kit": "catalog:",
