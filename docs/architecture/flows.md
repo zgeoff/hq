@@ -249,10 +249,10 @@ Such an open item stays in the build's result.
 
 ## A request that was wrong
 
-When the request got something wrong, the builder says in `changedFromRequest` what was wrong and
-what it built instead. The item then ends `merged` with that note in its value, which
-`boxxy item get <item> --result` returns. The last note a round gave stands, because a later round
-may only fix findings. An item whose request was right ends `merged` with no value.
+When the request got something wrong and the work changed because of it, the builder says so in
+`changedFromRequest`: what was wrong, and what it built instead. The item then ends `merged` with
+the note from its last build in its value, which `boxxy item get <item> --result` returns. With no
+note, the item ends `merged` with no value.
 
 ## The design-only flow
 

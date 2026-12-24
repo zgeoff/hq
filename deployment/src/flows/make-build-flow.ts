@@ -167,7 +167,6 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
       let findings: string[] = [];
       let reviewedNumber: number | null = null;
       let earlierHead: string | null = null;
-      let changedFromRequest: string | null = null;
       let rulingsAsked = 0;
 
       const canSendBack = (cause: SendBackCause): boolean => {
@@ -221,11 +220,6 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
 
         const builtPullRequest = built.value.pullRequest;
         const head = built.value.head;
-
-        // a later round may only fix findings and say nothing, so the last note stands
-        const noted: string | null = built.value.changedFromRequest ?? changedFromRequest;
-
-        changedFromRequest = noted;
 
         fileOpenItems({ item, round, openItems: built.value.openItems, filedItems }, tools.items);
 
@@ -281,7 +275,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
               isTruncated: changed.value.truncated,
               mergeKey,
               goAheads,
-              changedFromRequest: noted,
+              changedFromRequest: built.value.changedFromRequest ?? null,
             },
             steps.merge,
             tools,

@@ -121,7 +121,7 @@ test.each([
   });
 });
 
-test('it ends a merged item with what an earlier round said the request got wrong', async () => {
+test('it ends a merged item with what its last build says the request got wrong', async () => {
   const item = {
     key: 'idea/note-export/chore',
     type: 'chore',
@@ -144,8 +144,7 @@ test('it ends a merged item with what an earlier round said the request got wron
       evidence: [],
       openItems: [],
       unusual: null,
-      changedFromRequest:
-        'The export reads each note once. The slow part was the sort, so I fixed that.',
+      changedFromRequest: 'The export writes one file, so I left the split out.',
       friction: [],
     })
     .done('review', 'review/1', 'changes-requested', {
@@ -168,7 +167,8 @@ test('it ends a merged item with what an earlier round said the request got wron
       evidence: [],
       openItems: [],
       unusual: null,
-      changedFromRequest: null,
+      changedFromRequest:
+        'The export reads each note once. The slow part was the sort, so I fixed that.',
       friction: [],
     })
     .done('review', 'review/2', 'passed', { head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2' })
