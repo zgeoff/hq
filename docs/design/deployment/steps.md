@@ -171,8 +171,9 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
 5. **Evidence, not votes.** Rest each claim on a run, a test or a check, and label a suspected cause
    as suspected.
 6. **Done means proven.** A pull request is done when its checks are green on the latest push and
-   every review finding is closed. A builder closes a finding by fixing it, by showing that it is
-   wrong, or by accepting a risk with a reason, and never defers one. noslop judges each answer.
+   every review finding is closed. A builder closes a finding by fixing its defect everywhere the
+   change has it, by showing that the finding is wrong, or by accepting a risk with a reason, and
+   never defers one. noslop judges each answer.
 7. **Lean the way the engineering principles say.** Every design and build agent loads the
    `engineering-principles` skill. The designer of a feature says how big the problem is and designs
    the smallest change that fixes it. Under `## Left out`, the designer names each failure they
