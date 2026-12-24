@@ -24,6 +24,9 @@ const built = z.object({
   evidence: z.array(evidence),
   openItems: z.array(openItem),
   unusual: z.string().nullable(),
+
+  // what the request got wrong and what was built instead; no default, so stored outcomes still parse
+  changedFromRequest: z.string().nullable().optional(),
   friction,
 });
 

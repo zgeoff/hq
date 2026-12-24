@@ -247,6 +247,13 @@ an `idea`, once for its repo and title, and waits for none of them. It never fil
 names no repo or the item's own repo, because the builder does that work in its own pull request.
 Such an open item stays in the build's result.
 
+## A request that was wrong
+
+When the request got something wrong, the builder says in `changedFromRequest` what was wrong and
+what it built instead. The item then ends `merged` with that note in its value, which
+`boxxy item get <item> --result` returns. The last note a round gave stands, because a later round
+may only fix findings. An item whose request was right ends `merged` with no value.
+
 ## The design-only flow
 
 A `design` item runs the design step on `plan-v3`, and an `investigation` item on

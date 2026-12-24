@@ -47,6 +47,7 @@ export const build = defineStep({
       evidence: z.array(evidence),
       openItems: z.array(openItem),
       unusual: z.string().nullable(), // what a rollout's summary should flag about this repo
+      changedFromRequest: z.string().nullable().optional(), // what the request got wrong, and what was built
       friction,
     }),
     blocked: z.object({
