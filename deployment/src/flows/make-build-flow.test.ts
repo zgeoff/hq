@@ -121,6 +121,86 @@ test.each([
   });
 });
 
+test('it ends a merged item with what its last build says the request got wrong', async () => {
+  const item = {
+    key: 'idea/note-export/chore',
+    type: 'chore',
+    title: 'Export notes',
+    body: 'Speed up the export, which reads each note twice.',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      acceptance: ['An export writes one file per note.'],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const history = buildHistory(buildChoreFlow)
+    .done('build', 'build/1', 'built', {
+      pullRequest: { repo: 'example/notes', number: 31 },
+      head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+      evidence: [],
+      openItems: [],
+      unusual: null,
+      changedFromRequest: 'The export writes one file, so I left the split out.',
+      friction: [],
+    })
+    .done('review', 'review/1', 'changes-requested', {
+      head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+      findings: ['Escape the titles.'],
+    })
+    .done(
+      'changedPaths',
+      'changed-paths/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+      'listed',
+      {
+        head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+        paths: ['src/export.ts'],
+        truncated: false,
+      },
+    )
+    .done('build', 'build/2', 'built', {
+      pullRequest: { repo: 'example/notes', number: 31 },
+      head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2',
+      evidence: [],
+      openItems: [],
+      unusual: null,
+      changedFromRequest:
+        'The export reads each note once. The slow part was the sort, so I fixed that.',
+      friction: [],
+    })
+    .done('review', 'review/2', 'passed', { head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2' })
+    .done(
+      'changedPaths',
+      'changed-paths/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2',
+      'listed',
+      {
+        head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2',
+        paths: ['src/export.ts'],
+        truncated: false,
+      },
+    )
+    .done('merge', 'merge/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2/2', 'merged', {
+      commit: 'e5f6a7be5f6a7be5f6a7be5f6a7be5f6a7be5f6a',
+    });
+
+  const evaluation = await evaluate({ flow: buildChoreFlow, item, history });
+
+  expect({ intents: evaluation.intents, verdict: evaluation.verdict }).toStrictEqual({
+    intents: [],
+    verdict: {
+      kind: 'end',
+      reason: 'merged',
+      value: {
+        changedFromRequest:
+          'The export reads each note once. The slow part was the sort, so I fixed that.',
+      },
+    },
+  });
+});
+
 test('it holds an item whose build names a pull request in another repo', async () => {
   const item = {
     key: 'idea/note-export/chore',

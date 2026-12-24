@@ -24,8 +24,8 @@ import {
   toJsonl,
   unblockMessage,
 } from './constants.ts';
+import { describeDesignedFor } from './describe-designed-for.ts';
 import { fileDesign } from './file-design.ts';
-import type { DesignedFor } from './file-design.ts';
 import { fileOpenItems } from './file-open-items.ts';
 import { fillAttendedPrompt } from './fill-attended-prompt.ts';
 import { getItemText } from './get-item-text.ts';
@@ -275,6 +275,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
               isTruncated: changed.value.truncated,
               mergeKey,
               goAheads,
+              changedFromRequest: built.value.changedFromRequest ?? null,
             },
             steps.merge,
             tools,
@@ -401,20 +402,6 @@ async function readAttendedDesign(item: BuildItem, tools: BuildTools): Promise<D
   };
 }
 
-function describeDesignedFor(item: BuildItem): DesignedFor {
-  const { body: _, ...itemFields } = item.fields;
-
-  return {
-    key: item.key,
-    type: item.type,
-    title: item.title,
-    text: getItemText(item),
-    repo: item.fields.repo,
-    tell: item.fields.tell,
-    fields: itemFields,
-  };
-}
-
 // Runs the design step, files its parts ready to build, and waits for each part the item itself
 // waits on.
 async function runDesign(
@@ -456,6 +443,9 @@ interface HeadToLand {
   readonly isTruncated: boolean;
   readonly mergeKey: string;
   readonly goAheads: GoAheads;
+
+  // what the request got wrong and what was built instead
+  readonly changedFromRequest: string | null;
 }
 
 // Gets the owner's go-ahead for a head that needs one, then merges it.
@@ -490,7 +480,12 @@ async function landHead(
       });
     }
 
-    return { kind: 'over', verdict: end('merged') };
+    const verdict =
+      target.changedFromRequest === null
+        ? end('merged')
+        : end('merged', { changedFromRequest: target.changedFromRequest });
+
+    return { kind: 'over', verdict };
   }
 
   if (merged.outcome === 'repair') {
