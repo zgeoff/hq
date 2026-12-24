@@ -173,15 +173,15 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
    every review finding is closed. A builder closes a finding by fixing it, by showing that it is
    wrong, or by accepting a risk with a reason, and never defers one. noslop judges each answer.
 7. **Lean the way the engineering principles say.** Every design and build agent loads the
-   `engineering-principles` skill. The designer of a feature says how big the problem is and
-   designs the smallest change that fixes it. Under `## Left out`, the designer names each failure they found that loses
-   work, opens a security hole or goes unnoticed, when it is there today, the item doesn't ask about
-   it and the design doesn't make it more likely. The designer also lists the risks the design
-   accepts; a builder answers a finding about a listed risk `accepted-risk` and cites the design's
-   entry, unless the build made that risk worse. The builder answers a finding about a failure under
-   `## Left out` the same way. For a risk the build made worse, or one the design doesn't list, the
-   builder runs the skill's risk test. A break of a written rule is a defect,
-   so the builder fixes it.
+   `engineering-principles` skill. The designer of a feature says how big the problem is and designs
+   the smallest change that fixes it. Under `## Left out`, the designer names each failure they
+   found that loses work, opens a security hole or goes unnoticed, when it is there today, the item
+   doesn't ask about it and the design doesn't make it more likely. The designer also lists the
+   risks the design accepts; a builder answers a finding about a listed risk `accepted-risk` and
+   cites the design's entry, unless the build made that risk worse. The builder answers a finding
+   about a failure under `## Left out` the same way. For a risk the build made worse, or one the
+   design doesn't list, the builder runs the skill's risk test. A break of a written rule is a
+   defect, so the builder fixes it.
 8. **Agents don't idle.** An agent's attempt ends when its own work is done. boxxy waits on CI.
 
 **How a prompt is written**
