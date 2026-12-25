@@ -11,7 +11,6 @@ interface OpenItemsReport {
   readonly round: number;
   readonly openItems: readonly z.output<typeof openItem>[];
 
-  // a note for each item filed so far, by its repo and title, which each filing adds to
   readonly filedNotes: Map<string, string>;
 }
 

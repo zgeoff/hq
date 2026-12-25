@@ -222,12 +222,14 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
         const builtPullRequest = built.value.pullRequest;
         const head = built.value.head;
 
-        fileOpenItems({ item, round, openItems: built.value.openItems, filedNotes }, tools.items);
-
         // the merge can write to every repo on its list, so a build may name only its own item's
         if (builtPullRequest.repo !== item.fields.repo) {
           return hold('build named a pull request in another repo', { retry: `build/${round}` });
         }
+
+        // after the hold above, because a retried build keeps the items its first try filed, so the
+        // notes could name work that nobody filed
+        fileOpenItems({ item, round, openItems: built.value.openItems, filedNotes }, tools.items);
 
         if (item.fields.rollout !== null && built.value.unusual !== null) {
           return end('flagged', { pullRequest: builtPullRequest, note: built.value.unusual });

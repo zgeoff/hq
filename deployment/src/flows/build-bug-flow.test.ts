@@ -1368,6 +1368,38 @@ test('it tells the next round which open items it filed, in the notes', async ()
   });
 });
 
+test('it files no open item of a build that names a pull request in another repo', async () => {
+  const item = {
+    key: 'idea/empty-titles/bug',
+    type: 'bug',
+    title: 'Refuse empty note titles',
+    body: 'Saving a note with an empty title stores it with no title.',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      acceptance: [],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const history = buildHistory(buildBugFlow).done('build', 'build/1', 'built', {
+    pullRequest: { repo: 'example/web', number: 12 },
+    head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+    evidence: [],
+    openItems: [
+      { title: 'Trim titles on import', body: 'It keeps spaces.', repo: 'example/importer' },
+    ],
+    unusual: null,
+    friction: [],
+  });
+
+  const evaluation = await evaluate({ flow: buildBugFlow, item, history });
+
+  expect(evaluation.intents.filter((intent) => intent.kind === 'file')).toStrictEqual([]);
+});
+
 test.each([
   [
     'a conflict',
