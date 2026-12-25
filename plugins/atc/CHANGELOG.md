@@ -2,10 +2,10 @@
 
 ## [5.2.0](https://github.com/zgeoff/hq/compare/boxxy-atc@5.1.0...boxxy-atc@5.2.0) (2026-12-25)
 
-
 ### Features
 
-* **atc:** let a recipe name its atc daemon ([#205](https://github.com/zgeoff/hq/issues/205)) ([15cbf2b](https://github.com/zgeoff/hq/commit/15cbf2bfe4437a2526f29845b8e7fd5862842abf))
+- **atc:** let a recipe name its atc daemon ([#205](https://github.com/zgeoff/hq/issues/205))
+  ([15cbf2b](https://github.com/zgeoff/hq/commit/15cbf2bfe4437a2526f29845b8e7fd5862842abf))
 
 ## [5.1.0](https://github.com/zgeoff/hq/compare/boxxy-atc@5.0.0...boxxy-atc@5.1.0) (2026-12-25)
 
