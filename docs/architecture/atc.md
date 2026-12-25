@@ -114,13 +114,13 @@ answers with a confirm token, because the forget would destroy the session's imp
 the token back.
 
 Pick a recipe's GitHub role through the atc agent entry it names. The deployment names two entries
-and one target:
+and one target, on one daemon:
 
-| Entry or target | Recipes                                                           | What the atc daemon's config holds for it                                                                             |
-| --------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `boxxy-read`    | triage                                                            | a Claude Code entry whose `github-app` auth profile `github-read` holds the `gh-read` role, with `repos: 'all'`       |
-| `boxxy-build`   | each build recipe, and the design, plan and investigation recipes | a Claude Code entry whose `github-app` auth profile `github-build` holds the `gh-build` role, with `repos: 'session'` |
-| `geoffcloud`    | every agent recipe                                                | the imp target of the daemon on geoffcloud                                                                            |
+| Entry or target   | Recipes                                                           | What the atc daemon's config holds for it                                                                             |
+| ----------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `boxxy-read`      | triage                                                            | a Claude Code entry whose `github-app` auth profile `github-read` holds the `gh-read` role, with `repos: 'all'`       |
+| `boxxy-build`     | each build recipe, and the design, plan and investigation recipes | a Claude Code entry whose `github-app` auth profile `github-build` holds the `gh-build` role, with `repos: 'session'` |
+| `geoffcloud-home` | every agent recipe                                                | the imp target of the atc daemon on the home server, which the recipes name as their `daemon` too                     |
 
 Each role is an impz `github-app` secret of the `zgeoff-agents` App, with the permissions that
 cloud's
