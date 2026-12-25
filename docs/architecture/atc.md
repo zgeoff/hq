@@ -124,8 +124,7 @@ cloud's
 lists. `boxxy-read` reads every repo the App is installed on. `repos: 'session'` scopes the
 `github-build` grant to the run's repo. impz asks GitHub for installation tokens limited to the
 grant's repos, so `boxxy-build` writes only to that repo, over git, REST and GraphQL. `boxxy-build`
-reads another repo only when the repo is public. `gh-build` has no workflows permission, so a build
-can't push a change under `.github/workflows`.
+reads another repo only when the repo is public. `gh-build` can write under `.github/workflows`.
 
 A daemon restart loses each headless turn in flight. The attempt reads `gone`, dispatch returns it
 as `lost`, and it runs again. The record shows each attempt. A stopped turn's tokens count on the
