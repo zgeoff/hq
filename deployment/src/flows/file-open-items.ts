@@ -11,8 +11,8 @@ interface OpenItemsReport {
   readonly round: number;
   readonly openItems: readonly z.output<typeof openItem>[];
 
-  // the items filed so far, which each filing adds to
-  readonly filedItems: Set<string>;
+  // a note for each item filed so far, by its repo and title, which each filing adds to
+  readonly filedNotes: Map<string, string>;
 }
 
 // Files each open item as an idea in the other repo it names, without waiting on it. An open item for
@@ -27,8 +27,11 @@ export function fileOpenItems(report: OpenItemsReport, items: ItemTools): void {
     const filed = JSON.stringify([repoName, found.title]);
     const isElsewhere = repo !== '' && repoName !== report.item.fields.repo.toLowerCase();
 
-    if (isElsewhere && !report.filedItems.has(filed)) {
-      report.filedItems.add(filed);
+    if (isElsewhere && !report.filedNotes.has(filed)) {
+      report.filedNotes.set(
+        filed,
+        `boxxy already filed "${found.title}" for ${repo}. Leave that work out of \`openItems\`, in any words.`,
+      );
 
       items.file('idea', `${report.item.key}/build/${report.round}/open-item-${index + 1}`, {
         title: found.title,
