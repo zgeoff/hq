@@ -21,12 +21,13 @@
   "publishConfig": {
     "access": "public"
   },
-  "dependencies": {
-    "@boxxy/auth-oauth": "catalog:"
-  },
   "devDependencies": {
+    "@boxxy/auth-oauth": "catalog:",
     "@zgeoff/testing": "catalog:",
     "zod": "catalog:"
+  },
+  "peerDependencies": {
+    "@boxxy/auth-oauth": ">=0.9.11"
   },
   "engines": {
     "bun": ">=1.3"

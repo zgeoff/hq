@@ -17,7 +17,7 @@ token that `@boxxy/auth-oauth`'s OAuth door issued to a grant he approved with h
 ## Install
 
 ```bash
-bun add @zgeoff/boxxy-passkey
+bun add @zgeoff/boxxy-passkey @boxxy/auth-oauth
 ```
 
 ## Usage
