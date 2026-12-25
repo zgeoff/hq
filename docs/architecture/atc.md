@@ -75,14 +75,16 @@ state and how it ended:
 | -------------------------------------------- | ----------------------------------------------------------------- |
 | queued or running                            | `going`, with the session's last activity and usage `unavailable` |
 | ended `result`                               | `done`, with `output.result`'s outcome and value, and the usage   |
-| ended `result` with no `output.result`       | `failed`                                                          |
+| ended `result` with no valid `output.result` | `failed`                                                          |
+| ended `done`, as a terminal turn does        | `failed`                                                          |
 | ended `failed` with `agent_error`            | `failed`, with the detail and the usage when the end carries one  |
 | ended `failed` with `usage_limit`            | `usage-limit`, so dispatch returns the attempt                    |
 | ended `failed` with `host_unavailable`       | `host-unavailable`, so dispatch returns the attempt               |
-| ended `failed` with `no_result`              | `failed`, as `agent_error`                                        |
+| ended `failed` with `no_result`              | `failed`, with the detail and the usage when the end carries one  |
 | ended `failed` with `stopped`                | `failed`; only boxxy's own `stop` ends a turn this way            |
 | ended `failed` with `process_lost`           | `gone`                                                            |
 | the session isn't listed (`no_such_session`) | `gone`                                                            |
+| the session has no such turn                 | `gone`                                                            |
 | the attempt has no session yet               | `gone`                                                            |
 
 `read` maps the turn's usage by model to boxxy's usage. atc answers each turn's own usage, so the
