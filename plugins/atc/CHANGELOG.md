@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.1.0](https://github.com/zgeoff/hq/compare/boxxy-atc@5.0.0...boxxy-atc@5.1.0) (2026-12-25)
+
+
+### Features
+
+* **atc:** return an attempt when its host cannot start it ([#201](https://github.com/zgeoff/hq/issues/201)) ([0dfd17f](https://github.com/zgeoff/hq/commit/0dfd17f4c22a3603cf65031652009e2dfa1ac796))
+
 ## [5.0.0](https://github.com/zgeoff/hq/compare/boxxy-atc@4.0.0...boxxy-atc@5.0.0) (2026-12-23)
 
 ### ⚠ BREAKING CHANGES
