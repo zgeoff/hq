@@ -1,6 +1,6 @@
 {
   "name": "@zgeoff/boxxy-passkey",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "boxxy server middleware that names the owner for a call through the passkey OAuth door",
   "homepage": "https://github.com/zgeoff/hq/tree/main/plugins/passkey#readme",
   "bugs": "https://github.com/zgeoff/hq/issues",

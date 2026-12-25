@@ -2,7 +2,7 @@
   "plugins/atc": "5.1.0",
   "plugins/imp-auth": "1.0.0",
   "plugins/noslop": "2.1.2",
-  "plugins/passkey": "1.0.0",
+  "plugins/passkey": "1.0.1",
   "plugins/paths": "2.0.0",
   "plugins/pepys": "1.1.0",
   "plugins/pepys-feed": "0.1.0"
