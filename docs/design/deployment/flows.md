@@ -226,7 +226,7 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
 - **The go-ahead reads GitHub's list of changed paths** for what the owner holds.
 - **The owner holds skills and readmes, and leaves out `.github/workflows/`.** Skills steer the
   agents. Each README is a package's public front door. A change to `.github/workflows/` merges
-  without a go-ahead: the owner asks for those changes himself.
+  without a go-ahead: CI and the review check it, and the owner doesn't sign off each one.
   [The go-ahead](../../architecture/flows.md#the-go-ahead) lists the exact paths.
 - **Triage's `needs-owner` sends a question and awaits the answer,** which reaches triage's next
   run as input. The option turned down is a hold and a retry, which loses the answer.
