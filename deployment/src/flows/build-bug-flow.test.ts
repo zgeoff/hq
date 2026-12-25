@@ -1314,6 +1314,92 @@ test('it files an open item that a later round reports again only once for its r
   ]);
 });
 
+test('it tells the next round which open items it filed, in the notes', async () => {
+  const item = {
+    key: 'idea/empty-titles/bug',
+    type: 'bug',
+    title: 'Refuse empty note titles',
+    body: 'Saving a note with an empty title stores it with no title.',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      acceptance: [],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const history = buildHistory(buildBugFlow)
+    .done('build', 'build/1', 'built', {
+      pullRequest: { repo: 'example/notes', number: 12 },
+      head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+      evidence: [],
+      openItems: [
+        { title: 'Trim titles on import', body: 'It keeps spaces.', repo: 'example/importer' },
+        { title: 'Trim titles on save', body: 'Saving keeps spaces.', repo: 'example/notes' },
+      ],
+      unusual: null,
+      friction: [],
+    })
+    .done('review', 'review/1', 'changes-requested', {
+      head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+      findings: ['Name the rule in the message.'],
+    })
+    .done(
+      'changedPaths',
+      'changed-paths/example/notes/12/aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+      'listed',
+      {
+        head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+        paths: ['src/save-note.ts'],
+        truncated: false,
+      },
+    );
+
+  const evaluation = await evaluate({ flow: buildBugFlow, item, history });
+
+  expect(evaluation.intents.find((intent) => intent.key === 'build/2')).toMatchObject({
+    input: {
+      notes: [
+        'boxxy already filed "Trim titles on import" for example/importer. Leave that work out of `openItems`, in any words.',
+      ],
+    },
+  });
+});
+
+test('it files no open item of a build that names a pull request in another repo', async () => {
+  const item = {
+    key: 'idea/empty-titles/bug',
+    type: 'bug',
+    title: 'Refuse empty note titles',
+    body: 'Saving a note with an empty title stores it with no title.',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      acceptance: [],
+      waitsFor: [],
+      rollout: null,
+    },
+  };
+
+  const history = buildHistory(buildBugFlow).done('build', 'build/1', 'built', {
+    pullRequest: { repo: 'example/web', number: 12 },
+    head: 'aaa1111aaa1111aaa1111aaa1111aaa1111aaa11',
+    evidence: [],
+    openItems: [
+      { title: 'Trim titles on import', body: 'It keeps spaces.', repo: 'example/importer' },
+    ],
+    unusual: null,
+    friction: [],
+  });
+
+  const evaluation = await evaluate({ flow: buildBugFlow, item, history });
+
+  expect(evaluation.intents.filter((intent) => intent.kind === 'file')).toStrictEqual([]);
+});
+
 test.each([
   [
     'a conflict',

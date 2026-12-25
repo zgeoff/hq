@@ -161,8 +161,9 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
 
       const goAheads: GoAheads = { answers: new Map(), reportKeys: new Map() };
 
-      // the open items that earlier rounds filed, each as its repo and title
-      const filedItems = new Set<string>();
+      // a note for each open item an earlier round filed. The next build gets them, because it can
+      // report the same work under another title, which would be filed again
+      const filedNotes = new Map<string, string>();
 
       let findings: string[] = [];
       let reviewedNumber: number | null = null;
@@ -188,7 +189,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
             acceptance: [...(designed?.acceptance ?? item.fields.acceptance)],
             design: designed?.design ?? null,
             findings,
-            notes,
+            notes: [...notes, ...filedNotes.values()],
           },
           { continues: round > 1 ? `build/${round - 1}` : null },
         );
@@ -221,12 +222,14 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
         const builtPullRequest = built.value.pullRequest;
         const head = built.value.head;
 
-        fileOpenItems({ item, round, openItems: built.value.openItems, filedItems }, tools.items);
-
         // the merge can write to every repo on its list, so a build may name only its own item's
         if (builtPullRequest.repo !== item.fields.repo) {
           return hold('build named a pull request in another repo', { retry: `build/${round}` });
         }
+
+        // after the hold above, because a retried build keeps the items its first try filed, so the
+        // notes could name work that nobody filed
+        fileOpenItems({ item, round, openItems: built.value.openItems, filedNotes }, tools.items);
 
         if (item.fields.rollout !== null && built.value.unusual !== null) {
           return end('flagged', { pullRequest: builtPullRequest, note: built.value.unusual });
