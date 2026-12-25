@@ -10,15 +10,16 @@ entries split, and for the server install's configuration.
 Through the worker, boxxy sees each attempt and its outcome, and atc owns the session, its turns and
 its machine. Each of hq's agent entries runs Claude Code. Set these in a recipe on the worker:
 
-| Setting  | What it names                                                                   |
-| -------- | ------------------------------------------------------------------------------- |
-| `agent`  | an atc agent entry, which holds the harness, its credential and its GitHub role |
-| `target` | the atc target the session runs on, such as an imp target                       |
-| `model`  | the model, which atc checks against what the agent entry allows                 |
-| `effort` | `low`, `medium`, `high` or `max`                                                |
-| `prompt` | a prompt file in the deployment; its template reads the run's input             |
-| `skills` | skill names from the pinned skills source                                       |
-| `tools`  | the agent's whole built-in tool inventory                                       |
+| Setting  | What it names                                                                    |
+| -------- | -------------------------------------------------------------------------------- |
+| `agent`  | an atc agent entry, which holds the harness, its credential and its GitHub role  |
+| `daemon` | the atc daemon the session starts on; optional, the gateway's default without it |
+| `target` | the daemon's target the session runs on, such as an imp target                   |
+| `model`  | the model, which atc checks against what the agent entry allows                  |
+| `effort` | `low`, `medium`, `high` or `max`                                                 |
+| `prompt` | a prompt file in the deployment; its template reads the run's input              |
+| `skills` | skill names from the pinned skills source                                        |
+| `tools`  | the agent's whole built-in tool inventory                                        |
 
 Set the skills source once, in the deployment's settings for the plug-in:
 `{ 'boxxy-atc': { skills: { source, ref } } }`, with `ref` a full commit hash. The worker passes
@@ -37,10 +38,10 @@ Each port call is one of atc's fleet calls, through the gateway:
 | `stop`                 | `session.kill`, which the fleet always sends stop-only, so the session stays listed |
 | `forget`               | `session.forget` with `stop: true`                                                  |
 
-- The spawn passes the recipe's `agent`, `target`, `model`, `effort`, `skills` and `tools`, the
-  prompt rendered from the run's input, and the request's `outcomes`, unchanged, as `outputSchema`.
-  It names the session `<step> <item>`, such as `build idea/notes-export/bug`, so atc's session list
-  shows which item each session works on.
+- The spawn passes the recipe's `agent`, `daemon`, `target`, `model`, `effort`, `skills` and
+  `tools`, the prompt rendered from the run's input, and the request's `outcomes`, unchanged, as
+  `outputSchema`. It names the session `<step> <item>`, such as `build idea/notes-export/bug`, so
+  atc's session list shows which item each session works on.
 - The spawn passes `workspace: { kind: 'git', url, sha }` at the recorded `startCommit` on a rerun,
   and `{ kind: 'git', url, ref }` at the repo's default branch on a fresh start or on a rerun of a
   run that recorded no `startCommit`. The worker records the sha atc checked out as `startCommit`.

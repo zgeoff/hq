@@ -62,6 +62,7 @@ interface SpawnRequest {
   readonly session: string;
   readonly name: string | undefined;
   readonly agent: string | undefined;
+  readonly daemon: string | undefined;
   readonly target: string | undefined;
   readonly model: string | undefined;
   readonly effort: string | undefined;
@@ -118,7 +119,7 @@ const spawn = fleet.session.spawn.handler((call) => {
   const workspace =
     input.workspace?.kind === 'git' ? resolveWorkspace(call, input.workspace) : null;
 
-  const id = `${daemon}.${incarnation}.s${sessions.size + 1}`;
+  const id = `${input.daemon ?? daemon}.${incarnation}.s${sessions.size + 1}`;
 
   const session: FakeSession = {
     id,
@@ -145,6 +146,7 @@ const spawn = fleet.session.spawn.handler((call) => {
     session: id,
     name: input.name,
     agent: input.agent,
+    daemon: input.daemon,
     target: input.target,
     model: input.model,
     effort: input.effort,
