@@ -78,6 +78,7 @@ state and how it ended:
 | ended `result` with no `output.result`       | `failed`                                                          |
 | ended `failed` with `agent_error`            | `failed`, with the detail and the usage when the end carries one  |
 | ended `failed` with `usage_limit`            | `usage-limit`, so dispatch returns the attempt                    |
+| ended `failed` with `host_unavailable`       | `host-unavailable`, so dispatch returns the attempt               |
 | ended `failed` with `no_result`              | `failed`, as `agent_error`                                        |
 | ended `failed` with `stopped`                | `failed`; only boxxy's own `stop` ends a turn this way            |
 | ended `failed` with `process_lost`           | `gone`                                                            |
