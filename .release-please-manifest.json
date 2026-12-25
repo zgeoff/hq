@@ -1,5 +1,5 @@
 {
-  "plugins/atc": "5.1.0",
+  "plugins/atc": "5.2.0",
   "plugins/imp-auth": "1.0.0",
   "plugins/noslop": "2.1.2",
   "plugins/passkey": "1.0.1",
