@@ -2,10 +2,11 @@
 
 ## [1.0.1](https://github.com/zgeoff/hq/compare/boxxy-passkey@1.0.0...boxxy-passkey@1.0.1) (2026-12-25)
 
-
 ### Bug Fixes
 
-* **passkey:** take the server's sign-in library as a peer ([#203](https://github.com/zgeoff/hq/issues/203)) ([5163b57](https://github.com/zgeoff/hq/commit/5163b57660fa307158640d37b310b2d8c07a3348))
+- **passkey:** take the server's sign-in library as a peer
+  ([#203](https://github.com/zgeoff/hq/issues/203))
+  ([5163b57](https://github.com/zgeoff/hq/commit/5163b57660fa307158640d37b310b2d8c07a3348))
 
 ## 1.0.0 (2026-12-11)
 
