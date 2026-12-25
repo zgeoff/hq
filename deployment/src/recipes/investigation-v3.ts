@@ -1,13 +1,14 @@
 import { defineRecipe } from '@boxxy/kit';
 import { atcSession } from '@zgeoff/boxxy-atc';
 import { design } from '../steps/design.ts';
-import { buildAgent, opus, target, writeTools } from './constants.ts';
+import { buildAgent, daemon, opus, target, writeTools } from './constants.ts';
 
 export const investigationV3 = defineRecipe(design, {
   name: 'investigation-v3',
   worker: atcSession,
   settings: {
     agent: buildAgent,
+    daemon,
     target,
     model: opus,
     effort: 'medium',

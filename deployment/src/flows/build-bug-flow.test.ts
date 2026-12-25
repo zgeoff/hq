@@ -1990,7 +1990,8 @@ test("it runs a bug's triage on the atc worker through dispatch, and files the b
     spawns: [
       expect.objectContaining({
         agent: 'boxxy-read',
-        target: 'geoffcloud',
+        daemon: 'geoffcloud-home',
+        target: 'geoffcloud-home',
         workspace: { kind: 'git', url: 'https://github.com/example/notes.git', ref: 'main' },
         idempotencyKey: attemptId,
       }),
@@ -2069,7 +2070,8 @@ test("it runs a bug's build on the atc worker through dispatch, and wants the re
     spawns: [
       expect.objectContaining({
         agent: 'boxxy-build',
-        target: 'geoffcloud',
+        daemon: 'geoffcloud-home',
+        target: 'geoffcloud-home',
         workspace: { kind: 'git', url: 'https://github.com/example/notes.git', ref: 'master' },
         idempotencyKey: attemptId,
       }),
@@ -2162,7 +2164,7 @@ test("it returns a build attempt that atc ends at the account's usage limit, and
       key: 'build/1',
       attempt: 2,
       state: 'running',
-      session: 'stand-in.5e1f00d2.s2#1',
+      session: 'geoffcloud-home.5e1f00d2.s2#1',
     }),
   });
 });
