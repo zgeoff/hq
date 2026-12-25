@@ -9,7 +9,11 @@ export const atcSession = defineWorker({
     // an atc agent entry: the harness, its credential and its defaults
     agent: z.string(),
 
-    // the atc target the session runs on, such as an imp target
+    // the atc daemon the session starts on, by its name at the gateway; left out, the gateway's
+    // default daemon
+    daemon: z.string().optional(),
+
+    // the daemon's target the session runs on, such as an imp target
     target: z.string(),
     model: z.string(),
     effort: z.enum(['low', 'medium', 'high', 'max']),

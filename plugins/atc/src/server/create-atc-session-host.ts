@@ -99,6 +99,7 @@ export function createAtcSessionHost(fleet: Fleet, config: AtcSessionConfig): Wo
         name: `${request.step} ${request.context.item}`,
         idempotencyKey: request.attemptId,
         agent: scope.settings.agent,
+        ...(scope.settings.daemon !== undefined && { daemon: scope.settings.daemon }),
         target: scope.settings.target,
         model: scope.settings.model,
         effort: scope.settings.effort,

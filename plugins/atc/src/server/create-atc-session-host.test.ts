@@ -72,6 +72,7 @@ test("it spawns a headless session named for the step and item, on the recipe's 
       session: 'stand-in.5e1f00d2.s1',
       name: 'triage idea-12',
       agent: 'boxxy-triage',
+      daemon: undefined,
       target: 'imp',
       model: 'claude-opus-5-5',
       effort: 'medium',
@@ -86,6 +87,40 @@ test("it spawns a headless session named for the step and item, on the recipe's 
   ]);
 
   expect(github.requests.filter((sent) => sent.method !== 'GET')).toStrictEqual([]);
+});
+
+test('it spawns on the daemon the recipe names', async () => {
+  const ctx = setupTest();
+
+  seedAtcGrant({ token: 'worker-token', scopes: ['spawn'] });
+
+  github.tokens.seed({ token: 'github-token', user: 'mira' });
+  github.repos.seed({ fullName: 'acme/notes', defaultBranch: 'main' });
+
+  seedAtcRepo({
+    url: 'https://github.com/acme/notes.git',
+    branches: { main: '1111111111111111111111111111111111111111' },
+  });
+
+  const outcome = await ctx.start(
+    buildMockStartRequest({
+      settings: {
+        agent: 'boxxy-triage',
+        daemon: 'attic',
+        target: 'imp',
+        model: 'claude-opus-5-5',
+        effort: 'medium',
+        prompt: 'prompts/triage.md',
+        skills: [],
+        tools: ['Read'],
+      },
+    }),
+  );
+
+  expect(outcome).toMatchObject({
+    session: 'attic.5e1f00d2.s1#1',
+    recorded: { sessionId: 'attic.5e1f00d2.s1' },
+  });
 });
 
 test('it spawns a rerun at the start commit its earlier run recorded', async () => {
