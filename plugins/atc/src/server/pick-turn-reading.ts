@@ -44,6 +44,10 @@ export function pickTurnReading(answer: SessionAnswer): Reading {
       kind: 'usage-limit',
       usage: buildUsage(end.usage),
     }))
+    .with({ kind: 'failed', reason: 'host_unavailable' }, (end) => ({
+      kind: 'host-unavailable',
+      usage: buildUsage(end.usage),
+    }))
     .with({ kind: 'failed', reason: 'process_lost' }, () => ({ kind: 'gone' }))
     .with({ kind: 'failed', reason: 'stopped' }, (end) => ({
       kind: 'failed',

@@ -814,6 +814,16 @@ test.each<[string, TurnEnd, Reading]>([
     },
   ],
   [
+    'host_unavailable',
+    {
+      kind: 'failed',
+      reason: 'host_unavailable',
+      detail: 'the broker refused the connection',
+      usage: null,
+    },
+    { kind: 'host-unavailable', usage: { kind: 'unavailable' } },
+  ],
+  [
     'no_result',
     { kind: 'failed', reason: 'no_result', detail: 'the agent exited 0', usage: null },
     { kind: 'failed', reason: 'no_result: the agent exited 0', usage: { kind: 'unavailable' } },
