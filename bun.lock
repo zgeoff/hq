@@ -108,7 +108,7 @@
     },
     "plugins/passkey": {
       "name": "@zgeoff/boxxy-passkey",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "devDependencies": {
         "@boxxy/auth-oauth": "catalog:",
         "@zgeoff/testing": "catalog:",
