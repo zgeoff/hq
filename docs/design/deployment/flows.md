@@ -178,7 +178,7 @@ The owner-held paths are built. Read [the go-ahead](../../architecture/flows.md#
 ```ts
 // deployment/src/policy/limits.ts
 export const limits = [
-  defineLimit({ name: 'agent-sessions', max: 7, counts: { worker: atcSession } }),
+  defineLimit({ name: 'agent-sessions', max: 3, counts: { worker: atcSession } }),
   defineLimit({ name: 'reviews', max: 4, counts: { step: review } }),
   defineLimit({ name: 'merges', max: 20, counts: { step: merge } }), // a merge waiting on CI holds no session
 ];
