@@ -81,6 +81,35 @@ test('it sends an appended entry to a live read as it arrives, and sees the clie
   });
 });
 
+test('it counts each byte it sends on a live read', async () => {
+  const ctx = setupTest();
+
+  const controller = new AbortController();
+
+  onTestFinished(() => {
+    controller.abort();
+  });
+
+  const answer = await fetch(
+    `${ctx.standIn.url}/rpc/feeds/github_workflow_status/v1?offset=0000000000000000&live=sse`,
+    { signal: controller.signal },
+  );
+
+  const reader = answer.body?.getReader();
+  let received = 0;
+
+  await waitFor(async () => {
+    const chunk: { value?: Uint8Array } | undefined = await reader?.read();
+
+    received += chunk?.value?.length ?? 0;
+
+    expect({ received, isEmpty: received === 0 }).toStrictEqual({
+      received: ctx.standIn.countLiveBytes(),
+      isEmpty: false,
+    });
+  });
+});
+
 test('it answers a closed version with no messages and the closed header', async () => {
   const ctx = setupTest();
 

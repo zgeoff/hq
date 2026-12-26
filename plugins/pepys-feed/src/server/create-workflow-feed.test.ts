@@ -5,6 +5,7 @@ import { createFakeClock } from '@zgeoff/testing/clock';
 import { z } from 'zod';
 import { buildWorkflowStatusMessage } from '../test-utils/build-workflow-status-message.ts';
 import { startPepysStandIn } from '../test-utils/start-pepys-stand-in.ts';
+import { watchHandledBytes } from '../test-utils/watch-handled-bytes.ts';
 import { createWorkflowFeed } from './create-workflow-feed.ts';
 
 // A pepys stand-in that pages one entry at a time, a fake clock, and a feed that reads the stand-in
@@ -15,13 +16,36 @@ function setupTest() {
   const delivered: unknown[] = [];
   const logged: string[] = [];
   const holds: Promise<Delivered>[] = [];
+  let liveAnswered = 0;
+  let liveBytesHandled = 0;
   const runIDOf = z.object({ runID: z.number() });
   const dueIn = () => (clock.readNextDueMs() ?? Number.POSITIVE_INFINITY) - clock.now();
 
   const feed = createWorkflowFeed({
     url: standIn.url,
     repos: ['wren/kite'],
-    fetch,
+
+    // counts each live read the feed got a 200 for, and each byte of them the feed has handled
+    fetch: Object.assign(
+      async (input: string | URL | Request, init?: RequestInit) => {
+        const response = await fetch(input, init);
+
+        const href = input instanceof Request ? input.url : input.toString();
+
+        const url = new URL(href);
+
+        if (url.searchParams.get('live') !== 'sse' || !response.ok) {
+          return response;
+        }
+
+        liveAnswered += 1;
+
+        return watchHandledBytes(response, (bytes) => {
+          liveBytesHandled += bytes;
+        });
+      },
+      { preconnect: fetch.preconnect },
+    ),
     clock,
     log: (line) => {
       logged.push(line);
@@ -63,6 +87,23 @@ function setupTest() {
     waitForDelivered: (count: number) =>
       waitFor(() => {
         expect(delivered.length).toBeGreaterThanOrEqual(count);
+      }),
+
+    // the feed logs that it reached pepys once the live read answers, after the stand-in counts the
+    // read and after a row reaches the tail, so a test waits for the line itself
+    waitForLogged: (count: number) =>
+      waitFor(() => {
+        expect(logged).toHaveLength(count);
+      }),
+
+    // the stand-in counts a live read before the feed gets its answer and its bytes, so a test waits
+    // for this before it drops the connection or moves the clock
+    waitForLiveHandled: (total: number) =>
+      waitFor(() => {
+        expect({ answered: liveAnswered, bytes: liveBytesHandled }).toStrictEqual({
+          answered: total,
+          bytes: standIn.countLiveBytes(),
+        });
       }),
     waitForLive: (count: number) =>
       waitFor(() => {
@@ -153,7 +194,7 @@ test('it keeps a quiet connection that gets a keep-alive', async () => {
 
   ctx.startFeed();
 
-  await ctx.waitForLive(1);
+  await ctx.waitForLiveHandled(1);
 
   ctx.clock.advance(100_000);
   ctx.standIn.sendKeepAlive();
@@ -197,18 +238,11 @@ test('it logs a dropped connection, reads again, and says when pepys is back', a
 
   ctx.startFeed();
 
-  await ctx.waitForLive(1);
+  await ctx.waitForLiveHandled(1);
   await ctx.standIn.dropConnections();
-
-  await waitFor(() => {
-    expect(ctx.logged).toHaveLength(1);
-  });
-
+  await ctx.waitForLogged(1);
   await ctx.passWait(1000);
-
-  await waitFor(() => {
-    expect(ctx.logged).toHaveLength(2);
-  });
+  await ctx.waitForLogged(2);
 
   expect(ctx.logged).toStrictEqual([
     expect.stringContaining("pepys feed: can't reach pepys, which will be tried again: "),
@@ -292,7 +326,7 @@ test('it reads again when pepys sends no bytes for 2 minutes', async () => {
 
   ctx.startFeed();
 
-  await ctx.waitForLive(1);
+  await ctx.waitForLiveHandled(1);
 
   ctx.clock.advance(119_999);
 
@@ -304,13 +338,10 @@ test('it reads again when pepys sends no bytes for 2 minutes', async () => {
   ctx.clock.advance(1);
 
   await ctx.waitForLive(0);
-
-  await waitFor(() => {
-    expect(ctx.logged).toHaveLength(1);
-  });
-
+  await ctx.waitForLogged(1);
   await ctx.passWait(1000);
-  await ctx.waitForLive(1);
+  await ctx.waitForLiveHandled(2);
+  await ctx.waitForLogged(2);
 
   expect(ctx.logged).toStrictEqual([
     "pepys feed: can't reach pepys, which will be tried again: no bytes for 2 minutes",
@@ -327,9 +358,7 @@ test.each([
   ctx.standIn.answerConsumerWith(status);
   ctx.startFeed();
 
-  await waitFor(() => {
-    expect(ctx.logged).toHaveLength(1);
-  });
+  await ctx.waitForLogged(1);
 
   while (ctx.clock.now() - Date.UTC(2026, 11, 1) < 540_000) {
     await ctx.passNextWait();
@@ -348,10 +377,7 @@ test.each([
   ctx.standIn.answerConsumerWith(null);
 
   await ctx.passNextWait();
-
-  await waitFor(() => {
-    expect(ctx.logged).toHaveLength(3);
-  });
+  await ctx.waitForLogged(3);
 
   expect({
     beforeTenMinutes,
@@ -402,14 +428,13 @@ test('it reads again after a 410, and after a 503 on a stream', async () => {
 
   ctx.standIn.answerStreamWith(503);
 
-  await waitFor(() => {
-    expect(ctx.logged).toHaveLength(1);
-  });
+  await ctx.waitForLogged(1);
 
   ctx.standIn.answerStreamWith(null);
 
   await ctx.passWait(2000);
   await ctx.waitForDelivered(1);
+  await ctx.waitForLogged(2);
 
   expect({ runIDs: ctx.runIDs(), logged: ctx.logged }).toStrictEqual({
     runIDs: [1],
@@ -529,7 +554,7 @@ test('it starts the wait over after a live connection breaks', async () => {
   const restartWaits = () => ctx.clock.delays.filter((delayMs) => delayMs <= 60_000);
 
   for (let count = 1; count <= 4; count += 1) {
-    await ctx.waitForLive(1);
+    await ctx.waitForLiveHandled(count);
     await ctx.standIn.dropConnections();
 
     await waitFor(() => {
