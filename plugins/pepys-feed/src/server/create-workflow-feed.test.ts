@@ -15,13 +15,31 @@ function setupTest() {
   const delivered: unknown[] = [];
   const logged: string[] = [];
   const holds: Promise<Delivered>[] = [];
+  let liveAnswered = 0;
   const runIDOf = z.object({ runID: z.number() });
   const dueIn = () => (clock.readNextDueMs() ?? Number.POSITIVE_INFINITY) - clock.now();
 
   const feed = createWorkflowFeed({
     url: standIn.url,
     repos: ['wren/kite'],
-    fetch,
+
+    // counts each live read the feed got a 200 for, so a test can wait until the feed holds it open
+    fetch: Object.assign(
+      async (input: string | URL | Request, init?: RequestInit) => {
+        const response = await fetch(input, init);
+
+        const href = input instanceof Request ? input.url : input.toString();
+
+        const url = new URL(href);
+
+        if (url.searchParams.get('live') === 'sse' && response.ok) {
+          liveAnswered += 1;
+        }
+
+        return response;
+      },
+      { preconnect: fetch.preconnect },
+    ),
     clock,
     log: (line) => {
       logged.push(line);
@@ -70,6 +88,13 @@ function setupTest() {
     waitForLogged: (count: number) =>
       waitFor(() => {
         expect(logged).toHaveLength(count);
+      }),
+
+    // the stand-in counts a live read before the feed gets its answer, so a test that drops the
+    // connection waits for this, or the feed counts the drop as a failed read
+    waitForLiveAnswered: (total: number) =>
+      waitFor(() => {
+        expect(liveAnswered).toBe(total);
       }),
     waitForLive: (count: number) =>
       waitFor(() => {
@@ -204,7 +229,7 @@ test('it logs a dropped connection, reads again, and says when pepys is back', a
 
   ctx.startFeed();
 
-  await ctx.waitForLive(1);
+  await ctx.waitForLiveAnswered(1);
   await ctx.standIn.dropConnections();
   await ctx.waitForLogged(1);
   await ctx.passWait(1000);
@@ -520,7 +545,7 @@ test('it starts the wait over after a live connection breaks', async () => {
   const restartWaits = () => ctx.clock.delays.filter((delayMs) => delayMs <= 60_000);
 
   for (let count = 1; count <= 4; count += 1) {
-    await ctx.waitForLive(1);
+    await ctx.waitForLiveAnswered(count);
     await ctx.standIn.dropConnections();
 
     await waitFor(() => {
