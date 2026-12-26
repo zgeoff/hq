@@ -64,6 +64,13 @@ function setupTest() {
       waitFor(() => {
         expect(delivered.length).toBeGreaterThanOrEqual(count);
       }),
+
+    // the feed logs that it reached pepys once the live read answers, after the stand-in counts the
+    // read and after a row reaches the tail, so a test waits for the line itself
+    waitForLogged: (count: number) =>
+      waitFor(() => {
+        expect(logged).toHaveLength(count);
+      }),
     waitForLive: (count: number) =>
       waitFor(() => {
         expect(standIn.countLive()).toBe(count);
@@ -199,16 +206,9 @@ test('it logs a dropped connection, reads again, and says when pepys is back', a
 
   await ctx.waitForLive(1);
   await ctx.standIn.dropConnections();
-
-  await waitFor(() => {
-    expect(ctx.logged).toHaveLength(1);
-  });
-
+  await ctx.waitForLogged(1);
   await ctx.passWait(1000);
-
-  await waitFor(() => {
-    expect(ctx.logged).toHaveLength(2);
-  });
+  await ctx.waitForLogged(2);
 
   expect(ctx.logged).toStrictEqual([
     expect.stringContaining("pepys feed: can't reach pepys, which will be tried again: "),
@@ -304,13 +304,10 @@ test('it reads again when pepys sends no bytes for 2 minutes', async () => {
   ctx.clock.advance(1);
 
   await ctx.waitForLive(0);
-
-  await waitFor(() => {
-    expect(ctx.logged).toHaveLength(1);
-  });
-
+  await ctx.waitForLogged(1);
   await ctx.passWait(1000);
   await ctx.waitForLive(1);
+  await ctx.waitForLogged(2);
 
   expect(ctx.logged).toStrictEqual([
     "pepys feed: can't reach pepys, which will be tried again: no bytes for 2 minutes",
@@ -327,9 +324,7 @@ test.each([
   ctx.standIn.answerConsumerWith(status);
   ctx.startFeed();
 
-  await waitFor(() => {
-    expect(ctx.logged).toHaveLength(1);
-  });
+  await ctx.waitForLogged(1);
 
   while (ctx.clock.now() - Date.UTC(2026, 11, 1) < 540_000) {
     await ctx.passNextWait();
@@ -348,10 +343,7 @@ test.each([
   ctx.standIn.answerConsumerWith(null);
 
   await ctx.passNextWait();
-
-  await waitFor(() => {
-    expect(ctx.logged).toHaveLength(3);
-  });
+  await ctx.waitForLogged(3);
 
   expect({
     beforeTenMinutes,
@@ -402,14 +394,13 @@ test('it reads again after a 410, and after a 503 on a stream', async () => {
 
   ctx.standIn.answerStreamWith(503);
 
-  await waitFor(() => {
-    expect(ctx.logged).toHaveLength(1);
-  });
+  await ctx.waitForLogged(1);
 
   ctx.standIn.answerStreamWith(null);
 
   await ctx.passWait(2000);
   await ctx.waitForDelivered(1);
+  await ctx.waitForLogged(2);
 
   expect({ runIDs: ctx.runIDs(), logged: ctx.logged }).toStrictEqual({
     runIDs: [1],
