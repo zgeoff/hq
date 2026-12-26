@@ -91,7 +91,7 @@ function setupTest() {
       }),
 
     // the stand-in counts a live read before the feed gets its answer, so a test that drops the
-    // connection waits for this, or the feed counts the drop as a failed read
+    // connection or moves the clock waits for this, or the feed counts it as a failed read
     waitForLiveAnswered: (total: number) =>
       waitFor(() => {
         expect(liveAnswered).toBe(total);
@@ -185,7 +185,7 @@ test('it keeps a quiet connection that gets a keep-alive', async () => {
 
   ctx.startFeed();
 
-  await ctx.waitForLive(1);
+  await ctx.waitForLiveAnswered(1);
 
   ctx.clock.advance(100_000);
   ctx.standIn.sendKeepAlive();
@@ -317,7 +317,7 @@ test('it reads again when pepys sends no bytes for 2 minutes', async () => {
 
   ctx.startFeed();
 
-  await ctx.waitForLive(1);
+  await ctx.waitForLiveAnswered(1);
 
   ctx.clock.advance(119_999);
 
@@ -331,7 +331,7 @@ test('it reads again when pepys sends no bytes for 2 minutes', async () => {
   await ctx.waitForLive(0);
   await ctx.waitForLogged(1);
   await ctx.passWait(1000);
-  await ctx.waitForLive(1);
+  await ctx.waitForLiveAnswered(2);
   await ctx.waitForLogged(2);
 
   expect(ctx.logged).toStrictEqual([
