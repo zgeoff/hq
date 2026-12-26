@@ -45,6 +45,9 @@ export interface PepysStandIn {
   // the live reads that are open now
   readonly countLive: () => number;
 
+  // the bytes sent on every live read since the start
+  readonly countLiveBytes: () => number;
+
   readonly stop: () => Promise<void>;
 }
 
@@ -71,6 +74,7 @@ export function startPepysStandIn(options: StandInOptions = {}): PepysStandIn {
   let consumerStatus: number | null = null;
   let streamStatus: number | null = null;
   let liveStatus: number | null = null;
+  let liveBytes = 0;
 
   versions.set('v1', toEntries(options.entries ?? []));
 
@@ -79,7 +83,11 @@ export function startPepysStandIn(options: StandInOptions = {}): PepysStandIn {
   const tailOf = (version: string): number => entriesOf(version).at(-1)?.batch ?? 0;
 
   const sendTo = (read: LiveRead, event: string): void => {
-    read.controller.enqueue(textEncoder.encode(event));
+    const bytes = textEncoder.encode(event);
+
+    liveBytes += bytes.length;
+
+    read.controller.enqueue(bytes);
   };
 
   const answerStream = (url: URL, version: string): Response => {
@@ -259,6 +267,7 @@ export function startPepysStandIn(options: StandInOptions = {}): PepysStandIn {
       liveReads.clear();
     },
     countLive: () => liveReads.size,
+    countLiveBytes: () => liveBytes,
     stop: () => server.stop(true),
   };
 }

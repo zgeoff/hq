@@ -5,6 +5,7 @@ import { createFakeClock } from '@zgeoff/testing/clock';
 import { z } from 'zod';
 import { buildWorkflowStatusMessage } from '../test-utils/build-workflow-status-message.ts';
 import { startPepysStandIn } from '../test-utils/start-pepys-stand-in.ts';
+import { watchHandledBytes } from '../test-utils/watch-handled-bytes.ts';
 import { createWorkflowFeed } from './create-workflow-feed.ts';
 
 // A pepys stand-in that pages one entry at a time, a fake clock, and a feed that reads the stand-in
@@ -16,6 +17,7 @@ function setupTest() {
   const logged: string[] = [];
   const holds: Promise<Delivered>[] = [];
   let liveAnswered = 0;
+  let liveBytesHandled = 0;
   const runIDOf = z.object({ runID: z.number() });
   const dueIn = () => (clock.readNextDueMs() ?? Number.POSITIVE_INFINITY) - clock.now();
 
@@ -23,7 +25,7 @@ function setupTest() {
     url: standIn.url,
     repos: ['wren/kite'],
 
-    // counts each live read the feed got a 200 for, so a test can wait until the feed holds it open
+    // counts each live read the feed got a 200 for, and each byte of them the feed has handled
     fetch: Object.assign(
       async (input: string | URL | Request, init?: RequestInit) => {
         const response = await fetch(input, init);
@@ -32,11 +34,15 @@ function setupTest() {
 
         const url = new URL(href);
 
-        if (url.searchParams.get('live') === 'sse' && response.ok) {
-          liveAnswered += 1;
+        if (url.searchParams.get('live') !== 'sse' || !response.ok) {
+          return response;
         }
 
-        return response;
+        liveAnswered += 1;
+
+        return watchHandledBytes(response, (bytes) => {
+          liveBytesHandled += bytes;
+        });
       },
       { preconnect: fetch.preconnect },
     ),
@@ -90,11 +96,14 @@ function setupTest() {
         expect(logged).toHaveLength(count);
       }),
 
-    // the stand-in counts a live read before the feed gets its answer, so a test that drops the
-    // connection or moves the clock waits for this, or the feed counts it as a failed read
-    waitForLiveAnswered: (total: number) =>
+    // the stand-in counts a live read before the feed gets its answer and its bytes, so a test waits
+    // for this before it drops the connection or moves the clock
+    waitForLiveHandled: (total: number) =>
       waitFor(() => {
-        expect(liveAnswered).toBe(total);
+        expect({ answered: liveAnswered, bytes: liveBytesHandled }).toStrictEqual({
+          answered: total,
+          bytes: standIn.countLiveBytes(),
+        });
       }),
     waitForLive: (count: number) =>
       waitFor(() => {
@@ -185,7 +194,7 @@ test('it keeps a quiet connection that gets a keep-alive', async () => {
 
   ctx.startFeed();
 
-  await ctx.waitForLiveAnswered(1);
+  await ctx.waitForLiveHandled(1);
 
   ctx.clock.advance(100_000);
   ctx.standIn.sendKeepAlive();
@@ -229,7 +238,7 @@ test('it logs a dropped connection, reads again, and says when pepys is back', a
 
   ctx.startFeed();
 
-  await ctx.waitForLiveAnswered(1);
+  await ctx.waitForLiveHandled(1);
   await ctx.standIn.dropConnections();
   await ctx.waitForLogged(1);
   await ctx.passWait(1000);
@@ -317,7 +326,7 @@ test('it reads again when pepys sends no bytes for 2 minutes', async () => {
 
   ctx.startFeed();
 
-  await ctx.waitForLiveAnswered(1);
+  await ctx.waitForLiveHandled(1);
 
   ctx.clock.advance(119_999);
 
@@ -331,7 +340,7 @@ test('it reads again when pepys sends no bytes for 2 minutes', async () => {
   await ctx.waitForLive(0);
   await ctx.waitForLogged(1);
   await ctx.passWait(1000);
-  await ctx.waitForLiveAnswered(2);
+  await ctx.waitForLiveHandled(2);
   await ctx.waitForLogged(2);
 
   expect(ctx.logged).toStrictEqual([
@@ -545,7 +554,7 @@ test('it starts the wait over after a live connection breaks', async () => {
   const restartWaits = () => ctx.clock.delays.filter((delayMs) => delayMs <= 60_000);
 
   for (let count = 1; count <= 4; count += 1) {
-    await ctx.waitForLiveAnswered(count);
+    await ctx.waitForLiveHandled(count);
     await ctx.standIn.dropConnections();
 
     await waitFor(() => {
