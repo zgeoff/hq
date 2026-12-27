@@ -28,7 +28,7 @@
       "@boxxy/worker-process": "0.15.1",
       "@commitlint/cli": "21.2.4",
       "@impz/client": "8.25.0",
-      "@impz/testing": "9.0.0-rc.12",
+      "@impz/testing": "9.0.0-rc.15",
       "@mswjs/interceptors": "0.45.12",
       "@orpc/server": "2.0.0-beta.52",
       "@pepys/cli": "0.6.4",
