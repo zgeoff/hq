@@ -6,7 +6,7 @@ import type { WorkerProcessDependencies } from '@boxxy/worker-process/server';
 import type { z } from 'zod';
 import type { review } from '../review.ts';
 import { buildNoslopCheckCommand } from './build-noslop-check-command.ts';
-import { parseNoslopReview, readNoslopResult } from './read-noslop-result.ts';
+import { parseNoslopReview, readNoslopOutcome } from './read-noslop-result.ts';
 import type { ParsedNoslopReview } from './read-noslop-result.ts';
 import { runNoslopCommand } from './run-noslop-command.ts';
 
@@ -35,11 +35,11 @@ export async function finishNoslopImpReview(
   scope: FinishScope,
 ): Promise<FinishedReview> {
   const input = scope.input;
-  const parsed = exit.code === 0 ? parseNoslopReview(exit.stdout) : null;
+  const parsed = parseNoslopReview(exit.stdout);
 
   // a failed or unreadable review posts nothing, and the reader says why it failed
-  if (parsed === null) {
-    const outcome = await readNoslopResult(exit, () => {
+  if (exit.code !== 0 || parsed.kind === 'unread') {
+    const outcome = await readNoslopOutcome(parsed, exit, () => {
       throw new Error('a failed review reaches no check');
     });
 
@@ -82,7 +82,7 @@ export async function finishNoslopImpReview(
       );
     }
 
-    const outcome = await readNoslopResult(exit, () =>
+    const outcome = await readNoslopOutcome(parsed, exit, () =>
       runNoslopCommand(
         buildNoslopCheckCommand(input.pullRequest.repo, input.pullRequest.number),
         place,

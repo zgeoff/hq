@@ -67,51 +67,65 @@ const noslopCheckSchema = z.object({
 });
 
 export interface ParsedNoslopReview {
+  readonly kind: 'review';
+
   // `owner/name`
   readonly repo: string;
   readonly number: number;
   readonly head: string;
   readonly usage: ReviewUsage;
+  readonly result: NoslopResult;
 }
 
-// what a caller checks of a result before it posts it, or null when the output holds no result
-export function parseNoslopReview(stdout: string): ParsedNoslopReview | null {
+// output that holds no result the reader can use, with what the schema found wrong
+interface UnreadNoslopReview {
+  readonly kind: 'unread';
+  readonly problem: string;
+}
+
+export function parseNoslopReview(stdout: string): ParsedNoslopReview | UnreadNoslopReview {
   const parsed = noslopResultSchema.safeParse(parseJSONText(stdout));
 
   if (!parsed.success) {
-    return null;
+    return { kind: 'unread', problem: z.prettifyError(parsed.error) };
   }
 
   const result = parsed.data;
 
   return {
+    kind: 'review',
     repo: `${result.pullRequest.owner}/${result.pullRequest.repo}`,
     number: result.pullRequest.number,
     head: result.head,
     usage: buildUsage(result.calls),
+    result,
   };
 }
 
 // Each finding still open asks for changes, an earlier round's too, because it keeps the pull
 // request's noslop check red. A failed model call leaves the review partial, so the review fails and
 // runs again.
-export async function readNoslopResult(
+export function readNoslopResult(
   exit: ProcessExit,
   runCheck: (repo: string, number: number) => Promise<ProcessExit>,
 ): Promise<ReviewOutcome> {
-  const parsed = noslopResultSchema.safeParse(parseJSONText(exit.stdout));
+  return readNoslopOutcome(parseNoslopReview(exit.stdout), exit, runCheck);
+}
 
-  if (!parsed.success) {
+// the same, for a caller that has already parsed the output
+export async function readNoslopOutcome(
+  parsed: ParsedNoslopReview | UnreadNoslopReview,
+  exit: ProcessExit,
+  runCheck: (repo: string, number: number) => Promise<ProcessExit>,
+): Promise<ReviewOutcome> {
+  if (parsed.kind === 'unread') {
     return {
-      result: {
-        outcome: 'failed',
-        value: { reason: buildUnreadReason(exit, z.prettifyError(parsed.error)) },
-      },
+      result: { outcome: 'failed', value: { reason: buildUnreadReason(exit, parsed.problem) } },
     };
   }
 
-  const result = parsed.data;
-  const usage = buildUsage(result.calls);
+  const result = parsed.result;
+  const usage = parsed.usage;
 
   // noslop prints its result before its reporters run, and exits 1 when one fails, so a readable
   // result with a failed exit is a review that noslop didn't post.
@@ -139,9 +153,7 @@ export async function readNoslopResult(
     };
   }
 
-  const pullRequest = result.pullRequest;
-
-  const checkExit = await runCheck(`${pullRequest.owner}/${pullRequest.repo}`, pullRequest.number);
+  const checkExit = await runCheck(parsed.repo, parsed.number);
 
   const check = noslopCheckSchema.safeParse(parseJSONText(checkExit.stdout));
 
