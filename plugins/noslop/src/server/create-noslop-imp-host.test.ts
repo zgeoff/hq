@@ -571,40 +571,58 @@ test('it removes the imps an earlier process left, at start', async () => {
   expect(impd.removed).toStrictEqual(['reviews/rv-earlier']);
 });
 
-test.each<['stop' | 'forget', 'stopped' | 'forgotten']>([
-  ['stop', 'stopped'],
-  ['forget', 'forgotten'],
-])(
-  'it fails a %s whose removal impd refuses, and removes the imp when sent again',
-  async (call, answer) => {
-    const ctx = setupTest();
-    const attempt = { attemptId: 'attempt-1', session: 'attempt-1' };
+test('it stops an attempt whose removal impd refuses, and leaves the imp to the sweep', async () => {
+  const ctx = setupTest();
 
-    await ctx.startReview(buildMockReviewStart());
+  await ctx.startReview(buildMockReviewStart());
 
-    ctx.impd.failCalls('removeImp', 'refused', 'impd said no');
+  // the first sweep has ended once it schedules the next
+  await waitFor(() => {
+    invariant(ctx.clock.countPending() === 1, 'the next sweep is not scheduled');
+  });
 
-    const refused = await toSettledResult(ctx.port[call](attempt));
+  ctx.impd.failCalls('removeImp', 'refused', 'impd said no');
 
-    ctx.impd.restoreCalls('removeImp');
+  const answer = await ctx.port.stop({ attemptId: 'attempt-1', session: 'attempt-1' });
 
-    const resent = await ctx.port[call](attempt);
+  ctx.impd.restoreCalls('removeImp');
+  ctx.clock.advance(10 * 60 * 1000);
 
-    expect({ refused, resent, imps: [...ctx.impd.imps], logs: ctx.logs }).toStrictEqual({
-      refused: {
-        status: 'rejected',
-        reason: new Error(`could not remove the imp ${ctx.imp}: impd said no`),
-      },
-      resent: answer,
-      imps: [],
+  await waitFor(() => {
+    invariant(ctx.impd.imps.size === 0, 'the sweep has not removed the imp');
+  });
 
-      // the run's own removal, after the stop closes its command, logs the same line
-      logs: expect.arrayContaining([
-        `noslop-imp: could not remove the imp ${ctx.imp}: impd said no`,
-      ]),
-    });
-  },
-);
+  expect({ answer, logs: ctx.logs }).toStrictEqual({
+    answer: 'stopped',
+
+    // the run's own removal, after the stop closes its command, logs the same line
+    logs: expect.arrayContaining([`noslop-imp: could not remove the imp ${ctx.imp}: impd said no`]),
+  });
+});
+
+test('it fails a forget whose removal impd refuses, and removes the imp when sent again', async () => {
+  const ctx = setupTest();
+  const attempt = { attemptId: 'attempt-1', session: 'attempt-1' };
+
+  await ctx.startReview(buildMockReviewStart());
+
+  ctx.impd.failCalls('removeImp', 'refused', 'impd said no');
+
+  const refused = await toSettledResult(ctx.port.forget(attempt));
+
+  ctx.impd.restoreCalls('removeImp');
+
+  const resent = await ctx.port.forget(attempt);
+
+  expect({ refused, resent, imps: [...ctx.impd.imps] }).toStrictEqual({
+    refused: {
+      status: 'rejected',
+      reason: new Error(`could not remove the imp ${ctx.imp}: impd said no`),
+    },
+    resent: 'forgotten',
+    imps: [],
+  });
+});
 
 test('it logs an imp it could not remove at the end of a review', async () => {
   const ctx = setupTest();
@@ -643,7 +661,7 @@ test('it logs a sweep that cannot list the imps', async () => {
 test('it starts an attempt whose imp an earlier process left', async () => {
   const ctx = setupTest();
 
-  // held before the first sweep reads the list, so the sweep meets the new attempt
+  // added before the first sweep reads the list, so the sweep meets the new attempt
   ctx.impd.addImp(ctx.imp);
 
   const outcome = await ctx.port.start(buildMockReviewStart());

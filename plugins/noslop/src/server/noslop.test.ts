@@ -328,3 +328,19 @@ test('it ends a review that prints more than 5 MiB, and removes its imp through 
     imps: [],
   });
 });
+
+test('it starts an attempt whose imp an earlier process left in impd', async () => {
+  const ctx = await setupTest();
+
+  const left = await ctx.impd.client.imps.create({
+    name: buildImpName('attempt-1'),
+    project: 'reviews',
+    image: 'reviewer',
+  });
+
+  await ctx.impd.client.operations.wait({ id: left.id });
+
+  const outcome = await ctx.port.start(buildMockReviewStart());
+
+  expect(outcome).toMatchObject({ kind: 'started' });
+});

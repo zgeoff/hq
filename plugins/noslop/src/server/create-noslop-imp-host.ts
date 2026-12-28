@@ -320,18 +320,13 @@ export function createNoslopImpHost(
     };
   };
 
-  const stopAttempt = async (attempt: Attempt): Promise<void> => {
+  const stopAttempt = (attempt: Attempt): Promise<ImpCall<null>> => {
     attempt.stopped = true;
 
     writeReading(attempt, { kind: 'failed', reason: stoppedReason, usage: unavailable });
     attempt.command?.close();
 
-    const removal = await removeImp(attempt.imp);
-
-    // a stop or a forget that throws is sent again, so it never answers for an imp still there
-    if (removal.kind !== 'done') {
-      throw new Error(`could not remove the imp ${project}/${attempt.imp}: ${removal.reason}`);
-    }
+    return removeImp(attempt.imp);
   };
 
   return {
@@ -359,6 +354,8 @@ export function createNoslopImpHost(
         return 'absent';
       }
 
+      // A failed removal is left to the sweep, so the stop never throws: after a throw at the time
+      // limit, boxxy reads `failed` and settles the attempt as failed, which its recipe retries.
       await stopAttempt(attempt);
 
       return 'stopped';
@@ -366,13 +363,17 @@ export function createNoslopImpHost(
 
     forget: async (hosted) => {
       const attempt = attempts.get(hosted.attemptId);
-
-      if (attempt !== undefined) {
-        await stopAttempt(attempt);
-      }
+      const removal = attempt === undefined ? null : await stopAttempt(attempt);
 
       // a start still going could make the imp again after its removal
       await starts.get(hosted.attemptId);
+
+      // boxxy sends a forget that throws again, so it never answers for an imp still there
+      if (removal !== null && removal.kind !== 'done') {
+        throw new Error(
+          `could not remove the imp ${project}/${buildImpName(hosted.attemptId)}: ${removal.reason}`,
+        );
+      }
 
       attempts.delete(hosted.attemptId);
       starts.delete(hosted.attemptId);
