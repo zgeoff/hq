@@ -7,6 +7,7 @@ import designAttendedPrompt from '../../prompts/design-attended-v2.md' with { ty
 import { noslopCheck } from '../policy/constants.ts';
 import { isOwnerHeld } from '../policy/is-owner-held.ts';
 import { buildTimeoutMinutes } from '../recipes/constants.ts';
+import type { build } from '../steps/build.ts';
 import type { design } from '../steps/design.ts';
 import { buildBranchName } from './build-branch-name.ts';
 import { buildWaitedFiling } from './build-waited-filing.ts';
@@ -17,6 +18,8 @@ import { fileOpenItems } from './file-open-items.ts';
 import { fillAttendedPrompt } from './fill-attended-prompt.ts';
 import { getItemText } from './get-item-text.ts';
 import { readSteeringMessage } from './read-steering-message.ts';
+import { readUnblockOrCleared } from './read-unblock-or-cleared.ts';
+import type { UnblockOrCleared } from './read-unblock-or-cleared.ts';
 import { readUnblock } from './read-unblock.ts';
 import type { BuildItem, BuildProgress, BuildRun, BuildTools, PullRequest } from './types.ts';
 
@@ -132,7 +135,13 @@ export async function runBuild(target: BuildRun): Promise<Verdict> {
         updateProgress(progress, built.value.pullRequest);
       }
 
-      const answer = await readUnblock(`build/${round}`, built.value, tools);
+      const waited = await readBlockedAnswer(item, `build/${round}`, built.value, tools);
+
+      if (waited.kind === 'cleared') {
+        return end('cleared', { ...waited.cleared, pullRequest: progress.pullRequest });
+      }
+
+      const answer = waited.answer;
 
       if (answer.decision === 'stop') {
         return end('stopped');
@@ -374,6 +383,21 @@ function updateProgress(progress: BuildProgress, named: PullRequest): void {
   }
 
   progress.pullRequest = named;
+}
+
+// The owner's answer to a blocked build. An item that the alert-firing source filed also ends on the
+// alert feed's word that its alert cleared.
+async function readBlockedAnswer(
+  item: BuildItem,
+  key: string,
+  blocked: z.output<typeof build.outcomes.blocked>,
+  tools: BuildTools,
+): Promise<UnblockOrCleared> {
+  if (item.fields.alert !== null) {
+    return readUnblockOrCleared(key, blocked, tools);
+  }
+
+  return { kind: 'answered', answer: await readUnblock(key, blocked, tools) };
 }
 
 // The findings open once a head's review ends: none after a pass, the ones it asks for, or the

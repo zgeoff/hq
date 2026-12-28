@@ -1,4 +1,5 @@
 {
+  "plugins/alert-feed": "0.0.1",
   "plugins/atc": "6.0.0",
   "plugins/imp-auth": "1.0.0",
   "plugins/noslop": "3.0.0",

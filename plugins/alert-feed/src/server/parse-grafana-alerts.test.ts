@@ -1,0 +1,109 @@
+import { expect, test } from 'bun:test';
+import { parseGrafanaAlerts } from './parse-grafana-alerts.ts';
+
+test("it turns an alert of Grafana 13.2.3's alert list into the alert's payload", () => {
+  // an answer of a local Grafana 13.2.3, with the rule's annotations filled in
+  const answer = [
+    {
+      annotations: {
+        __alert_rule_namespace_uid__: 'eg8n9yj22urcwe',
+        __orgId__: '1',
+        summary: 'backup/restic is 2h late',
+        impact: 'Backups have stopped landing.',
+        firstStep: "Read the logs of the CronJob's last failed job.",
+        dashboard: 'Cluster / CronJobs / Last success',
+        logQuery: '{namespace="backup", job=~"restic-.*"}',
+        clears: 'A run of the CronJob succeeds.',
+        ownerIf: '',
+        target: "each CronJob succeeds within 1.5 times its schedule's interval",
+      },
+      endsAt: '2026-12-28T14:48:50.000Z',
+      fingerprint: 'cf79549eb070df35',
+      receivers: [{ name: 'empty' }],
+      startsAt: '2026-12-28T14:45:20.000Z',
+      status: { inhibitedBy: [], silencedBy: [], state: 'active' },
+      updatedAt: '2026-12-28T14:46:50.005Z',
+      generatorURL: 'http://localhost:3000/alerting/grafana/always-agent/view',
+      labels: {
+        __alert_rule_uid__: 'always-agent',
+        acts: 'agent',
+        alertname: 'CronJobStale',
+        grafana_folder: 'cluster',
+        repo: 'zgeoff/cloud',
+        service: 'nixie',
+      },
+    },
+  ];
+
+  expect(parseGrafanaAlerts(answer)).toStrictEqual({
+    kind: 'parsed',
+    alerts: [
+      {
+        alertname: 'CronJobStale',
+        fingerprint: 'cf79549eb070df35',
+        startsAt: '2026-12-28T14:45:20.000Z',
+        repo: 'zgeoff/cloud',
+        summary: 'backup/restic is 2h late',
+        impact: 'Backups have stopped landing.',
+        firstStep: "Read the logs of the CronJob's last failed job.",
+        dashboard: 'Cluster / CronJobs / Last success',
+        logQuery: '{namespace="backup", job=~"restic-.*"}',
+        clears: 'A run of the CronJob succeeds.',
+        service: 'nixie',
+        target: "each CronJob succeeds within 1.5 times its schedule's interval",
+        labels: {
+          __alert_rule_uid__: 'always-agent',
+          acts: 'agent',
+          alertname: 'CronJobStale',
+          grafana_folder: 'cluster',
+          repo: 'zgeoff/cloud',
+          service: 'nixie',
+        },
+        generatorURL: 'http://localhost:3000/alerting/grafana/always-agent/view',
+      },
+    ],
+    skipped: [],
+  });
+});
+
+test('it skips an alert that lacks a field its item needs, under the key its item would have', () => {
+  const answer = [
+    {
+      annotations: { summary: '/var is 91% full', impact: 'Writes fail.' },
+      fingerprint: '0f1e2d3c4b5a6978',
+      startsAt: '2026-12-20T04:00:00.000Z',
+      generatorURL: 'https://grafana.example.test/alerting/grafana/diskfilling/view',
+      labels: { alertname: 'DiskFilling', acts: 'agent' },
+    },
+  ];
+
+  expect(parseGrafanaAlerts(answer)).toStrictEqual({
+    kind: 'parsed',
+    alerts: [],
+    skipped: [
+      {
+        key: 'alert/DiskFilling/0f1e2d3c4b5a6978/2026-12-20T04:00:00.000Z',
+        reason:
+          'it has no label repo, annotation firstStep, annotation dashboard, annotation clears, annotation target',
+      },
+    ],
+  });
+});
+
+test('it skips an alert with no alert name under no key', () => {
+  expect(
+    parseGrafanaAlerts([
+      { labels: {}, annotations: {}, fingerprint: 'f', startsAt: 's', generatorURL: '' },
+    ]),
+  ).toStrictEqual({
+    kind: 'parsed',
+    alerts: [],
+    skipped: [
+      { key: null, reason: expect.stringMatching(/^it has no label alertname, label repo, /u) },
+    ],
+  });
+});
+
+test('it calls an answer that is not a list malformed', () => {
+  expect(parseGrafanaAlerts({ message: 'Invalid API key' })).toStrictEqual({ kind: 'malformed' });
+});

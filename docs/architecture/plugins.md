@@ -31,6 +31,9 @@ flowchart LR
   pathsServer -->|"REST, read-only token"| github[GitHub]
   atcServer -->|"spawn, submit, get, kill, forget, message"| gateway[atc's gateway]
   gateway --> imp[Claude Code in an imp]
+  install --> alertServer["@zgeoff/boxxy-alert-feed/server"]
+  alertServer -->|"firing agent alerts"| grafana[Grafana]
+  alertServer -->|"list, close, send"| boxxy[boxxy's RPC]
   install --> impAuth["@zgeoff/boxxy-imp-auth/server"]
   install --> passkey["@zgeoff/boxxy-passkey/server"]
 ```
@@ -44,6 +47,11 @@ deployment bundle never does, and boxxy's bundler refuses it. Read
 workflow from pepys's change feed. Its main entry declares the event `workflow-failing`, and imports
 only `@boxxy/kit` and `zod`, so the deployment's bundle can import it. Read
 [the pepys feed](#the-pepys-feed).
+
+`@zgeoff/boxxy-alert-feed` serves no step. Its server entry adds a feed that reports each firing
+Grafana alert that an agent acts on. Its main entry declares the event `alert-firing` and the
+`alertCleared` message, so the deployment's bundle can import it. Read
+[the alert feed](#the-alert-feed).
 
 Read [Overview](./overview.md) for how a plug-in reaches npm and the server.
 
@@ -187,8 +195,9 @@ atc's gateway URL and `token` to a bearer token whose atc grant holds the `spawn
 and `message` scopes. Set `skillsRoot` to the skills checkouts' folder on the atc daemon's host,
 `githubToken` to a read-only token for the metadata of every repo a flow names, and `repos` to the
 server install's `owner/name` repos, the same list the merge job may write to. The worker refuses to
-start a session in any other repo. Each of these plug-ins, `pepysSink` and `pepysFeed` takes `fetch`
-and makes every request through it, so pass the global `fetch` from the server's entry.
+start a session in any other repo. Each of these plug-ins, `pepysSink`, `pepysFeed` and `alertFeed`
+takes `fetch` and makes every request through it, so pass the global `fetch` from the server's
+entry.
 
 ## The doors
 
@@ -273,6 +282,39 @@ workflow path and the run's ID, and never a payload.
 
 `stop` ends the open connection and each timer, waits for the delivery in hand, and delivers nothing
 after that.
+
+## The alert feed
+
+`alertFeed({ grafana, boxxy, fetch, clock, log })` gives the server one feed, for the event
+`alert-firing`. Once a minute it reads Grafana's firing alerts labelled `acts="agent"`, from
+`<grafana.url>/api/alertmanager/grafana/api/v2/alerts`, with `active=true`, `silenced=false` and
+`inhibited=false`, and a Viewer service account token. A silenced alert drops out of that list, so
+the feed treats it as cleared.
+
+The feed stores nothing. It keys each alert episode `alert/<alertname>/<fingerprint>/<startsAt>`,
+and delivers an alert only once it has fired for a short wait, so a blip files nothing. boxxy files
+nothing for a key it holds, so the feed delivers every due alert on every read. After each read, the
+feed lists boxxy's live items through boxxy's RPC with `boxxy.token`, and acts on each live `alert/`
+item whose alert is no longer firing:
+
+| The item                                   | What the feed does                        |
+| ------------------------------------------ | ----------------------------------------- |
+| has no run that started                    | closes it                                 |
+| has a run that started, and no message yet | sends it `alertCleared`, with `clearedAt` |
+| already holds an `alertCleared` message    | nothing                                   |
+
+The token's caller must be named `service:alert-feed`, because the bug flow reads `alertCleared`
+only from that caller or a steering sender. It needs `item.list`, `item.why`, `history.pull`,
+`item.close` and `item.send`. An item can close just as its first run starts, and the run then ends
+with it.
+
+The feed logs `alert feed: read Grafana, <n> agent alerts firing` on each read that succeeds, and
+`alert feed: filed an item for <alertname>: <key>` for each item boxxy files. It logs an alert that
+lacks a required label or annotation once, by its key, and skips it. While Grafana or boxxy stays
+out of reach, it logs the outage when it starts and again at a fixed interval, and logs again when
+the read succeeds. A log line holds the key and the alert name, and never a payload.
+
+`stop` ends the read in hand and the timer, and delivers nothing after that.
 
 ## The pepys record
 
@@ -392,6 +434,12 @@ start request built from the flow's evaluation as dispatch builds it.
 The pepys plug-in's tests run pepys's real ingest routes over a fact log in memory, with
 `createIngestStandIn`, and its cost query reads only what ingest stored, through pepys's test store.
 A sink test points the sink at the stand-in through the mock network.
+
+The alert feed's tests read a Grafana stand-in from
+`@zgeoff/boxxy-alert-feed/test-utils/grafana-handlers`, which honours the list's filters and answers
+401 to a token it doesn't know, and a boxxy stand-in from
+`@zgeoff/boxxy-alert-feed/test-utils/boxxy-server-handlers`, which serves boxxy's own RPC contract.
+The alert-firing source's tests run the real feed against both, and pass a fake clock.
 
 The pepys feed's tests read a local stand-in of pepys's change feed, which speaks its redirect,
 pages, server-sent events, keep-alive and closed streams. The feed's rows and its choice of what to

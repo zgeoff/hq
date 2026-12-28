@@ -1,0 +1,53 @@
+<div align="center">
+  <h1>@zgeoff/boxxy-alert-feed</h1>
+
+  <p>
+    <a href="https://www.npmjs.com/package/@zgeoff/boxxy-alert-feed"><img src="https://img.shields.io/npm/v/@zgeoff/boxxy-alert-feed" alt="npm version"></a>
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+  </p>
+
+  <p>
+    <a href="https://github.com/zgeoff/hq/blob/main/docs/architecture/plugins.md">Documentation</a>
+  </p>
+</div>
+
+**@zgeoff/boxxy-alert-feed** hands boxxy each Grafana alert that an agent acts on. Its feed reads
+Grafana's firing `acts="agent"` alerts every minute, delivers one `alert-firing` event for each
+alert that has fired for 2 minutes, and closes or tells the item of an alert that cleared.
+
+## Install
+
+```bash
+bun add @zgeoff/boxxy-alert-feed
+```
+
+## Usage
+
+Declare the plug-in in the deployment, and write a source on its event. Key each filing with
+`buildAlertKey`, so the feed finds the item when its alert clears:
+
+```ts
+import { alertFeedPlugin, alertFiring, buildAlertKey } from '@zgeoff/boxxy-alert-feed';
+```
+
+Add the feed to the server install, with a Grafana Viewer service account token and a boxxy token
+whose caller is `service:alert-feed`:
+
+```ts
+import { alertFeed } from '@zgeoff/boxxy-alert-feed/server';
+
+const alertFeedServer = alertFeed({
+  grafana: { url: 'https://grafana.example.test', token: grafanaToken },
+  boxxy: { url: 'https://boxxy.example.test', token: boxxyToken },
+  fetch,
+  clock: systemClock,
+  log: console.log,
+});
+```
+
+## Documentation
+
+Read
+[the plug-ins doc](https://github.com/zgeoff/hq/blob/main/docs/architecture/plugins.md#the-alert-feed)
+for the procedures the boxxy token needs, what the feed does when an alert clears, and its log
+lines.
