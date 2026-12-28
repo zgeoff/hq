@@ -136,12 +136,14 @@ and both model adapters' CLIs. Codex's grant holds these paths, all under `/back
 
 The review in the imp reports only JSON, and the server posts it, because posting needs the App's
 keys. A pull request can take over the model or the imp, so the server treats the result as
-untrusted. It posts only a result that names the step's own pull request and head, and `noslop post`
-verifies the head and config against GitHub. Among the worker's child processes, only `noslop post`
-and `noslop check` get the App's keys, and neither runs a model or code from the pull request. A
-result that names no finding can still be false, so the merge keeps its required checks. A review
-that starts and then goes wrong ends `failed`, which a recipe can run again with a fresh imp. A stop
-takes effect until the post starts, and a review already being posted still posts.
+untrusted. It posts only a result that names the step's own pull request, and `noslop post` refuses
+a head that isn't the pull request's current one. A push during the review can make that head newer
+than the build's, so the flow puts it in the merge's `heads`, as it does for the process. Among the
+worker's child processes, only `noslop post` and `noslop check` get the App's keys, and neither runs
+a model or code from the pull request. A result that names no finding can still be false, so the
+merge keeps its required checks. A review that starts and then goes wrong ends `failed`, which a
+recipe can run again with a fresh imp. A stop takes effect until the post starts, and a review
+already being posted still posts.
 
 ### The imps
 
@@ -151,8 +153,9 @@ that no live attempt names, when it starts and then at intervals. That sweep is 
 that a restart or a late create left behind, because impd never expires one. The worker logs a
 removal that impd doesn't take, and a later sweep tries it again. When that removal was part of a
 forget, the forget fails, so boxxy sends it again. While the server is down, a taken-over imp can
-keep spending on the model accounts, up to their limits. An impd that is out of reach or out of room
-returns the attempt, which spends none of the recipe's attempts, so reviews wait for impd.
+keep spending on the model accounts, up to their limits. An impd that is out of reach, at the start
+or during the review, or out of room returns the attempt, which spends none of the recipe's
+attempts, so reviews wait for impd.
 
 ## The changed-paths function
 

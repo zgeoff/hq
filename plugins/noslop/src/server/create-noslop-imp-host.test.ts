@@ -4,6 +4,7 @@ import { toSettledResult } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
 import { createFakeClock } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';
+import { review } from '../review.ts';
 import { buildMockNoslopCall } from '../test-utils/build-mock-noslop-call.ts';
 import { buildMockNoslopFinding } from '../test-utils/build-mock-noslop-finding.ts';
 import { buildMockNoslopResult } from '../test-utils/build-mock-noslop-result.ts';
@@ -139,28 +140,74 @@ test('it asks for changes, with the usage the review spent', async () => {
   });
 });
 
-test.each<[string, Readonly<Record<string, unknown>>, string]>([
-  [
-    'pull request',
-    { pullRequest: { owner: 'acme', repo: 'kettle', number: 13 } },
-    'the result names the pull request acme/kettle#13, not acme/kettle#12',
-  ],
-  [
-    'head',
-    { head: '3333333333333333333333333333333333333333' },
-    'the result names the head 3333333333333333333333333333333333333333, not 2222222222222222222222222222222222222222',
-  ],
-])('it fails a result that names another %s, and posts nothing', async (_field, result, reason) => {
+test('it passes the head a review names when a push moved the pull request', async () => {
   const ctx = setupTest();
 
   const command = await ctx.startReview(buildMockReviewStart());
 
-  command.end({ stdout: buildMockNoslopResult(result) });
+  command.end({
+    stdout: buildMockNoslopResult({ head: '3333333333333333333333333333333333333333' }),
+  });
+
+  const reading = await ctx.waitForEnd();
+
+  expect(reading).toMatchObject({
+    outcome: 'passed',
+    value: { head: '3333333333333333333333333333333333333333' },
+  });
+});
+
+test('it returns a review that loses impd, and spends no attempt on it', async () => {
+  const ctx = setupTest();
+
+  const command = await ctx.startReview(buildMockReviewStart());
+
+  ctx.impd.failCalls('removeImp', 'unavailable', 'impd is away');
+  command.drop('the connection to impd closed');
+
+  const reading = await ctx.waitForEnd();
+
+  expect(reading).toStrictEqual({
+    kind: 'not-now',
+    reason: 'the worker lost impd during the review: the connection to impd closed',
+    usage: { kind: 'unavailable' },
+  });
+});
+
+test('it reviews a repo named in another case than the configured one', async () => {
+  const ctx = setupTest();
+  const start = buildMockReviewStart();
+
+  const input = {
+    ...review.input.parse(start.input),
+    pullRequest: { repo: 'acme/Kettle', number: 12 },
+  };
+
+  const command = await ctx.startReview({ ...start, input });
+
+  command.end({ stdout: buildMockNoslopResult() });
+
+  const reading = await ctx.waitForEnd();
+
+  expect(reading).toMatchObject({ outcome: 'passed' });
+});
+
+test('it fails a result that names another pull request, and posts nothing', async () => {
+  const ctx = setupTest();
+
+  const command = await ctx.startReview(buildMockReviewStart());
+
+  command.end({
+    stdout: buildMockNoslopResult({ pullRequest: { owner: 'acme', repo: 'kettle', number: 13 } }),
+  });
 
   const reading = await ctx.waitForEnd();
 
   expect({ reading, calls: ctx.noslop.calls, removed: ctx.impd.removed }).toMatchObject({
-    reading: { outcome: 'failed', value: { reason } },
+    reading: {
+      outcome: 'failed',
+      value: { reason: 'the result names the pull request acme/kettle#13, not acme/kettle#12' },
+    },
     calls: [],
     removed: [ctx.imp],
   });

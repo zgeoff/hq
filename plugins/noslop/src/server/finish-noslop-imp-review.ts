@@ -29,7 +29,7 @@ const replacedPattern =
 
 // Posts the result of the imp's review from here, where the App's keys are, then reads the outcome
 // as the `proc` path does. A result the imp printed is untrusted: it must name the step's own pull
-// request and head, and `noslop post` verifies the head and config against GitHub.
+// request, and `noslop post` refuses a head that isn't the pull request's current one.
 export async function finishNoslopImpReview(
   exit: ProcessExit,
   scope: FinishScope,
@@ -46,10 +46,15 @@ export async function finishNoslopImpReview(
     return { kind: 'done', ...outcome };
   }
 
-  const mismatch = pickMismatch(parsed, input);
+  const repo = input.pullRequest.repo;
+  const number = input.pullRequest.number;
 
-  if (mismatch !== null) {
-    return buildFailure(mismatch, parsed);
+  // GitHub takes any case of a repo's name, and noslop can print another one than the step's
+  if (parsed.repo.toLowerCase() !== repo.toLowerCase() || parsed.number !== number) {
+    return buildFailure(
+      `the result names the pull request ${parsed.repo}#${parsed.number}, not ${repo}#${number}`,
+      parsed,
+    );
   }
 
   const folder = await mkdtemp(path.join(tmpdir(), 'noslop-imp-'));
@@ -83,11 +88,7 @@ export async function finishNoslopImpReview(
     }
 
     const outcome = await readNoslopOutcome(parsed, exit, () =>
-      runNoslopCommand(
-        buildNoslopCheckCommand(input.pullRequest.repo, input.pullRequest.number),
-        place,
-        scope.spawn,
-      ),
+      runNoslopCommand(buildNoslopCheckCommand(repo, number), place, scope.spawn),
     );
 
     return { kind: 'done', ...outcome };
@@ -98,22 +99,6 @@ export async function finishNoslopImpReview(
   } finally {
     await rm(folder, { recursive: true, force: true });
   }
-}
-
-function pickMismatch(
-  parsed: ParsedNoslopReview,
-  input: z.output<typeof review.input>,
-): string | null {
-  const repo = input.pullRequest.repo;
-  const number = input.pullRequest.number;
-
-  if (parsed.repo !== repo || parsed.number !== number) {
-    return `the result names the pull request ${parsed.repo}#${parsed.number}, not ${repo}#${number}`;
-  }
-
-  return parsed.head === input.head
-    ? null
-    : `the result names the head ${parsed.head}, not ${input.head}`;
 }
 
 function buildFailure(reason: string, parsed: ParsedNoslopReview): FinishedReview {
