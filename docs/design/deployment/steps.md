@@ -214,8 +214,9 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
   before it reviews and verifies, so CI runs meanwhile, and pushes again for what the review and
   verify change. After a send-back it pushes first, then verifies again only what the fix changed.
 - Until the pull request is open, the builder pushes its branch as it finishes each piece, because
-  no CI runs on the branch until then. Near its time limit, it pushes what it has with a commit that says
-  what is left, and ends `abandoned`, so boxxy runs the build again on the same branch.
+  no CI runs on the branch until then. Near its time limit, it writes what is
+  left in the message of a last commit, pushes what it has, and ends `abandoned`, so boxxy runs the
+  build again on the same branch.
 - A feature too big for one pull request keeps one part for its own item, and lists each other part
   in `designed` as a part ready to build, linked only to the part it can't start without.
 - A doc-only item ends with suggested follow-ups, which it files none of: the owner picks.

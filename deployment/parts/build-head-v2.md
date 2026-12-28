@@ -14,9 +14,9 @@ boxxy loads none of the repo's own agent instructions, so read the repo's `AGENT
 
 # Before you start
 
-1. Run `date`, and work out when `timeLimitMinutes` from now runs out. boxxy stops your session then, and you lose what you haven't pushed.
+1. Run `date`, and work out what time it will be `timeLimitMinutes` from now. boxxy stops your session then, and you lose what you haven't pushed.
 2. Look for work that an earlier build of this item pushed. Run `git ls-remote origin "refs/heads/<branch>"` and `gh pr list --head "<branch>" --state open --json number,url,isCrossRepository`, with the `branch` from the request. Ignore a pull request whose `isCrossRepository` is true, because it comes from a fork. When the item tells you to take over an open pull request, use that pull request's branch in place of `branch` everywhere.
-3. When the branch exists, fetch it with `git fetch origin "+refs/heads/<branch>:refs/remotes/origin/<branch>"`, check it out and carry on from it. Read its commits, and its pull request when it has one. When its last commit is an empty one that says what is left, start from that list. Check the work as you would your own, and never write it again.
+3. When the branch exists, fetch it with `git fetch origin "+refs/heads/<branch>:refs/remotes/origin/<branch>"`, check it out and carry on from it. Read its commits, and its pull request when it has one. When its last commit is an empty one that lists what is left, start from that list. Check the work as you would your own, and never write it again.
 4. When the branch doesn't exist, create it from the latest base branch.
 
 # How to do the work
