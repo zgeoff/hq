@@ -34,34 +34,28 @@ List the plug-in in the deployment, and run the review with a recipe on `noslopI
 import { noslopImp, noslopPlugin, noslopReview, review } from '@zgeoff/boxxy-noslop';
 ```
 
-For `noslopImp`, give the server install the worker:
+Add each one's server side to the server install's plug-ins:
 
 ```ts
-import { noslop } from '@zgeoff/boxxy-noslop/server';
+import { startServer } from '@boxxy/server';
+import { workerProcess } from '@boxxy/worker-process/server';
+import { buildNoslopReviewBody, noslop } from '@zgeoff/boxxy-noslop/server';
 
+// for `noslopImp`; `models` names each model's secret and paths, and `appEnv` holds `PATH` and
+// the App's keys
 const imps = noslop(
-  {
-    impd: { url: impdUrl, token: impdToken },
-    image: 'agent',
-    repos: ['acme/kettle'],
-    configRepos: ['acme/review-rules'],
-    models: {
-      codex: { secret: 'codex-chatgpt', paths: codexPaths },
-      claude: { secret: 'claude-setup-token', paths: claudePaths },
-    },
-    appEnv, // `PATH` and the App's keys
-  },
+  { impd, image: 'agent', repos: ['acme/kettle'], configRepos, models, appEnv },
   { clock, fetch, spawn, log: console.log },
 );
-```
 
-For `proc(noslopReview)`, give the process worker the review's body:
-
-```ts
-import { buildNoslopReviewBody } from '@zgeoff/boxxy-noslop/server';
-
-// `noslopEnv` holds `PATH`, the App's keys and the adapter's sign-in
+// for `proc(noslopReview)`; `noslopEnv` also holds the adapter's sign-in
 const noslopReviewBody = buildNoslopReviewBody({ env: noslopEnv }, { spawn });
+const proc = workerProcess(
+  { root: processRoot, processes: [noslopReviewBody] },
+  { clock, spawn, gitEnv },
+);
+
+const server = await startServer({ ...parts, plugins: [imps, proc] });
 ```
 
 ## Documentation

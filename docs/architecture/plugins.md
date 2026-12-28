@@ -173,8 +173,11 @@ reporter, which sends boxxy's reports to an atc session.
 ## The server install
 
 Pass the review body from `buildNoslopReviewBody({ env }, { spawn })` to the process worker's
-`workerProcess`, with the other process bodies. Give both the same `spawn`. Add
-`paths({ token, fetch })` to the install's plug-ins the way you add `@boxxy/github`'s server
+`workerProcess`, with the other process bodies. Give both the same `spawn`. To review in an imp, add
+`noslop(config, { clock, fetch, spawn, log })` to the install's plug-ins too. Its config takes what
+[the install provides](#what-the-install-provides), and `appEnv` holds `PATH` and the App's keys.
+
+Add `paths({ token, fetch })` to the install's plug-ins the way you add `@boxxy/github`'s server
 plug-in. Give it a token that reads the pull requests and the contents of every repo a flow names,
 and writes nothing. Add `atc({ url, token, skillsRoot, githubToken, repos, fetch })`. Set `url` to
 atc's gateway URL and `token` to a bearer token whose atc grant holds the `spawn`, `read`, `kill`
