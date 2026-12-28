@@ -140,6 +140,37 @@ test('it asks for changes, with the usage the review spent', async () => {
   });
 });
 
+test('it asks for changes when a clean review leaves an earlier finding open', async () => {
+  const ctx = setupTest();
+
+  ctx.noslop.setExit('check', {
+    code: 1,
+    stdout: JSON.stringify({
+      conclusion: 'failure',
+      title: '1 findings are open.',
+      open: [{ id: 'aaaaaaaaaaaaaaaa', title: 'The lid opens early', reason: 'no disposition' }],
+    }),
+  });
+
+  const command = await ctx.startReview(buildMockReviewStart());
+
+  command.end({ stdout: buildMockNoslopResult() });
+
+  const reading = await ctx.waitForEnd();
+
+  expect(reading).toStrictEqual({
+    kind: 'done',
+    outcome: 'changes-requested',
+    value: {
+      head: '2222222222222222222222222222222222222222',
+      findings: [
+        'noslop still holds the finding aaaaaaaaaaaaaaaa open, "The lid opens early": no disposition. Reply in its thread on the pull request with an answer noslop takes.',
+      ],
+    },
+    usage: { kind: 'reported', models: [], cost: null },
+  });
+});
+
 test('it passes the head a review names when a push moved the pull request', async () => {
   const ctx = setupTest();
 
@@ -422,7 +453,7 @@ test('it creates the imp with its limits, its grants and its command', async () 
         name: buildImpName('attempt-1'),
         image: 'reviewer',
         memoryMib: 2048,
-        maxMemoryMib: 6144,
+        maxMemoryMib: 3072,
         backup: false,
         egress: 'none',
       },

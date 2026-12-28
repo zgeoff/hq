@@ -1,5 +1,4 @@
 import type { Reading, StartOutcome, StartRequest, Usage, WorkerPort } from '@boxxy/model';
-import type { WorkerProcessDependencies } from '@boxxy/worker-process/server';
 import { ignoreRejection } from '@zgeoff/std';
 import type { Clock } from '@zgeoff/std';
 import { match } from 'ts-pattern';
@@ -12,7 +11,7 @@ import { buildImpReviewCommand } from './build-imp-review-command.ts';
 import { collectStrayImps } from './collect-stray-imps.ts';
 import { finishNoslopImpReview } from './finish-noslop-imp-review.ts';
 import { readImpOutput } from './read-imp-output.ts';
-import type { ImpCall, ImpGrant, ImpHost, ImpProcess } from './types.ts';
+import type { ImpCall, ImpGrant, ImpHost, ImpProcess, Spawn } from './types.ts';
 
 export interface NoslopImpHostConfig {
   readonly image: string;
@@ -33,7 +32,7 @@ export interface NoslopImpHostConfig {
 
 export interface NoslopImpHostDependencies {
   readonly clock: Pick<Clock, 'now' | 'schedule'>;
-  readonly spawn: WorkerProcessDependencies['spawn'];
+  readonly spawn: Spawn;
 
   // takes each line about an imp the worker could not list or remove
   readonly log: (message: string) => void;
@@ -50,7 +49,10 @@ interface Attempt {
 // the impd project that holds the reviews' imps, and nothing else
 const project = 'reviews';
 const memoryMib = 2048;
-const maxMemoryMib = 6144;
+
+// the RAM impd keeps outside its huge page pool; with a higher limit, impd refuses the imp while the
+// pool is in use, and the review waits
+const maxMemoryMib = 3072;
 const sweepIntervalMs = 10 * 60 * 1000;
 const unavailable: Usage = { kind: 'unavailable' };
 const stoppedReason = 'the attempt was stopped';

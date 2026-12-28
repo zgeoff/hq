@@ -159,7 +159,7 @@ test('it runs a review in an imp through impd, then removes the imp', async () =
         project: 'reviews',
         image: 'reviewer',
         memoryMib: 2048,
-        maxMemoryMib: 6144,
+        maxMemoryMib: 3072,
         backup: false,
         policy: { mode: 'none', allow: [] },
       },

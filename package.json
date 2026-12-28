@@ -25,7 +25,6 @@
       "@boxxy/reporter-jsonl": "0.16.1",
       "@boxxy/store-sqlite": "0.16.1",
       "@boxxy/testing": "0.16.1",
-      "@boxxy/worker-process": "0.16.1",
       "@commitlint/cli": "21.2.4",
       "@impz/client": "9.0.0-rc.15",
       "@impz/testing": "9.0.0-rc.15",

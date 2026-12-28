@@ -1,5 +1,5 @@
 import type { ProcessExit } from '@boxxy/kit/server';
-import type { WorkerProcessDependencies } from '@boxxy/worker-process/server';
+import type { Spawn } from './types.ts';
 
 export interface NoslopCommandPlace {
   readonly folder: string;
@@ -9,7 +9,7 @@ export interface NoslopCommandPlace {
 export async function runNoslopCommand(
   command: readonly string[],
   place: NoslopCommandPlace,
-  spawn: WorkerProcessDependencies['spawn'],
+  spawn: Spawn,
 ): Promise<ProcessExit> {
   const child = spawn(command, { cwd: place.folder, env: place.env });
 

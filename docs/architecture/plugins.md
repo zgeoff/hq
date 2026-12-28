@@ -1,16 +1,16 @@
 # Plug-ins
 
 hq's plug-ins serve two of the steps that need no agent, and `@boxxy/github` serves the third,
-`merge`. `@zgeoff/boxxy-noslop` serves `review` with a process or a worker that runs noslop on the
-pull request, and `@zgeoff/boxxy-paths` serves `changed-paths` with a function that asks GitHub
-which paths the pull request changed. Each plug-in that serves a step declares that step, the way
-`@boxxy/github` declares `merge`, so the step's schemas live in the plug-in. List each plug-in that
-serves a step in the deployment. Keep those schemas to the contract rules in [Steps](./steps.md).
+`merge`. `@zgeoff/boxxy-noslop` serves `review` with a worker that runs noslop on the pull request,
+and `@zgeoff/boxxy-paths` serves `changed-paths` with a function that asks GitHub which paths the
+pull request changed. Each plug-in that serves a step declares that step, the way `@boxxy/github`
+declares `merge`, so the step's schemas live in the plug-in. List each plug-in that serves a step in
+the deployment. Keep those schemas to the contract rules in [Steps](./steps.md).
 
 `@zgeoff/boxxy-noslop`, `@zgeoff/boxxy-paths` and `@zgeoff/boxxy-atc` each have two entries. The
-main entry declares the step, the process, worker or function, and the plug-in, and does no I/O, so
-the deployment's bundle can import it. The `/server` entry holds every command, network call and
-credential, and only the owner's server install imports it. Two more plug-ins, with a `/server`
+main entry declares the plug-in and each step, worker, function and reporter it has, and does no
+I/O, so the deployment's bundle can import it. The `/server` entry holds every command, network call
+and credential, and only the owner's server install imports it. Two more plug-ins, with a `/server`
 entry only, are [the doors](#the-doors), which name the caller of each server call.
 
 `@zgeoff/boxxy-atc` serves no step. Its worker, `atc-session`, runs each agent attempt as a headless
@@ -26,7 +26,6 @@ flowchart LR
   install[server install] --> noslopServer["@zgeoff/boxxy-noslop/server"]
   install --> pathsServer["@zgeoff/boxxy-paths/server"]
   install --> atcServer["@zgeoff/boxxy-atc/server"]
-  noslopServer -->|"noslop review, then noslop check"| noslop
   noslopServer -->|"create, exec, remove"| impd --> reviewImp[noslop review in an imp]
   noslopServer -->|"noslop post, then noslop check"| noslop
   pathsServer -->|"REST, read-only token"| github[GitHub]
@@ -55,58 +54,12 @@ input, and the deployment's other steps take it from the same place. So a pull r
 names passes to the merge unchanged. Give no plug-in a copy of the shape: a copy can drift from the
 merge's.
 
-## The review process
-
-The process runs `noslop review --pr <number> --repo <repo>`, with `--fixes-only` when the input's
-`fixes` is true, then `--report github --json`. Without `--fixes-only`, noslop reviews the whole
-pull request the first time, and later only the files whose change differs from the last one it
-reviewed. noslop runs the reporters its config lists, and by default it posts nothing, so the
-command names the GitHub reporter. It passes no head, because noslop refuses `--head` beside `--pr`
-and reviews the pull request's current head. The process can't compare that head with the requested
-one either: the process worker hands the result reader the command's exit and output, never the
-step's input. So `passed` and `changes-requested` carry the head noslop names. Put that head in the
-merge's `heads` beside the build's, so the merge refuses a head that review didn't cover.
-
-The command gets the environment from the server install's configuration and nothing else: `PATH`,
-noslop's GitHub App keys, and the sign-in of the model adapter that noslop's config names. noslop
-posts its review on the pull request as its App.
-
-The result reader parses only the fields of noslop's result that it uses, so a field that noslop
-adds changes nothing. It ends the review this way:
-
-| noslop's result                                                            | Outcome                                                    |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| unreadable, such as on a failed run                                        | `failed`, with the exit code and the last line of stderr   |
-| readable, with a failed exit, because a reporter failed to post            | `failed`, with the exit code and the last line of stderr   |
-| a failed model call, which leaves the review partial                       | `failed`, which a recipe can run again                     |
-| a finding, a fix that noslop judged not fixed, or a fix it could not judge | `changes-requested`, with one line for each                |
-| a finding that noslop's check holds open                                   | `changes-requested`, with one line for each and its reason |
-| a check that printed no result                                             | `failed`, with the exit code and the last line of stderr   |
-| none of these                                                              | `passed`                                                   |
-
-After a review it can read, the reader runs
-`noslop check --pr <number> --repo <repo> --read-only --json` in the same environment. The check
-lists each finding still open on the pull request, an earlier round's too, with the reason noslop
-refused its answer. When the check also gives a finding's latest answer, the reader ends that
-finding's line with it, so a ruling shows both sides. The review ends `passed` only when noslop's
-check does. A builder hears about a finding nobody answered and about an answer noslop doesn't take.
-Name noslop's check in the merge's `checks` all the same, because the check can change between the
-review and the merge.
-
-The reader sums the model calls into one usage entry per provider and model, with no cost, because
-noslop prices no call. noslop counts an input token read from the cache apart from its input count,
-and boxxy counts it inside, so the reader adds the two.
-
-noslop can post its review of a head newer than the build's before the flow refuses that result. The
-review is of real code on the pull request, so it reaches the owner as one extra review comment, and
-the next round reviews the head again.
-
 ## The review in an imp
 
-The `noslop-imp` worker serves the same step with the same outcomes, and runs each attempt's review
-in an imp of its own. The pull request's content is untrusted, so the imp holds no credential: impd
-keeps the model and GitHub secrets on its host, and its broker adds them to the requests each grant
-allows. The GitHub secret can only read. The imp has no egress of its own.
+The `noslop-imp` worker serves the `review` step, and runs each attempt's review in an imp of its
+own. The pull request's content is untrusted, so the imp holds no credential: impd keeps the model
+and GitHub secrets on its host, and its broker adds them to the requests each grant allows. The
+GitHub secret can only read. The imp has no egress of its own.
 
 ```mermaid
 flowchart LR
@@ -132,18 +85,65 @@ and both model adapters' CLIs. Codex's grant holds these paths, all under `/back
 `ps/plugins/installed` and `ps/plugins/suggested/codex`. Claude's grant holds `/v1/messages` and
 `/v1/messages/count_tokens`.
 
+### The command
+
+The imp clones the repo and runs `noslop review --pr <number> --repo <repo>`, with `--fixes-only`
+when the input's `fixes` is true, then `--report json --json`. Without `--fixes-only`, noslop
+reviews the whole pull request the first time, and later only the files whose change differs from
+the last one it reviewed. noslop runs the reporters its config lists, and the command's
+`--report json` overrides them, so the review in the imp posts nothing. The command passes no head,
+because noslop refuses `--head` beside `--pr` and reviews the pull request's current head. The
+worker doesn't compare that head with the requested one. So `passed` and `changes-requested` carry
+the head noslop names. Put that head in the merge's `heads` beside the build's, so the merge refuses
+a head that review didn't cover.
+
 ### The result
 
-The review in the imp reports only JSON, and the server posts it, because posting needs the App's
-keys. A pull request can take over the model or the imp, so the server treats the result as
-untrusted. It posts only a result that names the step's own pull request, and `noslop post` refuses
-a head that isn't the pull request's current one. A push before noslop reads the pull request makes
-that head newer than the build's, so the flow puts it in the merge's `heads`, as it does for the
-process. Among the worker's child processes, only `noslop post` and `noslop check` get the App's
-keys, and neither runs a model or code from the pull request. A result that names no finding can
-still be false, so the merge keeps its required checks. A review that goes wrong while impd still
-answers ends `failed`, which a recipe can run again with a fresh imp. A stop takes effect until the
-post starts, and a review already being posted still posts.
+The review in the imp reports only JSON. The server posts that result with `noslop post`, because
+posting needs the App's keys. noslop posts the review on the pull request as its App. A pull request
+can take over the model or the imp, so the server treats the result as untrusted. It posts only a
+result that names the step's own pull request, and `noslop post` refuses a head that isn't the pull
+request's current one.
+
+Among the worker's child processes, only `noslop post` and `noslop check` get the App's keys, and
+neither runs a model or code from the pull request. A result that names no finding can still be
+false, so the merge keeps its required checks. A review that goes wrong while impd still answers
+ends `failed`, which a recipe can run again with a fresh imp. A stop takes effect until the post
+starts, and a review already being posted still posts.
+
+### The outcomes
+
+The server parses only the fields of noslop's result that it uses, so a field that noslop adds
+changes nothing. The review ends this way:
+
+| noslop's result                                                            | Outcome                                                    |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| unreadable, such as on a failed run                                        | `failed`, with the exit code and the last line of stderr   |
+| readable, with a failed exit                                               | `failed`, with the exit code and the last line of stderr   |
+| a failed model call, which leaves the review partial                       | `failed`, which a recipe can run again                     |
+| a finding, a fix that noslop judged not fixed, or a fix it could not judge | `changes-requested`, with one line for each                |
+| a finding that noslop's check holds open                                   | `changes-requested`, with one line for each and its reason |
+| a check that fails and holds no finding open                               | `changes-requested`, with the check's title                |
+| a check that printed no result                                             | `failed`, with the exit code and the last line of stderr   |
+| none of these                                                              | `passed`                                                   |
+
+After it posts a review with no failed model call, the server runs
+`noslop check --pr <number> --repo <repo> --read-only --json` with the environment of `noslop post`.
+The check lists each finding still open on the pull request, an earlier round's too, with the reason
+noslop refused its answer. When the check also gives a finding's latest answer, the finding's line
+ends with it, so a ruling shows both sides. The review ends `passed` only when noslop's check does.
+A builder hears about a finding nobody answered and about an answer noslop doesn't take. Name
+noslop's check in the merge's `checks` all the same, because the check can change between the review
+and the merge.
+
+The server sums the model calls into one usage entry per provider and model, with no cost, because
+noslop prices no call. noslop counts an input token read from the cache apart from its input count,
+and boxxy counts it inside, so the server adds the two.
+
+A push before noslop reads the pull request makes the reviewed head newer than the build's. noslop
+can post its review of that head before the flow refuses the result. The review is of real code on
+the pull request, so it reaches the owner as one extra review comment, and the next round reviews
+the head again.
 
 ### The imps
 
@@ -175,10 +175,10 @@ reporter, which sends boxxy's reports to an atc session.
 
 ## The server install
 
-Pass the review body from `buildNoslopReviewBody({ env }, { spawn })` to the process worker's
-`workerProcess`, with the other process bodies. Give both the same `spawn`. To review in an imp, add
-`noslop(config, { clock, fetch, spawn, log })` to the install's plug-ins too. Its config takes what
+Add `noslop(config, { clock, fetch, spawn, log })` to the install's plug-ins. Its config takes what
 [the install provides](#what-the-install-provides), and `appEnv` holds `PATH` and the App's keys.
+The worker runs `noslop post` and `noslop check` with `spawn`, such as `startSpawn` of
+`@boxxy/spawn-subprocess`.
 
 Add `paths({ token, fetch })` to the install's plug-ins the way you add `@boxxy/github`'s server
 plug-in. Give it a token that reads the pull requests and the contents of every repo a flow names,

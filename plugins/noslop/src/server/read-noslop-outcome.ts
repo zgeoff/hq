@@ -66,6 +66,10 @@ const noslopCheckSchema = z.object({
   open: z.array(openFindingSchema),
 });
 
+type NoslopResult = z.output<typeof noslopResultSchema>;
+
+type ReviewUsage = NonNullable<ReviewOutcome['usage']>;
+
 export interface ParsedNoslopReview {
   readonly kind: 'review';
 
@@ -105,14 +109,6 @@ export function parseNoslopReview(stdout: string): ParsedNoslopReview | UnreadNo
 // Each finding still open asks for changes, an earlier round's too, because it keeps the pull
 // request's noslop check red. A failed model call leaves the review partial, so the review fails and
 // runs again.
-export function readNoslopResult(
-  exit: ProcessExit,
-  runCheck: (repo: string, number: number) => Promise<ProcessExit>,
-): Promise<ReviewOutcome> {
-  return readNoslopOutcome(parseNoslopReview(exit.stdout), exit, runCheck);
-}
-
-// the same, for a caller that has already parsed the output
 export async function readNoslopOutcome(
   parsed: ParsedNoslopReview | UnreadNoslopReview,
   exit: ProcessExit,
@@ -185,14 +181,6 @@ export async function readNoslopOutcome(
   return { result: { outcome: 'passed', value: { head: result.head } }, usage };
 }
 
-function parseJSONText(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-}
-
 function buildUnreadReason(exit: ProcessExit, problem: string): string {
   return `noslop exited ${exit.code} with no review result it could read (${problem}). Its last error line: ${getLastErrorLine(exit)}`;
 }
@@ -201,9 +189,13 @@ function getLastErrorLine(exit: ProcessExit): string {
   return exit.stderr.trim().split('\n').at(-1) ?? '';
 }
 
-type NoslopResult = z.output<typeof noslopResultSchema>;
-
-type ReviewUsage = NonNullable<ReviewOutcome['usage']>;
+function parseJSONText(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
 
 function buildUsage(calls: NoslopResult['calls']): ReviewUsage {
   return { kind: 'reported', models: collectModelUsage(calls), cost: null };

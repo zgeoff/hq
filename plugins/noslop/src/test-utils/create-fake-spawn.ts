@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { NoslopDependencies } from '../server/build-noslop-review-body.ts';
+import type { Spawn } from '../server/types.ts';
 
 export interface FakeSpawnExit {
   readonly code?: number;
@@ -22,7 +22,7 @@ export function createFakeSpawn() {
 
   const exits = new Map<string, FakeSpawnExit>();
 
-  const spawn: NoslopDependencies['spawn'] = (argv, options) => {
+  const spawn: Spawn = (argv, options) => {
     const command = argv[1] ?? '';
     const exit = exits.get(command) ?? {};
     const file = command === 'post' ? readFileSync(argv[2] ?? '', 'utf8') : null;
@@ -30,12 +30,10 @@ export function createFakeSpawn() {
     calls.push({ argv, env: options.env, file });
 
     return {
-      pid: 0,
       stdout: { text: () => Promise.resolve(exit.stdout ?? '') },
       stderr: { text: () => Promise.resolve(exit.stderr ?? '') },
       exited: Promise.resolve(exit.code ?? 0),
       exitCode: exit.code ?? 0,
-      signalCode: null,
     };
   };
 
