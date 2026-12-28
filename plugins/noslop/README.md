@@ -22,7 +22,7 @@ bun add @zgeoff/boxxy-noslop @boxxy/spawn-subprocess
 
 Give the server install the `noslop` CLI, its GitHub App's keys and an impd set up as
 [the plug-ins doc](https://github.com/zgeoff/hq/blob/main/docs/architecture/plugins.md#the-review-in-an-imp)
-says.
+says. The server needs no model sign-in, because impd keeps the model secrets on its host.
 
 ## Usage
 

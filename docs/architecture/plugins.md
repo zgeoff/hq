@@ -8,9 +8,9 @@ declares `merge`, so the step's schemas live in the plug-in. List each plug-in t
 the deployment. Keep those schemas to the contract rules in [Steps](./steps.md).
 
 `@zgeoff/boxxy-noslop`, `@zgeoff/boxxy-paths` and `@zgeoff/boxxy-atc` each have two entries. The
-main entry declares the step, the worker or function, and the plug-in, and does no I/O, so the
-deployment's bundle can import it. The `/server` entry holds every command, network call and
-credential, and only the owner's server install imports it. Two more plug-ins, with a `/server`
+main entry declares the plug-in and each step, worker, function and reporter it has, and does no
+I/O, so the deployment's bundle can import it. The `/server` entry holds every command, network call
+and credential, and only the owner's server install imports it. Two more plug-ins, with a `/server`
 entry only, are [the doors](#the-doors), which name the caller of each server call.
 
 `@zgeoff/boxxy-atc` serves no step. Its worker, `atc-session`, runs each agent attempt as a headless
@@ -91,18 +91,18 @@ The imp clones the repo and runs `noslop review --pr <number> --repo <repo>`, wi
 when the input's `fixes` is true, then `--report json --json`. Without `--fixes-only`, noslop
 reviews the whole pull request the first time, and later only the files whose change differs from
 the last one it reviewed. noslop runs the reporters its config lists, and the command's
-`--report json` overrides them, so the review in the imp posts nothing. It passes no head, because
-noslop refuses `--head` beside `--pr` and reviews the pull request's current head. The worker
-doesn't compare that head with the requested one. So `passed` and `changes-requested` carry the head
-noslop names. Put that head in the merge's `heads` beside the build's, so the merge refuses a head
-that review didn't cover.
+`--report json` overrides them, so the review in the imp posts nothing. The command passes no head,
+because noslop refuses `--head` beside `--pr` and reviews the pull request's current head. The
+worker doesn't compare that head with the requested one. So `passed` and `changes-requested` carry
+the head noslop names. Put that head in the merge's `heads` beside the build's, so the merge refuses
+a head that review didn't cover.
 
 ### The result
 
-The review in the imp reports only JSON, and the server posts it, because posting needs the App's
-keys, with `noslop post`. noslop posts the review on the pull request as its App. A pull request can
-take over the model or the imp, so the server treats the result as untrusted. It posts only a result
-that names the step's own pull request, and `noslop post` refuses a head that isn't the pull
+The review in the imp reports only JSON. The server posts that result with `noslop post`, because
+posting needs the App's keys. noslop posts the review on the pull request as its App. A pull request
+can take over the model or the imp, so the server treats the result as untrusted. It posts only a
+result that names the step's own pull request, and `noslop post` refuses a head that isn't the pull
 request's current one.
 
 Among the worker's child processes, only `noslop post` and `noslop check` get the App's keys, and

@@ -9,8 +9,9 @@ This repo is the owner's deployment of boxxy: his coding engine, written with bo
 the plug-ins for his own tools. An idea is triaged, designed when it needs a design, built, reviewed
 and merged, and the owner hears only what needs him. boxxy's core knows none of it: every step,
 prompt, flow and rule of policy lives here, except the `merge` step that `@boxxy/github` serves, and
-changes with a merge to `main`, with no server deploy. The plug-ins live here too, and reach the
-server only when they publish and the server install is deployed.
+changes with a merge to `main`, with no server deploy. The plug-ins live here too. The deployment's
+bundle carries each main entry it imports, and a plug-in's `/server` code reaches the server only
+when the plug-in publishes and the server install is deployed.
 
 Read this index for what the repo holds and how it is built, then the design doc for your part:
 
@@ -26,7 +27,7 @@ changed-paths function, the doors and the pepys sink.
 ```mermaid
 flowchart LR
   stu[the owner's lead agent] -->|"item file, item send"| boxxy[boxxy server]
-  source[schedules] --> boxxy
+  source[red-main source] --> boxxy
   boxxy -->|"evaluates"| flows[flows in this repo]
   boxxy -->|"atc worker"| atc[atc: Claude Code in an imp]
   boxxy -->|"noslop-imp worker"| noslop[noslop in an imp]
@@ -46,7 +47,7 @@ deployment/            the bundle that `boxxy build` builds and the deploy job p
   src/steps/           steps, their outcome schemas, and shared schemas such as `pullRequest`
   src/recipes/         one recipe per way of running a step
   src/flows/           the flows, and the item types that bind them
-  src/policy/          limits, pools, schedules, and the owner-held path list
+  src/policy/          limits, pools, and the owner-held path list
   src/index.ts         `defineDeployment`
   prompts/             one prompt per agent recipe
   parts/               the shared build text and one playbook per item type, assembled into prompts
@@ -117,11 +118,11 @@ repo's main breaks, as [the red-main source](../../architecture/flows.md#the-red
    `.github/workflows/rules-check.yml`, and `docs/pipeline.md`, rewrites the repo's README, and
    keeps `prompts/` and `parts/`.
 2. The build flow for `bug`, with its triage, review, changed-paths, go-ahead and merge, carried
-   from filed to merged on one real item on boxxy's built-in workers. Every agent recipe runs on
-   `worker-agent-sdk`, the review runs `proc(noslopReview)` and the changed paths `fn(changedPaths)`
-   from this repo's plug-ins, the merge is `@boxxy/github`'s, `@boxxy/sink-jsonl` keeps the record,
-   and every reporter binding, the `item.held` one included, uses `@boxxy/reporter-jsonl`. The owner
-   reads the go-ahead report from its file, and answers with `boxxy item send`. The main run's
+   from filed to merged on one real item on boxxy's built-in workers and this repo's plug-ins. Every
+   agent recipe runs on `worker-agent-sdk`, the review on noslop's `noslop-imp` worker and the
+   changed paths on `fn(changedPaths)`. The merge is `@boxxy/github`'s, `@boxxy/sink-jsonl` keeps the
+   record, and every reporter binding, the `item.held` one included, uses `@boxxy/reporter-jsonl`. The
+   owner reads the go-ahead report from its file, and answers with `boxxy item send`. The main run's
    `deploy` job puts the tip of `main` on the server: read
    [the overview](../../architecture/overview.md#how-the-main-run-puts-main-on-the-server) for how.
 3. Each of the owner's own parts in place of a built-in: the atc worker, which runs every agent
@@ -137,8 +138,8 @@ Until then the deployment declares no `audit` item type, step, recipe or pool, a
 ## Constraints
 
 - The deployment imports only `@boxxy/kit`, zod, `@boxxy/github`'s main entry, and the main entries
-  of `@boxxy/reporter-jsonl` and the plug-ins in this repo; its tests also import `@boxxy/testing`.
-  boxxy's check refuses a bundle that imports a `/server` entry.
+  of `@boxxy/reporter-jsonl` and of this repo's plug-ins except `@zgeoff/boxxy-pepys`; its tests also
+  import `@boxxy/testing`. boxxy's check refuses a bundle that imports a `/server` entry.
 - A step's outcome schemas only grow once a version with the step is live. A change of meaning takes
   a new step name.
 - A recipe's name changes with every change to its prompt, its parts or its settings, as the `-v1`
