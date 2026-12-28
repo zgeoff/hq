@@ -10,9 +10,17 @@ test.each([
     'boxxy/red-main__example__notes__push__2026-12-19T08_3a_30_3a_00_2e_000Z__501__1',
   ],
   ['a key with an underscore', 'notes_export', 'boxxy/notes_5f_export'],
-  ['the first item of a try', 'try/t_0a1b', 'try/t_0a1b/try__t_5f_0a1b'],
-  ['an item a try files', 't_0a1b/try/t_0a1b/chore', 'try/t_0a1b/t_5f_0a1b__try__t_5f_0a1b__chore'],
-  ['a live key that ends in try', 'notes/try/export', 'boxxy/notes__try__export'],
+  ['the first item of a try', 'try/t_0a1b2c3d4e5f', 'try/t_0a1b2c3d4e5f/try__t_5f_0a1b2c3d4e5f'],
+  [
+    'an item a try files',
+    't_0a1b2c3d4e5f/try/t_0a1b2c3d4e5f/chore',
+    'try/t_0a1b2c3d4e5f/t_5f_0a1b2c3d4e5f__try__t_5f_0a1b2c3d4e5f__chore',
+  ],
+  [
+    'a live key with a try in it',
+    'notes/try/t_0a1b2c3d4e5f',
+    'boxxy/notes__try__t_5f_0a1b2c3d4e5f',
+  ],
 ])('it names the branch of %s', (_case, key, branch) => {
   expect(buildBranchName(key)).toBe(branch);
 });

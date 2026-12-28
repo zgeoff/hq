@@ -1,6 +1,6 @@
-// boxxy keys a try's first item `try/<try id>`, and puts the try's id before that in the key of an
-// item the try files
-const tryKeyPattern = /(?:^|\/)try\/(?<tryID>t_[A-Za-z0-9]+)/u;
+// boxxy keys a try's first item `try/<try id>`, and starts the key of each item the try files with
+// the try's id
+const tryKeyPattern = /^(?:try\/)?(?<tryID>t_[0-9a-f]{12})(?:\/|$)/u;
 
 // The branch every build of an item works on, so a retry finds what an earlier attempt pushed. Two
 // keys never share a branch, and no branch is a folder of another's, which git refuses. A try's
