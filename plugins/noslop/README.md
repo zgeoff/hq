@@ -20,31 +20,51 @@ reading its result.
 bun add @zgeoff/boxxy-noslop
 ```
 
-Give the server install the `noslop` CLI, its GitHub App's keys and its model adapter's sign-in.
+Give the server install the `noslop` CLI and its GitHub App's keys. To review on the server, add
+noslop's model adapter's sign-in. To review in an imp, add an impd set up as
+[the plug-ins doc](https://github.com/zgeoff/hq/blob/main/docs/architecture/plugins.md#the-review-in-an-imp)
+says.
 
 ## Usage
 
-List the plug-in in the deployment, and run the review with a recipe on `proc(noslopReview)`:
+List the plug-in in the deployment, and run the review with a recipe on `noslopImp` or
+`proc(noslopReview)`:
 
 ```ts
-import { noslopPlugin, noslopReview, review } from '@zgeoff/boxxy-noslop';
+import { noslopImp, noslopPlugin, noslopReview, review } from '@zgeoff/boxxy-noslop';
 ```
 
-Give the process worker the review's body in the server install:
+For `noslopImp`, give the server install the worker:
 
 ```ts
-import { workerProcess } from '@boxxy/worker-process/server';
+import { noslop } from '@zgeoff/boxxy-noslop/server';
+
+const imps = noslop(
+  {
+    impd: { url: impdUrl, token: impdToken },
+    image: 'agent',
+    repos: ['acme/kettle'],
+    configRepos: ['acme/review-rules'],
+    models: {
+      codex: { secret: 'codex-chatgpt', paths: codexPaths },
+      claude: { secret: 'claude-setup-token', paths: claudePaths },
+    },
+    appEnv, // `PATH` and the App's keys
+  },
+  { clock, fetch, spawn },
+);
+```
+
+For `proc(noslopReview)`, give the process worker the review's body:
+
+```ts
 import { buildNoslopReviewBody } from '@zgeoff/boxxy-noslop/server';
 
 // `noslopEnv` holds `PATH`, the App's keys and the adapter's sign-in
 const noslopReviewBody = buildNoslopReviewBody({ env: noslopEnv }, { spawn });
-const proc = workerProcess(
-  { root: processRoot, processes: [noslopReviewBody] },
-  { clock, spawn, gitEnv },
-);
 ```
 
 ## Documentation
 
 Read [the plug-ins doc](https://github.com/zgeoff/hq/blob/main/docs/architecture/plugins.md) for the
-review's outcomes and its usage.
+review's outcomes, its usage, and how a review runs in an imp.
