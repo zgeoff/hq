@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.0.0](https://github.com/zgeoff/hq/compare/boxxy-noslop@2.2.1...boxxy-noslop@3.0.0) (2026-12-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* **noslop:** drop the in-pod review process ([#230](https://github.com/zgeoff/hq/issues/230))
+
+### Features
+
+* **noslop:** drop the in-pod review process ([#230](https://github.com/zgeoff/hq/issues/230)) ([dcd8c87](https://github.com/zgeoff/hq/commit/dcd8c8707fce3e54b4eb5afaba90d291b63c1918))
+
 ## [2.2.1](https://github.com/zgeoff/hq/compare/boxxy-noslop@2.2.0...boxxy-noslop@2.2.1) (2026-12-28)
 
 ### Bug Fixes
