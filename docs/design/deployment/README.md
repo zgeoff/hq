@@ -18,7 +18,7 @@ Read this index for what the repo holds and how it is built, then the design doc
 - [Flows](./flows.md): the item types, flows, reports, messages, schedules, limits and pools.
 
 Every plug-in in this repo is built. Read [The atc plug-in](../../architecture/atc.md) for the atc
-worker and reporter, and [Plug-ins](../../architecture/plugins.md) for the review process, the
+worker and reporter, and [Plug-ins](../../architecture/plugins.md) for the noslop review worker, the
 changed-paths function, the doors and the pepys sink.
 
 ## Shape
