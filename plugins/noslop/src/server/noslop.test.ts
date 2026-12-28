@@ -108,7 +108,7 @@ async function setupTest() {
       },
       appEnv: { PATH: '/opt/noslop/bin', NOSLOP_GITHUB_APP_PRIVATE_KEY: 'app-key' },
     },
-    { clock, fetch, spawn: spawn.spawn, log: () => null },
+    { clock, fetch, spawn: spawn.spawn, log: () => {} },
   );
 
   // the first sweep has ended once it schedules the next
@@ -192,14 +192,14 @@ test('it gives the imp the account impd lists, and nothing of the App', async ()
 
   expect({
     auth,
-    sent: JSON.stringify([env, ctx.execs[0]?.argv, ctx.impd.requests]),
+    isKeySent: JSON.stringify([env, ctx.execs[0]?.argv, ctx.impd.requests]).includes('app-key'),
   }).toMatchObject({
     auth: { tokens: { account_id: 'account-kettle' } },
-    sent: expect.not.stringContaining('app-key'),
+    isKeySent: false,
   });
 });
 
-test('it answers host-unavailable when impd refuses for capacity', async () => {
+test('it answers not-now when impd refuses for capacity', async () => {
   const ctx = await setupTest();
 
   ctx.impd.fail('imps/create', {
@@ -210,10 +210,10 @@ test('it answers host-unavailable when impd refuses for capacity', async () => {
 
   const outcome = await ctx.port.start(buildMockReviewStart());
 
-  expect(outcome).toMatchObject({ kind: 'refused', cause: 'host-unavailable' });
+  expect(outcome).toMatchObject({ kind: 'refused', cause: 'not-now' });
 });
 
-test('it answers host-unavailable when a create gets no answer', async () => {
+test('it answers not-now when a create gets no answer', async () => {
   const ctx = await setupTest();
 
   ctx.impd.stall('imps/create');
@@ -231,10 +231,10 @@ test('it answers host-unavailable when a create gets no answer', async () => {
 
   const outcome = await started;
 
-  expect(outcome).toMatchObject({ kind: 'refused', cause: 'host-unavailable' });
+  expect(outcome).toMatchObject({ kind: 'refused', cause: 'not-now' });
 });
 
-test('it answers host-unavailable when impd is unreachable', async () => {
+test('it answers not-now when impd is unreachable', async () => {
   const ctx = await setupTest();
 
   ctx.impd.dropConnections();
@@ -243,7 +243,7 @@ test('it answers host-unavailable when impd is unreachable', async () => {
 
   const outcome = await ctx.port.start(buildMockReviewStart());
 
-  expect(outcome).toMatchObject({ kind: 'refused', cause: 'host-unavailable' });
+  expect(outcome).toMatchObject({ kind: 'refused', cause: 'not-now' });
 });
 
 test('it refuses the attempt when impd refuses the create', async () => {

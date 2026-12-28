@@ -34,7 +34,13 @@ function setupTest() {
       },
       appEnv: { PATH: '/opt/noslop/bin', NOSLOP_GITHUB_APP_PRIVATE_KEY: 'app-key' },
     },
-    { clock, spawn: noslop.spawn, log: (message) => logs.push(message) },
+    {
+      clock,
+      spawn: noslop.spawn,
+      log: (message) => {
+        logs.push(message);
+      },
+    },
   );
 
   noslop.setExit('check', {
@@ -454,7 +460,7 @@ test.each<['readCodexAccount' | 'createImp' | 'grantSecret' | 'startCommand']>([
   ['createImp'],
   ['grantSecret'],
   ['startCommand'],
-])('it answers host-unavailable when impd is out of reach at %s', async (method) => {
+])('it answers not-now when impd is out of reach at %s', async (method) => {
   const ctx = setupTest();
 
   ctx.impd.failCalls(method, 'unavailable', 'impd is away');
@@ -462,7 +468,7 @@ test.each<['readCodexAccount' | 'createImp' | 'grantSecret' | 'startCommand']>([
   const outcome = await ctx.port.start(buildMockReviewStart());
 
   expect({ outcome, imps: [...ctx.impd.imps] }).toStrictEqual({
-    outcome: { kind: 'refused', cause: 'host-unavailable', reason: 'impd is away' },
+    outcome: { kind: 'refused', cause: 'not-now', reason: 'impd is away' },
     imps: [],
   });
 });
@@ -561,7 +567,7 @@ test('it removes the imps an earlier process left, at start', async () => {
       },
       appEnv: {},
     },
-    { clock: createFakeClock(), spawn: createFakeSpawn().spawn, log: () => null },
+    { clock: createFakeClock(), spawn: createFakeSpawn().spawn, log: () => {} },
   );
 
   await waitFor(() => {

@@ -61,8 +61,7 @@ const readingMoves: Readonly<Record<Reading['kind'], readonly Reading['kind'][]>
   done: [],
   failed: [],
   gone: [],
-  'host-unavailable': [],
-  'usage-limit': [],
+  'not-now': [],
 };
 
 // The `noslop-imp` worker's port. Each attempt is one imp that runs one review. The worker keeps its
@@ -398,7 +397,7 @@ type ImpFailure = Exclude<ImpCall<unknown>, { readonly kind: 'done' }>;
 function buildRefusal(answer: ImpFailure): StartOutcome {
   return {
     kind: 'refused',
-    cause: answer.kind === 'unavailable' ? 'host-unavailable' : 'other',
+    cause: answer.kind === 'unavailable' ? 'not-now' : 'other',
     reason: answer.reason,
   };
 }
