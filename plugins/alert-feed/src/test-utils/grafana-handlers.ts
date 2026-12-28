@@ -7,7 +7,12 @@ export const grafanaURL = 'https://grafana.example.test';
 // One alert as Grafana's Alertmanager v2 alert list returns it, with the fields the feed reads.
 const grafanaAlert = z.object({
   labels: z.record(z.string(), z.string()).default({}),
+
+  // the rule's annotations as its author wrote them
   annotations: z.record(z.string(), z.string()).default({}),
+
+  // the annotations as Grafana rendered them for this alert, or the rule's when null
+  renderedAnnotations: z.record(z.string(), z.string()).nullable().default(null),
   fingerprint: z.string().min(1),
 
   // any text, so a test can seed a start that is no time
@@ -30,10 +35,31 @@ const readHooks: (() => Promise<void>)[] = [];
 const failures: number[] = [];
 let readCount = 0;
 
-// A small Grafana that serves its Alertmanager v2 alert list, as Grafana 13.2.3 does: it honours
-// `active`, `silenced`, `inhibited` and a `filter` of `label="value"` matchers, and answers 401 to a
-// token no test seeded.
+// A small Grafana that serves its Alertmanager v2 alert list and its ruler API's rules, as Grafana
+// 13.2.3 does: the list honours `active`, `silenced`, `inhibited` and a `filter` of `label="value"`
+// matchers, a rule's annotations are its seeded ones, and both answer 401 to a token no test seeded.
 export const grafanaHandlers = [
+  http.get(`${grafanaURL}/api/ruler/grafana/api/v1/rule/:uid`, (info) => {
+    const token = info.request.headers.get('authorization')?.replace(/^Bearer /u, '');
+
+    if (token === undefined || !tokens.has(token)) {
+      return HttpResponse.json({ message: 'Invalid API key' }, { status: 401 });
+    }
+
+    const alert = alerts.all().find((stored) => getRuleUID(stored) === info.params['uid']);
+
+    if (alert === undefined) {
+      return HttpResponse.json({ message: 'rule not found' }, { status: 404 });
+    }
+
+    return HttpResponse.json({
+      expr: '',
+      for: '0s',
+      labels: alert.labels,
+      annotations: alert.annotations,
+      grafana_alert: { title: alert.labels['alertname'] ?? '', uid: getRuleUID(alert) },
+    });
+  }),
   http.get(`${grafanaURL}/api/alertmanager/grafana/api/v2/alerts`, async (info) => {
     const request = info.request;
     const token = request.headers.get('authorization')?.replace(/^Bearer /u, '');
@@ -77,6 +103,11 @@ export const grafanaHandlers = [
     return HttpResponse.json(listed.map((alert) => toGrafanaAlert(alert)));
   }),
 ];
+
+// the UID of the alert's rule, from its name
+function getRuleUID(alert: StoredGrafanaAlert): string {
+  return alert.labels['alertname']?.toLowerCase() ?? 'rule';
+}
 
 // Clears what the tests seeded, after each test.
 export function resetGrafana(): void {
@@ -135,10 +166,10 @@ function parseMatcher(filter: string): Matcher {
 }
 
 function toGrafanaAlert(alert: StoredGrafanaAlert) {
-  const ruleUID = alert.labels['alertname']?.toLowerCase() ?? 'rule';
+  const ruleUID = getRuleUID(alert);
 
   return {
-    annotations: { __orgId__: '1', ...alert.annotations },
+    annotations: { __orgId__: '1', ...(alert.renderedAnnotations ?? alert.annotations) },
     endsAt: alert.startsAt,
     fingerprint: alert.fingerprint,
     receivers: [{ name: 'empty' }],

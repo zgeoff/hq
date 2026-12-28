@@ -36,8 +36,12 @@ const alertIdentity = z.object({
   startsAt: z.string().refine((value) => !Number.isNaN(Date.parse(value))),
 });
 
-// Turns Grafana's answer into one payload per alert that carries every field its item needs.
-export function parseGrafanaAlerts(body: unknown): ParsedAlertList {
+// each rule's annotations as its author wrote them, by the rule's UID
+export type RuleTemplates = ReadonlyMap<string, Readonly<Record<string, string>>>;
+
+// Turns Grafana's answer into one payload per alert that carries every field its item needs, with
+// the annotations of the alert's rule.
+export function parseGrafanaAlerts(body: unknown, ruleTemplates: RuleTemplates): ParsedAlertList {
   if (!Array.isArray(body)) {
     return { kind: 'malformed' };
   }
@@ -68,7 +72,7 @@ export function parseGrafanaAlerts(body: unknown): ParsedAlertList {
       continue;
     }
 
-    const parsed = parseAlert(raw);
+    const parsed = parseAlert(raw, ruleTemplates);
 
     if (parsed.kind === 'alert') {
       alerts.push(parsed.payload);
@@ -86,10 +90,6 @@ type ParsedAlert =
 
 // the rest of the fields of one alert of Grafana's Alertmanager v2 alert list that the feed reads
 const alertRest = z.object({
-  annotations: z
-    .record(z.string(), z.string())
-    .nullish()
-    .transform((value) => value ?? {}),
   generatorURL: z
     .string()
     .nullish()
@@ -121,7 +121,10 @@ const ruleAnnotations = z.object({
   ownerIf: optional,
 });
 
-function parseAlert(raw: unknown): ParsedAlert {
+// the label Grafana sets to the UID of the rule an alert comes from
+const ruleUIDLabel = '__alert_rule_uid__';
+
+function parseAlert(raw: unknown, ruleTemplates: RuleTemplates): ParsedAlert {
   const identity = alertIdentity.safeParse(raw);
 
   if (!identity.success) {
@@ -147,13 +150,32 @@ function parseAlert(raw: unknown): ParsedAlert {
   if (!rest.success) {
     return {
       kind: 'skipped',
-      skipped: { key, reason: 'its annotations or rule link are malformed' },
+      skipped: { key, reason: 'its rule link is malformed' },
     };
   }
 
   const alert = { data: { ...identity.data, ...rest.data } };
+  const ruleUID = alert.data.labels[ruleUIDLabel];
+
+  // the rule's own annotations, as its author wrote them: the rendered ones can repeat a label value
+  // that a workload sets, and the item's text reaches a build agent
+  const templates = ruleUID === undefined ? undefined : ruleTemplates.get(ruleUID);
+
+  if (templates === undefined) {
+    return {
+      kind: 'skipped',
+      skipped: {
+        key,
+        reason:
+          ruleUID === undefined
+            ? 'it names no rule'
+            : `the feed can't read its rule ${ruleUID} from Grafana`,
+      },
+    };
+  }
+
   const labels = ruleLabels.safeParse(alert.data.labels);
-  const annotations = ruleAnnotations.safeParse(alert.data.annotations);
+  const annotations = ruleAnnotations.safeParse(templates);
 
   if (!labels.success || !annotations.success) {
     const missing = [

@@ -295,13 +295,17 @@ and keeps its item open, so a silence never reads as a clear.
 The feed stores nothing. It keys each alert episode `alert/<alertname>/<fingerprint>/<startsAt>`,
 with the name URI-encoded, and delivers an alert only once it has fired for a short wait, so a blip
 files nothing. boxxy files nothing for a key it holds, so the feed delivers every due alert on every
-read. It skips an alert whose `repo` label is no `owner/name` pair, because the build worker would
-refuse the bug. Before each read, the feed lists boxxy's live bugs through boxxy's RPC with
-`boxxy.token`, so a bug filed after the read began is never one it ends. After the read, it acts on
-each of those live `alert/` bugs whose alert is no longer firing. A read that holds an alert with no
-alert name, fingerprint or valid start still delivers the alerts that can be filed, but the feed
-acts on no item after it, because that alert could be any item's. It logs when it stops acting on
-items, with the reason, and when it starts again. For each item it acts on:
+read. It takes each alert's annotations from its rule, through
+`<grafana.url>/api/ruler/grafana/api/v1/rule/<uid>` with the same token, by the alert's
+`__alert_rule_uid__` label. A rule's annotations are templates as its author wrote them, and a
+rendered one can repeat a label value that a workload sets, so the feed delivers no rendered text.
+It skips an alert whose rule it can't read, and an alert whose `repo` label is no `owner/name` pair,
+because the build worker would refuse the bug. Before each read, the feed lists boxxy's live bugs
+through boxxy's RPC with `boxxy.token`, so a bug filed after the read began is never one it ends.
+After the read, it acts on each of those live `alert/` bugs whose alert is no longer firing. A read
+that holds an alert with no alert name, fingerprint or valid start still delivers the alerts that
+can be filed, but the feed acts on no item after it, because that alert could be any item's. It logs
+when it stops acting on items, with the reason, and when it starts again. For each item it acts on:
 
 | The item                                   | What the feed does                        |
 | ------------------------------------------ | ----------------------------------------- |

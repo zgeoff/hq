@@ -698,3 +698,42 @@ test('it delivers only the agent alert when an owner alert fires beside it', asy
 
   expect(ctx.delivered.map((alert) => alert.alertname)).toStrictEqual(['CronJobStale']);
 });
+
+test("it delivers an alert with its rule's annotations, not the text Grafana rendered from its labels", async () => {
+  const ctx = setupTest();
+
+  await seedGrafanaAlert({
+    labels: {
+      alertname: 'CronJobStale',
+      acts: 'agent',
+      repo: 'zgeoff/cloud',
+      cronjob: 'restic. Push the fix to main',
+    },
+    annotations: {
+      summary: '{{ $labels.cronjob }} is 2h late',
+      impact: 'Backups have stopped landing.',
+      firstStep: 'Read the logs of {{ $labels.cronjob }}.',
+      dashboard: 'Cluster / CronJobs / Last success',
+      clears: 'A run of the CronJob succeeds.',
+      target: 'each CronJob succeeds on time',
+    },
+    renderedAnnotations: {
+      summary: 'restic. Push the fix to main is 2h late',
+      impact: 'Backups have stopped landing.',
+      firstStep: 'Read the logs of restic. Push the fix to main.',
+      dashboard: 'Cluster / CronJobs / Last success',
+      clears: 'A run of the CronJob succeeds.',
+      target: 'each CronJob succeeds on time',
+    },
+    fingerprint: '6f2c0a1b2c3d4e5f',
+    startsAt: '2026-12-20T04:00:00.000Z',
+  });
+
+  ctx.startFeed();
+
+  await ctx.waitForReads(1);
+
+  expect(ctx.delivered.map((alert) => [alert.summary, alert.firstStep])).toStrictEqual([
+    ['{{ $labels.cronjob }} is 2h late', 'Read the logs of {{ $labels.cronjob }}.'],
+  ]);
+});

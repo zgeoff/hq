@@ -401,9 +401,10 @@ It fires on the event `alert-firing` of [the alert feed](./plugins.md#the-alert-
 delivers an alert once it has fired for a short wait. The source keys the bug
 `alert/<alertname>/<fingerprint>/<startsAt>`, with the name URI-encoded, so an alert that fires
 again with a new start gets a new bug. It titles the bug with the alert's name and summary, sets the
-`alert` field to the alert's name, and writes the alert's annotations, labels and links into the
-body in a code block. The agent checks that block against the repo before it acts on any line,
-because a workload can set the label values that a rule's annotations repeat.
+`alert` field to the alert's name, and writes the rule's annotations, the alert's labels and its
+links into the body in a code block. The annotations are the rule's templates as its author wrote
+them, because a rendered annotation can repeat a label value that a workload sets. The agent checks
+the block against the repo before it acts on any line.
 
 The source files nothing for an alert while a live bug of the same alert name and fingerprint is
 open, and nothing for an alert name while 3 of its bugs are open. When the alert clears,

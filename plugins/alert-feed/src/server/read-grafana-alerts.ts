@@ -1,6 +1,7 @@
 import { toSettledResult } from '@zgeoff/std';
+import { z } from 'zod';
 import { parseGrafanaAlerts } from './parse-grafana-alerts.ts';
-import type { ParsedAlertList } from './parse-grafana-alerts.ts';
+import type { ParsedAlertList, RuleTemplates } from './parse-grafana-alerts.ts';
 import type { AlertFeedConfig } from './types.ts';
 import { withDeadline } from './with-deadline.ts';
 
@@ -35,7 +36,9 @@ export async function readGrafanaAlerts(
     return { kind: 'unreachable', reason: `Grafana's answer is not JSON: ${answer.reason}` };
   }
 
-  const parsed = parseGrafanaAlerts(answer.body);
+  const ruleTemplates = await readRuleTemplates(config, collectRuleUIDs(answer.body), signal);
+
+  const parsed = parseGrafanaAlerts(answer.body, ruleTemplates);
 
   return parsed.kind === 'parsed'
     ? parsed
@@ -77,4 +80,66 @@ async function readAlertList(
 
 function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+// a rule as Grafana's ruler API returns it, with its annotations as written
+const rulerRule = z.object({ annotations: z.record(z.string(), z.string()).default({}) });
+
+// Reads each rule's annotations, as its author wrote them. A rule the feed can't read is left out,
+// so its alerts are skipped and their items stay open.
+async function readRuleTemplates(
+  config: AlertFeedConfig,
+  uids: readonly string[],
+  signal: AbortSignal,
+): Promise<RuleTemplates> {
+  const read = await Promise.all(
+    uids.map(async (uid) => {
+      const answered = await toSettledResult(
+        withDeadline(config.clock, readTimeoutMs, signal, async (readSignal) => {
+          const response = await config.fetch(
+            `${config.grafana.url}/api/ruler/grafana/api/v1/rule/${encodeURIComponent(uid)}`,
+            {
+              headers: {
+                authorization: `Bearer ${config.grafana.token}`,
+                accept: 'application/json',
+              },
+              signal: readSignal,
+            },
+          );
+
+          if (!response.ok) {
+            return null;
+          }
+
+          const body: unknown = await response.json();
+
+          return rulerRule.safeParse(body);
+        }),
+      );
+
+      const rule = answered.status === 'fulfilled' ? answered.value : null;
+
+      return rule?.success === true ? [[uid, rule.data.annotations] as const] : [];
+    }),
+  );
+
+  return new Map(read.flat());
+}
+
+const alertLabels = z.object({ labels: z.record(z.string(), z.string()) });
+
+// the UID of each rule an alert in the list comes from
+function collectRuleUIDs(body: unknown): string[] {
+  if (!Array.isArray(body)) {
+    return [];
+  }
+
+  const uids = body.flatMap((row: unknown) => {
+    const ruled = alertLabels.safeParse(row);
+    const ruleUID = ruled.success ? ruled.data.labels['__alert_rule_uid__'] : undefined;
+
+    return ruleUID === undefined || ruleUID === '' ? [] : [ruleUID];
+  });
+
+  return [...new Set(uids)];
 }
