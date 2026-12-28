@@ -2,34 +2,34 @@ import type { FlowTools } from '@boxxy/kit';
 import type { alertCleared } from '@zgeoff/boxxy-alert-feed';
 import type { z } from 'zod';
 import { steeringSenders } from '../policy/constants.ts';
-import type { build } from '../steps/build.ts';
-import type { buildBlockedReport, unblockMessage } from './constants.ts';
+import type { unblockMessage } from './constants.ts';
 
 type UnblockTools = FlowTools<
-  { readonly buildBlocked: typeof buildBlockedReport },
-  { readonly unblock: typeof unblockMessage; readonly alertCleared: typeof alertCleared }
+  Record<string, never>,
+  {
+    readonly unblock: typeof unblockMessage;
+    readonly alertCleared: typeof alertCleared;
+  }
 >;
 
 export type UnblockOrCleared =
-  | { readonly kind: 'answered'; readonly answer: z.output<typeof unblockMessage> }
-  | { readonly kind: 'cleared'; readonly cleared: z.output<typeof alertCleared> };
+  | {
+      readonly kind: 'answered';
+      readonly answer: z.output<typeof unblockMessage>;
+    }
+  | {
+      readonly kind: 'cleared';
+      readonly cleared: z.output<typeof alertCleared>;
+    };
 
-// Asks the owner what a blocked build of an alert's item does next, and waits for his answer to that
-// build or for the alert's clear. When the history holds both, his answer wins, so a later message
-// never undoes what an earlier evaluation went ahead with.
+// Waits for the owner's answer to a blocked build of an alert's item, or for the alert's clear. When
+// the history holds both, his answer wins, so a later message never undoes what an earlier
+// evaluation went ahead with.
 export async function readUnblockOrCleared(
   key: string,
-  blocked: z.output<typeof build.outcomes.blocked>,
   cleared: Promise<z.output<typeof alertCleared>>,
-  tools: Pick<UnblockTools, 'reports' | 'messages'>,
+  tools: Pick<UnblockTools, 'messages'>,
 ): Promise<UnblockOrCleared> {
-  tools.reports.buildBlocked.send(`blocked/${key}`, {
-    build: key,
-    cause: blocked.cause,
-    reason: blocked.reason,
-    reply: 'unblock',
-  });
-
   for (;;) {
     // a race of two messages the history already holds settles with the first one listed
     const received = await Promise.race([

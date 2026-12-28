@@ -2223,7 +2223,10 @@ test('it asks the owner about a blocked build of an alert item, and waits for hi
   });
 });
 
-test('it ends a blocked alert item cleared once the alert feed says its alert cleared', async () => {
+test.each([
+  ['the alert feed', 'service:alert-feed'],
+  ['a steering sender', 'lead-agent'],
+])('it ends a blocked alert item cleared once %s says its alert cleared', async (_sender, by) => {
   const item = {
     key: 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:10:00.000Z',
     type: 'bug',
@@ -2241,7 +2244,7 @@ test('it ends a blocked alert item cleared once the alert feed says its alert cl
         startsAt: '2026-12-20T04:10:00.000Z',
         clearedAt: '2026-12-20T05:00:00.000Z',
       },
-      by: 'service:alert-feed',
+      by,
     },
   ]);
 
@@ -2394,4 +2397,38 @@ test('it skips an alert-cleared message from a caller that is neither the alert 
     verdict: { kind: 'waiting' },
     awaits: ['unblock', 'alertCleared'],
   });
+});
+
+test.each([
+  ['a caller that is not a steering sender', 'service:somebody', 'build/1'],
+  ['a steering sender for another build', 'lead-agent', 'build/9'],
+])('it keeps a blocked alert item waiting on an unblock from %s', async (_case, by, build) => {
+  const item = {
+    key: 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:10:00.000Z',
+    type: 'bug',
+    title: 'CronJobStale: backup/restic is 2h late',
+    body: 'backup/restic is 2h late',
+    fields: { repo: 'example/notes', acceptance: [], alert: 'CronJobStale' },
+  };
+
+  const sent = await loadHistoryWithSenders(buildBugFlow, item, [
+    {
+      name: 'unblock',
+      value: { build, decision: 'continue', findings: ['Fix the job so it can run.'] },
+      by,
+    },
+  ]);
+
+  const history = sent.done('build', 'build/1', 'blocked', {
+    cause: 'missing-input',
+    reason: 'Only deleting the dead job fixes this.',
+    friction: [],
+  });
+
+  const evaluation = await evaluate({ flow: buildBugFlow, item, history });
+
+  expect({
+    verdict: evaluation.verdict,
+    started: evaluation.intents.filter((intent) => intent.kind === 'start'),
+  }).toStrictEqual({ verdict: { kind: 'waiting' }, started: [] });
 });

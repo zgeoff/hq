@@ -21,6 +21,7 @@ import { readSteeringMessage } from './read-steering-message.ts';
 import { readUnblockOrCleared } from './read-unblock-or-cleared.ts';
 import type { UnblockOrCleared } from './read-unblock-or-cleared.ts';
 import { readUnblock } from './read-unblock.ts';
+import { sendBuildBlocked } from './send-build-blocked.ts';
 import type { BuildItem, BuildProgress, BuildRun, BuildTools, PullRequest } from './types.ts';
 import type { AlertClearedValue } from './watch-alert-cleared.ts';
 import { watchAlertCleared } from './watch-alert-cleared.ts';
@@ -404,11 +405,13 @@ async function readBlockedAnswer(
   blocked: z.output<typeof build.outcomes.blocked>,
   waits: BlockedWaits,
 ): Promise<UnblockOrCleared> {
+  sendBuildBlocked(key, blocked, waits.tools);
+
   if (item.fields.alert !== null) {
-    return readUnblockOrCleared(key, blocked, waits.alertCleared(), waits.tools);
+    return readUnblockOrCleared(key, waits.alertCleared(), waits.tools);
   }
 
-  return { kind: 'answered', answer: await readUnblock(key, blocked, waits.tools) };
+  return { kind: 'answered', answer: await readUnblock(key, waits.tools) };
 }
 
 // The findings open once a head's review ends: none after a pass, the ones it asks for, or the
