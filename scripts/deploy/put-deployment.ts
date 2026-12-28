@@ -50,15 +50,16 @@ async function runDeploymentPut(): Promise<number> {
   }
 
   const serverURL = process.env['BOXXY_URL'] ?? '';
+  const tries = 30;
 
   const probe = await waitForServerAnswer(serverURL, {
-    tries: 30,
+    tries,
     timeoutMs: 5000,
     pauseMs: 2000,
   });
 
   if (!probe.answered) {
-    process.stderr.write(formatNoAnswerMessage(serverURL, probe.lastFailure, probe.waitedMs));
+    process.stderr.write(formatNoAnswerMessage(serverURL, { tries, ...probe }));
 
     return 1;
   }

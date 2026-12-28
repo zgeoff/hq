@@ -65,6 +65,40 @@ test('it reports no answer, with the timeout, when the server takes longer than 
   });
 });
 
+test('it reports the failure of the last try when the tries fail in different ways', async () => {
+  const closed = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => new Response() });
+  const port = closed.port ?? 0;
+
+  await closed.stop(true);
+
+  // Nothing listens for the first try, and a server that never answers listens for the second.
+  const opening = setTimeout(() => {
+    const hanging = Bun.serve({
+      port,
+      hostname: '127.0.0.1',
+      fetch: () => new Promise<Response>(() => {}),
+    });
+
+    onTestFinished(() => hanging.stop(true));
+  }, 50);
+
+  onTestFinished(() => {
+    clearTimeout(opening);
+  });
+
+  const outcome = await waitForServerAnswer(`http://127.0.0.1:${port}`, {
+    tries: 2,
+    timeoutMs: 50,
+    pauseMs: 150,
+  });
+
+  expect(outcome).toStrictEqual({
+    answered: false,
+    lastFailure: 'TimeoutError',
+    waitedMs: expect.any(Number),
+  });
+});
+
 test('it rejects a negative limit on each try', async () => {
   await expect(
     waitForServerAnswer('http://127.0.0.1:9', { tries: 1, timeoutMs: -1, pauseMs: 0 }),
