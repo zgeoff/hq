@@ -1,28 +1,51 @@
 import { contract } from '@boxxy/contract';
+import { Collection } from '@msw/data';
 import { ORPCError, implement } from '@orpc/server';
 import { RPCHandler } from '@orpc/server/fetch';
+import { toExactOptional } from '@zgeoff/std';
 import { HttpResponse, http } from 'msw';
+import { z } from 'zod';
 
 export const boxxyURL = 'https://boxxy.example.test';
 
-interface FakeEntry {
-  readonly kind: 'attempt' | 'message' | 'close';
-  readonly sequence: number;
-  readonly [field: string]: unknown;
-}
+// an item the stand-in holds
+const fakeItem = z.object({
+  key: z.string().min(1),
+  type: z.string().min(1),
+  title: z.string().default(''),
+  body: z.string().default(''),
+  fields: z.record(z.string(), z.unknown()).default({}),
+  live: z.boolean().default(true),
+});
 
-interface FakeItem {
-  readonly key: string;
-  readonly type: string;
-  readonly title: string;
-  readonly body: string;
-  readonly fields: Readonly<Record<string, unknown>>;
-  live: boolean;
-  readonly entries: FakeEntry[];
+// an entry of an item's history, as boxxy's history.pull returns it
+const fakeEntry = z.object({
+  item: z.string().min(1),
+  kind: z.enum(['attempt', 'message', 'close']),
+  sequence: z.number().int().positive(),
 
-  // each run the flow wants, by key, with whether an attempt of it is going
-  readonly wanted: Map<string, 'wanted' | 'going'>;
-}
+  // the attempt's run
+  key: z.string().optional(),
+
+  // the message's name, value and sender
+  name: z.string().optional(),
+  value: z.unknown().optional(),
+  by: z.string().optional(),
+
+  // why the item was closed
+  reason: z.string().optional(),
+});
+
+// a run an item's flow wants, with whether an attempt of it is going
+const fakeWantedRun = z.object({
+  item: z.string().min(1),
+  run: z.string().min(1),
+  state: z.enum(['wanted', 'going']).default('wanted'),
+});
+
+const items = new Collection({ schema: fakeItem });
+const entries = new Collection({ schema: fakeEntry });
+const wantedRuns = new Collection({ schema: fakeWantedRun });
 
 // An item as a test files it.
 export interface FakeFiling {
@@ -46,13 +69,13 @@ interface RequestContext {
 }
 
 const callers = new Map<string, string>();
-const items = new Map<string, FakeItem>();
 
 let sequence = 0;
 const boxxy = implement(contract).$context<RequestContext>();
 
 const list = boxxy.item.list.handler((call) => ({
-  items: [...items.values()]
+  items: items
+    .all()
     .filter((item) => call.input.type === undefined || item.type === call.input.type)
     .filter((item) => call.input.live === undefined || item.live === call.input.live)
     .map((item) => ({ item: item.key, type: item.type, title: item.title, live: item.live })),
@@ -69,16 +92,18 @@ const why = boxxy.item.why.handler((call) => {
     reads: [],
     verdict: { kind: item.live ? 'waiting' : 'end' },
     awaits: [],
-    wanted: [...item.wanted].map(([key, state]) => ({
-      key,
-      state,
-      pool: null,
-      ahead: null,
-      limits: [],
-      returned: null,
-      returnedDetail: null,
-      pausedUntil: null,
-    })),
+    wanted: wantedRuns
+      .findMany((query) => query.where({ item: item.key }))
+      .map((wanted) => ({
+        key: wanted.run,
+        state: wanted.state,
+        pool: null,
+        ahead: null,
+        limits: [],
+        returned: null,
+        returnedDetail: null,
+        pausedUntil: null,
+      })),
     faults: [],
   };
 });
@@ -95,28 +120,35 @@ const pull = boxxy.history.pull.handler((call) => {
       body: item.body,
       fields: item.fields,
     },
-    entries: item.entries,
+    entries: entries
+      .findMany((query) => query.where({ item: item.key }))
+      .map((entry) => toExactOptional({ ...entry, item: undefined })),
   };
 });
 
-const close = boxxy.item.close.handler((call) => {
+const close = boxxy.item.close.handler(async (call) => {
   const input = call.input;
   const item = readLiveItem(input.item);
 
-  item.live = false;
+  await endItem(item.key);
 
-  item.wanted.clear();
-  item.entries.push({ kind: 'close', sequence: takeSequence(), reason: input.reason });
+  await entries.create({
+    item: item.key,
+    kind: 'close',
+    sequence: takeSequence(),
+    reason: input.reason,
+  });
 
   return { item: item.key };
 });
 
-const send = boxxy.item.send.handler((call) => {
+const send = boxxy.item.send.handler(async (call) => {
   const input = call.input;
   const item = readLiveItem(input.item);
   const taken = takeSequence();
 
-  item.entries.push({
+  await entries.create({
+    item: item.key,
     kind: 'message',
     sequence: taken,
     name: input.message,
@@ -150,8 +182,10 @@ export const boxxyServerHandlers = [
   }),
 ];
 
+type FakeItem = z.output<typeof fakeItem>;
+
 function readAnyItem(key: string): FakeItem {
-  const item = items.get(key);
+  const item = items.findFirst((query) => query.where({ key }));
 
   if (item === undefined) {
     throw new ORPCError('item_not_found', { message: 'No item has that key.' });
@@ -161,7 +195,7 @@ function readAnyItem(key: string): FakeItem {
 }
 
 function readLiveItem(key: string): FakeItem {
-  const item = items.get(key);
+  const item = items.findFirst((query) => query.where({ key }));
 
   if (item === undefined) {
     throw new ORPCError('item_not_found', { message: 'No item has that key.' });
@@ -174,6 +208,16 @@ function readLiveItem(key: string): FakeItem {
   return item;
 }
 
+async function endItem(key: string): Promise<void> {
+  await items.update((query) => query.where({ key }), {
+    data: (item) => {
+      item.live = false;
+    },
+  });
+
+  wantedRuns.deleteMany((query) => query.where({ item: key }));
+}
+
 function takeSequence(): number {
   sequence += 1;
 
@@ -183,6 +227,10 @@ function takeSequence(): number {
 // Clears what the tests seeded, after each test.
 export function resetBoxxyServer(): void {
   callers.clear();
+
+  // an entry and a wanted run name their item, so they go before the items
+  entries.clear();
+  wantedRuns.clear();
   items.clear();
 
   sequence = 0;
@@ -196,62 +244,61 @@ export function seedBoxxyToken(token: string, caller: string): void {
 // Files a live item under its key, as boxxy's dispatch does, and returns the keys it filed: none
 // when the store already holds the key, open or ended. The item's flow wants its first run,
 // `build/1`.
-export function fileBoxxyItem(filing: FakeFiling): readonly string[] {
-  if (items.has(filing.key)) {
+export async function fileBoxxyItem(filing: FakeFiling): Promise<readonly string[]> {
+  if (items.findFirst((query) => query.where({ key: filing.key })) !== undefined) {
     return [];
   }
 
-  items.set(filing.key, {
-    ...filing,
-    live: true,
-    entries: [],
-    wanted: new Map([['build/1', 'wanted']]),
-  });
+  await items.create(filing);
+  await wantedRuns.create({ item: filing.key, run: 'build/1' });
 
   return [filing.key];
 }
 
-// Starts an attempt of a run the item wants.
-export function startBoxxyRun(key: string, run: string): void {
-  readLiveItem(key).wanted.set(run, 'going');
+// Starts an attempt of a run, which the item then wants as going.
+export async function startBoxxyRun(key: string, run: string): Promise<void> {
+  readLiveItem(key);
+
+  wantedRuns.delete((query) => query.where({ item: key, run }));
+
+  await wantedRuns.create({ item: key, run, state: 'going' });
 }
 
 // Settles the run's attempt, which then shows in the item's history.
-export function settleBoxxyRun(key: string, run: string): void {
-  const item = readLiveItem(key);
+export async function settleBoxxyRun(key: string, run: string): Promise<void> {
+  readLiveItem(key);
 
-  item.wanted.delete(run);
-  item.entries.push({ kind: 'attempt', sequence: takeSequence(), key: run });
+  wantedRuns.delete((query) => query.where({ item: key, run }));
+
+  await entries.create({ item: key, kind: 'attempt', sequence: takeSequence(), key: run });
 }
 
 // Ends an item as its flow would, such as once a merge lands.
-export function endBoxxyItem(key: string): void {
-  const item = readLiveItem(key);
+export async function endBoxxyItem(key: string): Promise<void> {
+  readLiveItem(key);
 
-  item.live = false;
-
-  item.wanted.clear();
+  await endItem(key);
 }
 
 // The keys of the items the stand-in holds open.
 export function listLiveBoxxyItems(): string[] {
-  return [...items.values()].filter((item) => item.live).map((item) => item.key);
+  return items.findMany((query) => query.where({ live: true })).map((item) => item.key);
 }
 
 // What became of an item: whether it is live, why it was closed, and each message it took.
 export function readBoxxyItem(key: string) {
   const item = readAnyItem(key);
-  const closed = item.entries.find((entry) => entry.kind === 'close');
+  const closed = entries.findFirst((query) => query.where({ item: key, kind: 'close' }));
 
   return {
     live: item.live,
-    closeReason: closed === undefined ? null : closed['reason'],
-    messages: item.entries
-      .filter((entry) => entry.kind === 'message')
+    closeReason: closed?.reason ?? null,
+    messages: entries
+      .findMany((query) => query.where({ item: key, kind: 'message' }))
       .map((entry): TakenMessage => ({
-        name: String(entry['name']),
-        value: entry['value'],
-        by: String(entry['by']),
+        name: entry.name ?? '',
+        value: entry.value,
+        by: entry.by ?? '',
       })),
   };
 }

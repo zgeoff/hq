@@ -46,24 +46,26 @@ function setupTest() {
 
   invariant(feed, 'the plug-in has no alert-firing feed');
 
-  const deliver = (payload: unknown): Promise<Delivered> => {
+  const deliver = async (payload: unknown): Promise<Delivered> => {
     const filings = alertFiringSource.file({
       at: new Date(clock.now()).toISOString(),
       live: listLiveBoxxyItems().filter((key) => key.startsWith('alert/')),
       payload: alertFiring.payload.parse(payload),
     });
 
-    const items = filings.flatMap((filing) =>
-      fileBoxxyItem({
-        key: filing.key,
-        type: filing.type,
-        title: filing.title,
-        body: filing.body ?? '',
-        fields: filing.fields,
-      }),
+    const filed = await Promise.all(
+      filings.map((filing) =>
+        fileBoxxyItem({
+          key: filing.key,
+          type: filing.type,
+          title: filing.title,
+          body: filing.body ?? '',
+          fields: filing.fields,
+        }),
+      ),
     );
 
-    return Promise.resolve({ kind: 'filed', items });
+    return { kind: 'filed', items: filed.flat() };
   };
 
   return {
@@ -336,7 +338,8 @@ test('it sends alert-cleared to the item of an alert that clears once its run ha
 
   await ctx.waitForReads(1);
 
-  startBoxxyRun('alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:00:00.000Z', 'build/1');
+  await startBoxxyRun('alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:00:00.000Z', 'build/1');
+
   clearGrafanaAlert('6f2c0a1b2c3d4e5f');
 
   ctx.passMinute();

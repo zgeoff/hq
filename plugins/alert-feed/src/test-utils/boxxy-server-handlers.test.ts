@@ -32,12 +32,12 @@ test('it files a key once, as boxxy dispatch does, and lists only the live items
   const filing = { type: 'bug', title: 'A bug', body: '', fields: { repo: 'wren/kite' } };
 
   const filed = [
-    fileBoxxyItem({ ...filing, key: 'alert/A/f/s' }),
-    fileBoxxyItem({ ...filing, key: 'alert/A/f/s' }),
-    fileBoxxyItem({ ...filing, key: 'alert/B/f/s' }),
+    await fileBoxxyItem({ ...filing, key: 'alert/A/f/s' }),
+    await fileBoxxyItem({ ...filing, key: 'alert/A/f/s' }),
+    await fileBoxxyItem({ ...filing, key: 'alert/B/f/s' }),
   ];
 
-  endBoxxyItem('alert/B/f/s');
+  await endBoxxyItem('alert/B/f/s');
 
   expect({ filed, listed: await ctx.client.item.list({ live: true }) }).toStrictEqual({
     filed: [['alert/A/f/s'], [], ['alert/B/f/s']],
@@ -48,10 +48,10 @@ test('it files a key once, as boxxy dispatch does, and lists only the live items
 test("it shows a going run in the item's wanted runs and a settled one in its history", async () => {
   const ctx = setupTest();
 
-  fileBoxxyItem({ key: 'alert/A/f/s', type: 'bug', title: 'A bug', body: '', fields: {} });
-  startBoxxyRun('alert/A/f/s', 'build/1');
-  settleBoxxyRun('alert/A/f/s', 'build/1');
-  startBoxxyRun('alert/A/f/s', 'review/1');
+  await fileBoxxyItem({ key: 'alert/A/f/s', type: 'bug', title: 'A bug', body: '', fields: {} });
+  await startBoxxyRun('alert/A/f/s', 'build/1');
+  await settleBoxxyRun('alert/A/f/s', 'build/1');
+  await startBoxxyRun('alert/A/f/s', 'review/1');
 
   const [why, history] = await Promise.all([
     ctx.client.item.why({ item: 'alert/A/f/s' }),
@@ -70,7 +70,7 @@ test("it shows a going run in the item's wanted runs and a settled one in its hi
 test('it records a message by the caller the token names, and a close with its reason', async () => {
   const ctx = setupTest();
 
-  fileBoxxyItem({ key: 'alert/A/f/s', type: 'bug', title: 'A bug', body: '', fields: {} });
+  await fileBoxxyItem({ key: 'alert/A/f/s', type: 'bug', title: 'A bug', body: '', fields: {} });
 
   await ctx.client.item.send({
     item: 'alert/A/f/s',
@@ -93,8 +93,15 @@ test.each([
 ])('it refuses a close of $item with $code', async (row) => {
   const ctx = setupTest();
 
-  fileBoxxyItem({ key: 'alert/ended/f/s', type: 'bug', title: 'A bug', body: '', fields: {} });
-  endBoxxyItem('alert/ended/f/s');
+  await fileBoxxyItem({
+    key: 'alert/ended/f/s',
+    type: 'bug',
+    title: 'A bug',
+    body: '',
+    fields: {},
+  });
+
+  await endBoxxyItem('alert/ended/f/s');
 
   await expect(
     ctx.client.item.close({ item: row.item, reason: 'It cleared.' }),

@@ -43,12 +43,12 @@ function setupTest() {
     },
   });
 
-  const deliver = (payload: unknown): Promise<Delivered> => {
+  const deliver = async (payload: unknown): Promise<Delivered> => {
     const alert = alertFiring.payload.parse(payload);
 
     delivered.push(alert);
 
-    const items = fileBoxxyItem({
+    const items = await fileBoxxyItem({
       key: alertKey.build(alert),
       type: 'bug',
       title: `${alert.alertname}: ${alert.summary}`,
@@ -56,7 +56,7 @@ function setupTest() {
       fields: { repo: alert.repo },
     });
 
-    return Promise.resolve({ kind: 'filed', items });
+    return { kind: 'filed', items };
   };
 
   return {
@@ -201,7 +201,7 @@ test('it delivers the same alert on every read, and logs a filed item only on th
 test('it delivers nothing for an alert that a silence hides, and keeps its item open', async () => {
   const ctx = setupTest();
 
-  fileBoxxyItem({
+  await fileBoxxyItem({
     key: 'alert/PodCrashLooping/a1b2c3d4e5f60718/2026-12-20T04:00:00.000Z',
     type: 'bug',
     title: 'PodCrashLooping: nixie/web restarted 6 times in 10m',
@@ -297,7 +297,7 @@ test('it logs a failed read once, delivers nothing, and logs the next read that 
 test('it closes an item whose alert cleared before a run of it started', async () => {
   const ctx = setupTest();
 
-  fileBoxxyItem({
+  await fileBoxxyItem({
     key: 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T03:50:00.000Z',
     type: 'bug',
     title: 'CronJobStale: backup/restic is 2h late',
@@ -329,16 +329,16 @@ test.each([
   { name: 'is going', start: startBoxxyRun },
   {
     name: 'has settled',
-    start: (key: string, run: string) => {
-      startBoxxyRun(key, run);
-      settleBoxxyRun(key, run);
+    start: async (key: string, run: string) => {
+      await startBoxxyRun(key, run);
+      await settleBoxxyRun(key, run);
     },
   },
 ])('it sends alert-cleared once to an item whose run $name when its alert clears', async (row) => {
   const ctx = setupTest();
   const key = 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T03:50:00.000Z';
 
-  fileBoxxyItem({
+  await fileBoxxyItem({
     key,
     type: 'bug',
     title: 'CronJobStale: backup/restic is 2h late',
@@ -346,7 +346,8 @@ test.each([
     fields: { repo: 'zgeoff/cloud' },
   });
 
-  row.start(key, 'build/1');
+  await row.start(key, 'build/1');
+
   ctx.startFeed();
 
   await ctx.waitForReads(1);
@@ -390,7 +391,7 @@ test('it leaves alone an item whose alert still fires, and a live item the alert
     startsAt: '2026-12-20T03:50:00.000Z',
   });
 
-  fileBoxxyItem({
+  await fileBoxxyItem({
     key: 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T03:50:00.000Z',
     type: 'bug',
     title: 'CronJobStale: backup/restic is 2h late',
@@ -398,7 +399,7 @@ test('it leaves alone an item whose alert still fires, and a live item the alert
     fields: { repo: 'zgeoff/cloud' },
   });
 
-  fileBoxxyItem({
+  await fileBoxxyItem({
     key: 'red-main/wren/kite/push/2026-12-19T08:30:00.000Z/1/1',
     type: 'bug',
     title: 'Main is failing in wren/kite',
@@ -420,7 +421,7 @@ test('it acts on no item after a failed read', async () => {
   const ctx = setupTest();
   const key = 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T03:50:00.000Z';
 
-  fileBoxxyItem({
+  await fileBoxxyItem({
     key,
     type: 'bug',
     title: 'CronJobStale: backup/restic is 2h late',
@@ -453,7 +454,7 @@ test("it logs a boxxy that refuses the feed's token, and closes nothing", async 
   const ctx = setupTest();
   const key = 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T03:50:00.000Z';
 
-  fileBoxxyItem({
+  await fileBoxxyItem({
     key,
     type: 'bug',
     title: 'CronJobStale: backup/restic is 2h late',
@@ -491,7 +492,7 @@ test("it logs a boxxy that refuses the feed's token, and closes nothing", async 
 test('it ends no item after a read that holds an alert with no valid start', async () => {
   const ctx = setupTest();
 
-  fileBoxxyItem({
+  await fileBoxxyItem({
     key: 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T03:50:00.000Z',
     type: 'bug',
     title: 'CronJobStale: backup/restic is 2h late',
@@ -520,16 +521,14 @@ test('it leaves open an item that another feed files while its read of Grafana i
   const key = 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:05:00.000Z';
 
   // the alert fires once this feed's read has taken Grafana's snapshot, and another feed files it
-  hookGrafanaRead(() => {
-    fileBoxxyItem({
+  hookGrafanaRead(async () => {
+    await fileBoxxyItem({
       key,
       type: 'bug',
       title: 'CronJobStale: backup/restic is 2h late',
       body: '',
       fields: { repo: 'zgeoff/cloud' },
     });
-
-    return Promise.resolve();
   });
 
   ctx.startFeed();
@@ -549,7 +548,7 @@ test('it leaves alone the item of a firing alert that it can not file, as its ke
     '2026-12-20T03:50:00.000Z',
   );
 
-  fileBoxxyItem({
+  await fileBoxxyItem({
     key,
     type: 'bug',
     title: 'CronJobStale: backup/restic is 2h late',
@@ -557,7 +556,7 @@ test('it leaves alone the item of a firing alert that it can not file, as its ke
     fields: { repo: 'zgeoff/cloud' },
   });
 
-  startBoxxyRun(key, 'build/1');
+  await startBoxxyRun(key, 'build/1');
 
   ctx.startFeed();
 
@@ -624,7 +623,7 @@ test('it leaves alone an item that is no bug, even under an alert key', async ()
   const ctx = setupTest();
   const key = 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T03:50:00.000Z';
 
-  fileBoxxyItem({
+  await fileBoxxyItem({
     key,
     type: 'feature',
     title: 'CronJobStale: backup/restic is 2h late',
@@ -643,7 +642,7 @@ test('it sends alert-cleared no second time after the feed restarts', async () =
   const ctx = setupTest();
   const key = 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T03:50:00.000Z';
 
-  fileBoxxyItem({
+  await fileBoxxyItem({
     key,
     type: 'bug',
     title: 'CronJobStale: backup/restic is 2h late',
@@ -651,7 +650,7 @@ test('it sends alert-cleared no second time after the feed restarts', async () =
     fields: { repo: 'zgeoff/cloud' },
   });
 
-  startBoxxyRun(key, 'build/1');
+  await startBoxxyRun(key, 'build/1');
 
   const first = ctx.startFeed();
 
