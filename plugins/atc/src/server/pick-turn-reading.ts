@@ -41,11 +41,13 @@ export function pickTurnReading(answer: SessionAnswer): Reading {
         : { kind: 'failed', reason: 'the agent ended with no structured output', usage };
     })
     .with({ kind: 'failed', reason: 'usage_limit' }, (end) => ({
-      kind: 'usage-limit',
+      kind: 'not-now',
+      reason: `usage limit: ${end.detail}`,
       usage: buildUsage(end.usage),
     }))
     .with({ kind: 'failed', reason: 'host_unavailable' }, (end) => ({
-      kind: 'host-unavailable',
+      kind: 'not-now',
+      reason: `host unavailable: ${end.detail}`,
       usage: buildUsage(end.usage),
     }))
     .with({ kind: 'failed', reason: 'process_lost' }, () => ({ kind: 'gone' }))

@@ -179,8 +179,8 @@ token with the door's `verifyToken`, which answers who holds the token: a `passk
 `pepysFeed({ url, repos, fetch, clock, log })` gives the server one feed, for the event
 `workflow-failing`. The event's payload is one failing row of pepys's `github_workflow_status`
 table. `repos` holds exact `owner/name` values, and the feed sends the rows of those repos only. The
-install passes the list its merge job takes, so boxxy files no bug that it couldn't merge. The pepys
-deployment must name `github_workflow_status` in its `feeds`.
+install passes the list its merge job takes, so the source files no bug for a repo that boxxy can't
+merge in. The pepys deployment must name `github_workflow_status` in its `feeds`.
 
 The feed stores nothing. It follows `<url>/rpc/feeds/github_workflow_status` through the redirect to
 the consumer's current stream, reads each page from the start, and then reads the stream live. It
