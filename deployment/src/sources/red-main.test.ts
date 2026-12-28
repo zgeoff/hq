@@ -27,10 +27,10 @@ test('it files one urgent bug for a failing main.yml, with its key, title, body 
 
   expect(ctx.file({ at: '2026-12-19T10:00:00.000Z', live: [], payload })).toStrictEqual([
     {
-      key: 'red-main/wren/kite/push/2026-12-19T08:30:00.000Z/50103693619/1',
+      key: 'red-main/wren/kite/Main/push/2026-12-19T08:30:00.000Z/50103693619/1',
       type: 'bug',
       title: 'Main is failing in wren/kite',
-      body: renderRedMainBody(payload),
+      body: renderRedMainBody('Main', payload),
       fields: {
         repo: 'wren/kite',
         urgent: true,
@@ -115,7 +115,7 @@ test('it files nothing for a later failure of a break while a bug of that break 
 
   const filings = ctx.file({
     at: '2026-12-19T10:00:00.000Z',
-    live: ['red-main/wren/kite/push/2026-12-19T08:30:00.000Z/50103693619/1'],
+    live: ['red-main/wren/kite/Main/push/2026-12-19T08:30:00.000Z/50103693619/1'],
     payload: workflowFailing.payload.parse({ ...row, runID: 50_103_700_000, runAttempt: 2 }),
   });
 
@@ -144,7 +144,7 @@ test('it files a bug with the new run key once the bug of that break is not live
   });
 
   expect(filings).toMatchObject([
-    { key: 'red-main/wren/kite/push/2026-12-19T08:30:00.000Z/50103700000/2' },
+    { key: 'red-main/wren/kite/Main/push/2026-12-19T08:30:00.000Z/50103700000/2' },
   ]);
 });
 
@@ -165,7 +165,7 @@ test('it files a bug for a scheduled break while a bug of the push break of the 
 
   const filings = ctx.file({
     at: '2026-12-19T10:00:00.000Z',
-    live: ['red-main/wren/kite/push/2026-12-19T08:30:00.000Z/50103693619/1'],
+    live: ['red-main/wren/kite/Main/push/2026-12-19T08:30:00.000Z/50103693619/1'],
     payload: workflowFailing.payload.parse({
       ...row,
       event: 'schedule',
@@ -174,7 +174,48 @@ test('it files a bug for a scheduled break while a bug of the push break of the 
   });
 
   expect(filings).toMatchObject([
-    { key: 'red-main/wren/kite/schedule/2026-12-19T08:30:00.000Z/50103800000/1' },
+    { key: 'red-main/wren/kite/Main/schedule/2026-12-19T08:30:00.000Z/50103800000/1' },
+  ]);
+});
+
+test('it files a bug for a failing host.yml while a bug of a main.yml break of the same push is live', () => {
+  const ctx = setupTest();
+
+  const row = {
+    repository: 'wren/kite',
+    workflowPath: '.github/workflows/host.yml',
+    event: 'push',
+    runID: 50_103_693_620,
+    runAttempt: 1,
+    runURL: 'https://github.com/wren/kite/actions/runs/50103693620',
+    headSHA: 'a4c8d8436f1e2b7c9d0a1b2c3d4e5f6a7b8c9d0e',
+    lastPassingSHA: 'f8d09579b0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5',
+    failingSince: '2026-12-19T08:30:00.000Z',
+  };
+
+  const payload = workflowFailing.payload.parse(row);
+
+  const filings = ctx.file({
+    at: '2026-12-19T10:00:00.000Z',
+    live: ['red-main/wren/kite/Main/push/2026-12-19T08:30:00.000Z/50103693619/1'],
+    payload,
+  });
+
+  expect(filings).toStrictEqual([
+    {
+      key: 'red-main/wren/kite/Host/push/2026-12-19T08:30:00.000Z/50103693620/1',
+      type: 'bug',
+      title: 'Host is failing in wren/kite',
+      body: renderRedMainBody('Host', payload),
+      fields: {
+        repo: 'wren/kite',
+        urgent: true,
+        acceptance: [
+          'The cause of each failed job is fixed or reverted, and the pull request shows the proof or says why only main can show it.',
+        ],
+        endsUnresolved: true,
+      },
+    },
   ]);
 });
 
@@ -195,7 +236,7 @@ test('it files a bug for a new break while a bug of an earlier break is live', (
 
   const filings = ctx.file({
     at: '2026-12-19T10:00:00.000Z',
-    live: ['red-main/wren/kite/push/2026-12-19T08:30:00.000Z/50103693619/1'],
+    live: ['red-main/wren/kite/Main/push/2026-12-19T08:30:00.000Z/50103693619/1'],
     payload: workflowFailing.payload.parse({
       ...row,
       failingSince: '2026-12-19T09:45:00.000Z',
@@ -204,7 +245,7 @@ test('it files a bug for a new break while a bug of an earlier break is live', (
   });
 
   expect(filings).toMatchObject([
-    { key: 'red-main/wren/kite/push/2026-12-19T09:45:00.000Z/50103900000/1' },
+    { key: 'red-main/wren/kite/Main/push/2026-12-19T09:45:00.000Z/50103900000/1' },
   ]);
 });
 
@@ -225,11 +266,11 @@ test('it files a bug for a push break after a scheduled break of the repo is liv
 
   const filings = ctx.file({
     at: '2026-12-19T10:00:00.000Z',
-    live: ['red-main/wren/kite/schedule/2026-12-19T08:30:00.000Z/1/1'],
+    live: ['red-main/wren/kite/Main/schedule/2026-12-19T08:30:00.000Z/1/1'],
     payload: workflowFailing.payload.parse(row),
   });
 
   expect(filings).toMatchObject([
-    { key: 'red-main/wren/kite/push/2026-12-19T08:30:00.000Z/50103693619/1' },
+    { key: 'red-main/wren/kite/Main/push/2026-12-19T08:30:00.000Z/50103693619/1' },
   ]);
 });

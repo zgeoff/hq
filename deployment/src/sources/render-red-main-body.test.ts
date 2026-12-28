@@ -40,6 +40,7 @@ that broke it, whichever gets main passing sooner.
 `;
 
   const body = ctx.renderBody(
+    'Main',
     workflowFailing.payload.parse({
       ...payload,
       lastPassingSHA: 'f8d09579b0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5',
@@ -84,7 +85,10 @@ that broke it, whichever gets main passing sooner.
   merge, the bug ends, and the next failed run on main files a new one.
 `;
 
-  const body = ctx.renderBody(workflowFailing.payload.parse({ ...payload, lastPassingSHA: null }));
+  const body = ctx.renderBody(
+    'Main',
+    workflowFailing.payload.parse({ ...payload, lastPassingSHA: null }),
+  );
 
   expect(body).toBe(`Main failed on push: https://github.com/wren/kite/actions/runs/50103693619
 ${instructions}`);
