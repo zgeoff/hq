@@ -2,6 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { $ } from 'bun';
+import { formatNoAnswerMessage } from './format-no-answer-message.ts';
 import { probeServerAnswers } from './probe-server-answers.ts';
 
 // The CLI reads BOXXY_URL and BOXXY_TOKEN from the environment it inherits, so the token never
@@ -57,7 +58,7 @@ async function runDeploymentPut(): Promise<number> {
   });
 
   if (!answered) {
-    process.stderr.write('the boxxy server at BOXXY_URL did not answer after 30 tries\n');
+    process.stderr.write(formatNoAnswerMessage(serverURL));
 
     return 1;
   }

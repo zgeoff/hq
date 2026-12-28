@@ -4,6 +4,7 @@ import { join, relative } from 'node:path';
 import { createTempDir, writeTreeFiles } from '@zgeoff/testing/fs';
 import { $ } from 'bun';
 import { startStubBoxxyServer } from '../test-utils/start-stub-boxxy-server.ts';
+import { formatNoAnswerMessage } from './format-no-answer-message.ts';
 
 interface PutSnapshot {
   readonly commandLines: readonly string[];
@@ -263,4 +264,20 @@ test.each([
     stdout: '',
     stderr: `${row.missing} is not set: set it in the release environment\n`,
   });
+});
+
+test('it names only the host of a server that never answers, without its credential, path or query', () => {
+  const message = formatNoAnswerMessage(
+    'https://deployer:secret-1@boxxy.tail1234.ts.net:8443/api/versions?token=secret-2',
+  );
+
+  expect(message).toBe(
+    'the boxxy server at boxxy.tail1234.ts.net:8443 did not answer after 30 tries\n',
+  );
+});
+
+test('it names BOXXY_URL without its value when the value is not a URL', () => {
+  expect(formatNoAnswerMessage('secret-1')).toBe(
+    'the boxxy server at BOXXY_URL, which is not a URL, did not answer after 30 tries\n',
+  );
 });
