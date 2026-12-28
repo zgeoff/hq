@@ -51,7 +51,7 @@ const outputSchemaSchema = z.record(z.string(), z.json());
 export function createAtcSessionHost(fleet: Fleet, config: AtcSessionConfig): WorkerPort {
   const defaultBranches = new Map<string, string>();
 
-  const readBranch = async (repo: string): Promise<string> => {
+  const readBranch = async (repo: string): Promise<string | null> => {
     const known = defaultBranches.get(repo);
 
     if (known !== undefined) {
@@ -60,7 +60,9 @@ export function createAtcSessionHost(fleet: Fleet, config: AtcSessionConfig): Wo
 
     const branch = await readDefaultBranch(repo, config.githubToken, config.fetch);
 
-    defaultBranches.set(repo, branch);
+    if (branch !== null) {
+      defaultBranches.set(repo, branch);
+    }
 
     return branch;
   };
@@ -78,7 +80,11 @@ export function createAtcSessionHost(fleet: Fleet, config: AtcSessionConfig): Wo
       try {
         ref = await readBranch(scope.repo);
       } catch (error) {
-        return { kind: 'refused', cause: 'host-unavailable', reason: String(error) };
+        return { kind: 'refused', cause: 'not-now', reason: String(error) };
+      }
+
+      if (ref === null) {
+        return { kind: 'refused', cause: 'other', reason: `GitHub finds no repo ${scope.repo}` };
       }
     }
 

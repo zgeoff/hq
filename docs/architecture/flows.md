@@ -163,8 +163,8 @@ Such a bug merges a fix or ends, because a bug that waits would stop the source 
 one for the same break. The flow ends it `unresolved` at every point where another item would hold,
 or would send a report that asks the owner something. A change that needs
 [the go-ahead](#the-go-ahead) ends the bug, so nothing the owner would have to approve merges
-without him. boxxy still runs a step again when its host is down or its account is at a usage limit,
-and the bug ends once the step's budget of those returns runs out.
+without him. When a step's host is down or its account is at a usage limit, boxxy runs the step
+again until it can run, and the bug stays open.
 
 The flow leaves the pull request open and applies no message. `boxxy item get <item> --result`
 returns why the bug ended, with the last pull request a build named and the findings still open on

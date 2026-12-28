@@ -79,8 +79,8 @@ state and how it ended:
 | ended `result` with no valid `output.result` | `failed`                                                          |
 | ended `done`, as a terminal turn does        | `failed`                                                          |
 | ended `failed` with `agent_error`            | `failed`, with the detail and the usage when the end carries one  |
-| ended `failed` with `usage_limit`            | `usage-limit`, so dispatch returns the attempt                    |
-| ended `failed` with `host_unavailable`       | `host-unavailable`, so dispatch returns the attempt               |
+| ended `failed` with `usage_limit`            | `not-now`, with the detail, so dispatch returns the attempt       |
+| ended `failed` with `host_unavailable`       | `not-now`, with the detail, so dispatch returns the attempt       |
 | ended `failed` with `no_result`              | `failed`, with the detail and the usage when the end carries one  |
 | ended `failed` with `stopped`                | `failed`; only boxxy's own `stop` ends a turn this way            |
 | ended `failed` with `process_lost`           | `gone`                                                            |
@@ -97,21 +97,21 @@ outcome names a pull request by repo and number, never by GitHub's own id.
 The table shows how a start answers each of atc's refusals. When the worker refuses a start itself,
 before it calls atc, the start answers `other`, as the list above says.
 
-| atc answers                                                                                                   | The start answers                                                 |
-| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `target_unavailable`, `host_unavailable`, `broker_not_ready`, `github_unavailable`, `clone_failed`            | `host-unavailable`, so the attempt is returned and spends nothing |
-| `idempotency_key_unknown`, because atc started nothing under the key                                          | `host-unavailable`, and the next attempt starts under its own key |
-| `daemon_unavailable`, `connection_lost`, `timeout`, `outcome_unknown`, a 5xx that names no code, or no answer | `unknown`                                                         |
-| any other code, such as `unknown_target`, `unsupported_operation`, `credential_missing` or an `auth_` code    | `other`, so the attempt fails and the item goes on hold           |
+| atc answers                                                                                                   | The start answers                                        |
+| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `target_unavailable`, `host_unavailable`, `broker_not_ready`, `github_unavailable`, `clone_failed`            | `not-now`, so the attempt is returned and spends nothing |
+| `idempotency_key_unknown`, because atc started nothing under the key                                          | `not-now`, and the next attempt starts under its own key |
+| `daemon_unavailable`, `connection_lost`, `timeout`, `outcome_unknown`, a 5xx that names no code, or no answer | `unknown`                                                |
+| any other code, such as `unknown_target`, `unsupported_operation`, `credential_missing` or an `auth_` code    | `other`, so the attempt fails and the item goes on hold  |
 
 After `unknown`, dispatch reads the attempt, which has no session yet, so `read` answers `gone`, and
 dispatch sends the start again under the same attempt id. atc answers the resend with the session
-and turn that the first send started. When the worker's GitHub read of the default branch fails, the
-start answers `host-unavailable` too. When atc starts a session that the worker can't hand to
-dispatch, such as one with no checked-out commit, the worker stops the session before it refuses the
-start. `stop` and `forget` answer `absent` for `no_such_session`. When atc's `session.forget`
-answers with a confirm token, because the forget would destroy the session's imp, the worker sends
-the token back.
+and turn that the first send started. When GitHub finds no such repo, the start answers `other`.
+When the worker's read of the default branch fails in any other way, it answers `not-now`. When atc
+starts a session that the worker can't hand to dispatch, such as one with no checked-out commit, the
+worker stops the session before it refuses the start. `stop` and `forget` answer `absent` for
+`no_such_session`. When atc's `session.forget` answers with a confirm token, because the forget
+would destroy the session's imp, the worker sends the token back.
 
 Pick a recipe's GitHub role through the atc agent entry it names. The deployment names two entries
 and one target, on one daemon:

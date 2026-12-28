@@ -3,7 +3,7 @@ import { parseGatewayError } from './parse-gateway-error.ts';
 
 // The host or its machine can't take the session now, or atc started nothing under the key, so
 // dispatch returns the attempt and it spends nothing.
-const hostUnavailableCodes: ReadonlySet<string> = new Set([
+const notNowCodes: ReadonlySet<string> = new Set([
   'target_unavailable',
   'host_unavailable',
   'broker_not_ready',
@@ -39,8 +39,8 @@ export function pickStartRefusal(error: unknown): Refusal {
     return { kind: 'unknown', reason };
   }
 
-  if (hostUnavailableCodes.has(gatewayError.code)) {
-    return { kind: 'refused', cause: 'host-unavailable', reason };
+  if (notNowCodes.has(gatewayError.code)) {
+    return { kind: 'refused', cause: 'not-now', reason };
   }
 
   return { kind: 'refused', cause: 'other', reason };

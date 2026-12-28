@@ -317,27 +317,24 @@ test('it stops a session that atc started with no checked-out commit, and refuse
 test.each<[Parameters<typeof refuseAtcCall>[1], StartOutcome]>([
   [
     'target_unavailable',
-    { kind: 'refused', cause: 'host-unavailable', reason: 'atc answered target_unavailable' },
+    { kind: 'refused', cause: 'not-now', reason: 'atc answered target_unavailable' },
   ],
   [
     'host_unavailable',
-    { kind: 'refused', cause: 'host-unavailable', reason: 'atc answered host_unavailable' },
+    { kind: 'refused', cause: 'not-now', reason: 'atc answered host_unavailable' },
   ],
   [
     'broker_not_ready',
-    { kind: 'refused', cause: 'host-unavailable', reason: 'atc answered broker_not_ready' },
+    { kind: 'refused', cause: 'not-now', reason: 'atc answered broker_not_ready' },
   ],
   [
     'github_unavailable',
-    { kind: 'refused', cause: 'host-unavailable', reason: 'atc answered github_unavailable' },
+    { kind: 'refused', cause: 'not-now', reason: 'atc answered github_unavailable' },
   ],
-  [
-    'clone_failed',
-    { kind: 'refused', cause: 'host-unavailable', reason: 'atc answered clone_failed' },
-  ],
+  ['clone_failed', { kind: 'refused', cause: 'not-now', reason: 'atc answered clone_failed' }],
   [
     'idempotency_key_unknown',
-    { kind: 'refused', cause: 'host-unavailable', reason: 'atc answered idempotency_key_unknown' },
+    { kind: 'refused', cause: 'not-now', reason: 'atc answered idempotency_key_unknown' },
   ],
   ['daemon_unavailable', { kind: 'unknown', reason: 'atc answered daemon_unavailable' }],
   ['connection_lost', { kind: 'unknown', reason: 'atc answered connection_lost' }],
@@ -371,7 +368,23 @@ test.each<[Parameters<typeof refuseAtcCall>[1], StartOutcome]>([
   expect(answer).toStrictEqual(outcome);
 });
 
-test('it returns the attempt when GitHub answers no default branch for the repo', async () => {
+test('it answers not-now when GitHub fails to answer for the repo', async () => {
+  const ctx = setupTest();
+
+  network.use(
+    http.get('https://api.github.com/repos/acme/notes', () => new Response(null, { status: 503 })),
+  );
+
+  const answer = await ctx.start(buildMockStartRequest());
+
+  expect(answer).toStrictEqual({
+    kind: 'refused',
+    cause: 'not-now',
+    reason: 'Error: GitHub answered 503 to GET /repos/acme/notes',
+  });
+});
+
+test('it refuses a run whose repo GitHub does not find', async () => {
   const ctx = setupTest();
 
   seedAtcGrant({ token: 'worker-token', scopes: ['spawn'] });
@@ -382,8 +395,8 @@ test('it returns the attempt when GitHub answers no default branch for the repo'
 
   expect(answer).toStrictEqual({
     kind: 'refused',
-    cause: 'host-unavailable',
-    reason: 'Error: GitHub answered 404 to GET /repos/acme/notes',
+    cause: 'other',
+    reason: 'GitHub finds no repo acme/notes',
   });
 
   expect(github.requests.filter((sent) => sent.method !== 'GET')).toStrictEqual([]);
@@ -844,7 +857,8 @@ test.each<[string, TurnEnd, Reading]>([
       usage: buildMockTurnUsage({ models: {} }),
     },
     {
-      kind: 'usage-limit',
+      kind: 'not-now',
+      reason: 'usage limit: the account reached its limit',
       usage: { kind: 'reported', models: [], cost: { usd: 0.42, basis: 'list-price' } },
     },
   ],
@@ -856,7 +870,11 @@ test.each<[string, TurnEnd, Reading]>([
       detail: 'the broker refused the connection',
       usage: null,
     },
-    { kind: 'host-unavailable', usage: { kind: 'unavailable' } },
+    {
+      kind: 'not-now',
+      reason: 'host unavailable: the broker refused the connection',
+      usage: { kind: 'unavailable' },
+    },
   ],
   [
     'no_result',

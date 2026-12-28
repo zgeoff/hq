@@ -18,7 +18,8 @@ export function buildMockAttemptReturned(
       attemptId: 'att-0192',
       attempt: 1,
     },
-    reason: 'usage-limit',
+    reason: 'not-now',
+    detail: 'usage limit: resets 5pm',
     usage: { kind: 'unavailable' },
     ...overrides,
   };

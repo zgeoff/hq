@@ -54,6 +54,7 @@ export function buildMockFactOfEachType(): FactOfEachType {
       type: 'attempt.returned',
       attempt,
       reason: 'lost',
+      detail: null,
       usage: null,
     },
     'attempt.started': {

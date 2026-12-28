@@ -40,7 +40,7 @@ test("it answers an item's cost from its attempts, with an unavailable usage lef
         attemptId: 'att-1',
         attempt: 1,
       },
-      reason: 'usage-limit',
+      reason: 'not-now',
       usage: { kind: 'unavailable' },
     }),
     buildMockAttemptSettled({
