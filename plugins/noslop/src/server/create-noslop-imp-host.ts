@@ -52,6 +52,16 @@ const sweepIntervalMs = 10 * 60 * 1000;
 const unavailable: Usage = { kind: 'unavailable' };
 const stoppedReason = 'the attempt was stopped';
 
+// the kinds of reading each kind may move to, so an ended attempt keeps its first end
+const readingMoves: Readonly<Record<Reading['kind'], readonly Reading['kind'][]>> = {
+  going: ['going', 'done', 'failed'],
+  done: [],
+  failed: [],
+  gone: [],
+  'host-unavailable': [],
+  'usage-limit': [],
+};
+
 // The `noslop-imp` worker's port. Each attempt is one imp that runs one review. The worker keeps its
 // attempts in memory, so after a restart every attempt reads `gone`, and the sweep that runs at
 // start removes the imps an earlier process left.
@@ -103,9 +113,8 @@ export function createNoslopImpHost(
 
   startSweep();
 
-  const writeEnd = (attempt: Attempt, reading: Reading): void => {
-    // the first end stays, so a stopped attempt never turns `done`
-    if (attempt.reading.kind === 'going') {
+  const writeReading = (attempt: Attempt, reading: Reading): void => {
+    if (readingMoves[attempt.reading.kind].includes(reading.kind)) {
       attempt.reading = reading;
     }
   };
@@ -117,9 +126,11 @@ export function createNoslopImpHost(
   ): Promise<void> => {
     try {
       const output = await readImpOutput(command, () => {
-        if (attempt.reading.kind === 'going') {
-          attempt.reading = { ...attempt.reading, lastActivityAt: dependencies.clock.now() };
-        }
+        writeReading(attempt, {
+          kind: 'going',
+          lastActivityAt: dependencies.clock.now(),
+          usage: unavailable,
+        });
       });
 
       // the imp's work is over, whatever it printed
@@ -138,7 +149,7 @@ export function createNoslopImpHost(
           .with({ kind: 'lost' }, (lost) => `the worker lost noslop's review: ${lost.reason}`)
           .exhaustive();
 
-        writeEnd(attempt, {
+        writeReading(attempt, {
           kind: 'done',
           outcome: 'failed',
           value: { reason },
@@ -156,7 +167,7 @@ export function createNoslopImpHost(
       });
 
       if (finished.kind === 'done') {
-        writeEnd(attempt, {
+        writeReading(attempt, {
           kind: 'done',
           outcome: finished.result.outcome,
           value: finished.result.value,
@@ -164,7 +175,7 @@ export function createNoslopImpHost(
         });
       }
     } catch (error) {
-      writeEnd(attempt, {
+      writeReading(attempt, {
         kind: 'failed',
         reason: error instanceof Error ? error.message : String(error),
         usage: unavailable,
@@ -294,7 +305,7 @@ export function createNoslopImpHost(
   const stopAttempt = async (attempt: Attempt): Promise<void> => {
     attempt.stopped = true;
 
-    writeEnd(attempt, { kind: 'failed', reason: stoppedReason, usage: unavailable });
+    writeReading(attempt, { kind: 'failed', reason: stoppedReason, usage: unavailable });
     attempt.command?.close();
 
     await removeImp(attempt.imp);
