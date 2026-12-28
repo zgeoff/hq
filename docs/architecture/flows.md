@@ -10,7 +10,7 @@ rounds run out, the flow asks the owner for [a ruling](#the-ruling), and when a 
 `blocked`, it asks him [what the builder does next](#a-blocked-build). A `design` or an
 `investigation` ends with its design and builds nothing. A `rollout` files one item per repo and
 reports once they have all ended. A source files a `bug` when a repo's main breaks, and that bug
-[merges a fix or ends](#the-unresolved-end), and never waits for the owner. Most items end silently.
+[merges a fix or ends](#the-unresolved-end) without asking the owner. Most items end silently.
 
 The owner hears of an item only through a report or a hold, and every flow binds both to
 `@boxxy/reporter-jsonl`, so each one lands as a line in that reporter's file. He reads the file, and
@@ -158,23 +158,21 @@ runs the merge again.
 
 ## The unresolved end
 
-The red-main source files its bugs with `endsUnresolved: true`, and no other source or flow does. A
-bug with it merges a fix or ends, because a bug that waits would stop the source from filing another
-one for the same break. It ends `unresolved` at every point where another item would send a report
-that asks the owner something, or would hold:
+The red-main source files its bugs with `endsUnresolved: true`, and no other source or flow does.
+Such a bug merges a fix or ends, because a bug that waits would stop the source from filing another
+one for the same break. The flow ends it `unresolved` at every point where another item would hold,
+or would send a report that asks the owner something. A change that needs
+[the go-ahead](#the-go-ahead) ends the bug, so nothing the owner would have to approve merges
+without him. boxxy still runs a step again when its host is down or its account is at a usage limit,
+and the bug ends once the step has used up those tries.
 
-- a build that ends `blocked`, or that names a pull request in another repo;
-- a cause that has used its budget of send-backs;
-- a change that needs [the go-ahead](#the-go-ahead), so nothing the owner would have to approve
-  merges without him;
-- a merge that ends with an outcome other than `merged`, `repair` or `stale`;
-- a step whose attempts, or whose returns from a host or a usage limit, run out, or whose run
-  someone cancels.
+The flow leaves the pull request open and applies no message. `boxxy item get <item> --result`
+returns why the bug ended, with the last pull request a build named and the findings still open on
+it.
 
-The flow leaves the pull request open. The end's value, which `boxxy item get <item> --result`
-returns, holds the cause, the reason when there is one, the last pull request a build named and the
-findings still open on it. The bug sends no report that asks for an answer, and applies no message.
-Only a flow fault, where boxxy can't evaluate the flow at all, still holds it.
+boxxy itself can still hold the bug, when it can't evaluate the flow or when the server has no
+plug-in for a step's worker. A held bug blocks another bug for its break until someone closes it or
+fixes the cause.
 
 ## The feature's design
 
@@ -219,7 +217,7 @@ when GitHub cut the list of changed paths short. A path is owner-held when its f
 `README.md`, `AGENTS.md`, `CLAUDE.md` or `SKILL.md` in any folder, or when it sits under a skill's
 `references` folder. The names match in that exact case, so `readme.md` is not owner-held. The owner
 holds the skill and agent-instruction files because they steer the agents, and each README because
-it is a package's public front door. A bug from the red-main source asks for no go-ahead: it
+it is a package's public front door. When a red-main bug's change needs the go-ahead, the bug
 [ends](#the-unresolved-end) with its pull request open.
 
 The verify skill is the one exception, because a feature's build updates its maps. Its top-level
@@ -326,21 +324,22 @@ for what to file is a merge here.
 A break starts at the first failed run after a passing one, and a push break and a scheduled break
 of one repo are two breaks. The source files one bug for each break, keyed
 `red-main/<repo>/<event>/<failingSince>/<run ID>/<run attempt>`, and files nothing for a later
-failure of that break while a bug of it is open. When that bug ends and the next run still fails,
-the source files another bug, for that run. A new break gets its own bug, even while a bug of an
-earlier break is open. The bug's body links the failed run and the commits since the last passing
-one, and tells the agent to get main passing again by fixing the cause or reverting the commit,
-whichever is sooner. It does not tell the agent to rerun a flaky job and stop. When the build agents
-already have an open pull request that fixes the break, the body tells the agent to take it over,
-finish it and open no other, so the work of an earlier bug still lands. When a person's open pull
-request fixes it, or nothing is left to fix, the build ends `blocked`, and the bug ends with it.
+failure of that break while a bug of it is open. Once that bug has ended, the source files another
+bug for the break's latest failed run, unless the ended bug was for that run. A new break gets its
+own bug, even while a bug of an earlier break is open. The bug's body links the failed run and the
+commits since the last passing one, and tells the agent to get main passing again by fixing the
+cause or reverting the commit, whichever is sooner. It does not tell the agent to rerun a flaky job
+and stop. When the build agents have an open pull request that fixes the break, the agent takes it
+over and opens no other, so a later bug can land an earlier bug's work. When a person's open pull
+request fixes the break, or nothing is left to fix, the build ends `blocked`, and the bug ends with
+it.
 
 Keep these three choices:
 
 - A bug merges a fix or [ends](#the-unresolved-end), and never checks whether main recovered. When
-  main still fails, the next failed run files a new bug. boxxy merges the fix itself in the repos
-  that its merge job may write to. The server install passes that same list of repos to the feed, so
-  boxxy files no bug that it couldn't merge.
+  main still fails, a later failed run gets a new bug. boxxy merges the fix itself in the repos that
+  its merge job may write to. The server install passes that same list of repos to the feed, so the
+  source files no bug for a repo that boxxy can't merge in.
 - The agent chooses between a fix, a revert and a repair of a flaky test, because it has the log. No
   check holds back a fix that weakens a test. The owner audits the work afterwards.
 - The build agents' GitHub role can't start, rerun or cancel a run, because some workflows hand a
@@ -358,18 +357,19 @@ The accepted risks, each with how the owner notices:
   owner sees them all in boxxy, and a closed bug never comes back for the same run.
 - A run that started before a fix merged can file a spare bug. One agent session finds nothing to
   fix, and the bug ends. The owner sees its cost in boxxy.
-- During a long outage, each failed run can cost one build, with no cap. The owner sees the bugs and
-  their cost in boxxy.
-- When a bug ends and no new run follows, main stays red with no open bug until the next push or
-  scheduled run. The owner sees the red main on GitHub.
-- A pull request can stay open after its bug ends. The owner sees it on GitHub, and the next bug
-  takes it over.
+- During a long outage, a break can get one bug after another, each with its own builds, with no
+  cap. The owner sees the bugs and their cost in boxxy.
+- When a bug ends without a fix and no later run has failed, main stays red with no open bug until
+  the next push or scheduled run. The owner sees the red main on GitHub.
+- A pull request can stay open after its bug ends. The owner sees it on GitHub, and the next bug for
+  the break takes it over. When its change needs the go-ahead, that bug ends the same way, until the
+  owner merges the pull request himself.
 - GitHub refuses to merge a change to a workflow file when the App that merges lacks the workflows
   permission, so that bug ends with its pull request open. The owner sees the pull request on
   GitHub, and can grant the permission.
 - When GitHub's events arrive out of order, pepys drops a passing run that arrives after a newer
   failure, so two breaks look like one, and an open bug of the first blocks a bug for the second.
-  That bug ends by itself, and the next failed run files a new one.
+  Once the open bug ends, the source files one for the latest failed run.
 - A fix that only main can test may be wrong. Main stays broken, and the source files a bug for the
   new run. The owner sees each try in boxxy, and nothing limits the number of tries.
 - No bug gets filed while the plug-in can't reach pepys. The owner sees a red main with no bug, and
