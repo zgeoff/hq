@@ -2,14 +2,16 @@
 
 ## [6.0.0](https://github.com/zgeoff/hq/compare/boxxy-atc@5.2.0...boxxy-atc@6.0.0) (2026-12-28)
 
-
 ### ⚠ BREAKING CHANGES
 
-* **atc:** answer not-now when a host or an account can't run ([#218](https://github.com/zgeoff/hq/issues/218))
+- **atc:** answer not-now when a host or an account can't run
+  ([#218](https://github.com/zgeoff/hq/issues/218))
 
 ### Features
 
-* **atc:** answer not-now when a host or an account can't run ([#218](https://github.com/zgeoff/hq/issues/218)) ([b02a743](https://github.com/zgeoff/hq/commit/b02a743edbc6c64c5fae59b56be0a53218622723))
+- **atc:** answer not-now when a host or an account can't run
+  ([#218](https://github.com/zgeoff/hq/issues/218))
+  ([b02a743](https://github.com/zgeoff/hq/commit/b02a743edbc6c64c5fae59b56be0a53218622723))
 
 ## [5.2.0](https://github.com/zgeoff/hq/compare/boxxy-atc@5.1.0...boxxy-atc@5.2.0) (2026-12-25)
 
