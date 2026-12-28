@@ -1,23 +1,23 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { startStubBoxxyServer } from '../test-utils/start-stub-boxxy-server.ts';
-import { probeServerAnswers } from './probe-server-answers.ts';
+import { waitForServerAnswer } from './wait-for-server-answer.ts';
 
 test('it reports an answer when the server answers with an error status', async () => {
   const server = startStubBoxxyServer();
 
-  const answered = await probeServerAnswers(server.url, { tries: 1, timeoutMs: 1000, pauseMs: 0 });
+  const outcome = await waitForServerAnswer(server.url, { tries: 1, timeoutMs: 1000, pauseMs: 0 });
 
-  expect(answered).toBe(true);
+  expect(outcome).toStrictEqual({ answered: true });
 });
 
-test('it reports no answer when nothing listens on the port after every try', async () => {
-  const answered = await probeServerAnswers('http://127.0.0.1:9', {
+test('it reports no answer, with the refused connection, when nothing listens on the port after every try', async () => {
+  const outcome = await waitForServerAnswer('http://127.0.0.1:9', {
     tries: 2,
     timeoutMs: 1000,
     pauseMs: 0,
   });
 
-  expect(answered).toBe(false);
+  expect(outcome).toStrictEqual({ answered: false, lastFailure: 'ECONNREFUSED' });
 });
 
 test('it reports an answer when the server answers with a redirect to a port nothing listens on', async () => {
@@ -29,16 +29,16 @@ test('it reports an answer when the server answers with a redirect to a port not
 
   onTestFinished(() => server.stop(true));
 
-  const answered = await probeServerAnswers(server.url.origin, {
+  const outcome = await waitForServerAnswer(server.url.origin, {
     tries: 1,
     timeoutMs: 1000,
     pauseMs: 0,
   });
 
-  expect(answered).toBe(true);
+  expect(outcome).toStrictEqual({ answered: true });
 });
 
-test('it reports no answer when the server takes longer than the limit on each try', async () => {
+test('it reports no answer, with the timeout, when the server takes longer than the limit on each try', async () => {
   const server = Bun.serve({
     port: 0,
     hostname: '127.0.0.1',
@@ -47,17 +47,17 @@ test('it reports no answer when the server takes longer than the limit on each t
 
   onTestFinished(() => server.stop(true));
 
-  const answered = await probeServerAnswers(server.url.origin, {
+  const outcome = await waitForServerAnswer(server.url.origin, {
     tries: 2,
     timeoutMs: 50,
     pauseMs: 0,
   });
 
-  expect(answered).toBe(false);
+  expect(outcome).toStrictEqual({ answered: false, lastFailure: 'TimeoutError' });
 });
 
 test('it rejects a negative limit on each try', async () => {
   await expect(
-    probeServerAnswers('http://127.0.0.1:9', { tries: 1, timeoutMs: -1, pauseMs: 0 }),
+    waitForServerAnswer('http://127.0.0.1:9', { tries: 1, timeoutMs: -1, pauseMs: 0 }),
   ).rejects.toThrow();
 });

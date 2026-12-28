@@ -269,15 +269,24 @@ test.each([
 test('it names only the host of a server that never answers, without its credential, path or query', () => {
   const message = formatNoAnswerMessage(
     'https://deployer:secret-1@boxxy.tail1234.ts.net:8443/api/versions?token=secret-2',
+    'ECONNREFUSED',
   );
 
   expect(message).toBe(
-    'the boxxy server at boxxy.tail1234.ts.net:8443 did not answer after 30 tries\n',
+    'the boxxy server at boxxy.tail1234.ts.net:8443 did not answer after 30 tries, and the last try failed with ECONNREFUSED\n',
   );
 });
 
 test('it names BOXXY_URL without its value when the value is not a URL', () => {
-  expect(formatNoAnswerMessage('secret-1')).toBe(
-    'the boxxy server at BOXXY_URL, which is not a URL, did not answer after 30 tries\n',
+  expect(formatNoAnswerMessage('secret-1', 'TypeError')).toBe(
+    'the boxxy server at BOXXY_URL, which is not a URL, did not answer after 30 tries, and the last try failed with TypeError\n',
+  );
+});
+
+test('it gives the error of the last try of a server that never answers', () => {
+  const message = formatNoAnswerMessage('http://127.0.0.1:9', 'TimeoutError');
+
+  expect(message).toBe(
+    'the boxxy server at 127.0.0.1:9 did not answer after 30 tries, and the last try failed with TimeoutError\n',
   );
 });

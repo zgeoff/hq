@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { $ } from 'bun';
 import { formatNoAnswerMessage } from './format-no-answer-message.ts';
-import { probeServerAnswers } from './probe-server-answers.ts';
+import { waitForServerAnswer } from './wait-for-server-answer.ts';
 
 // The CLI reads BOXXY_URL and BOXXY_TOKEN from the environment it inherits, so the token never
 // reaches a command line or a file.
@@ -51,14 +51,14 @@ async function runDeploymentPut(): Promise<number> {
 
   const serverURL = process.env['BOXXY_URL'] ?? '';
 
-  const answered = await probeServerAnswers(serverURL, {
+  const probe = await waitForServerAnswer(serverURL, {
     tries: 30,
     timeoutMs: 5000,
     pauseMs: 2000,
   });
 
-  if (!answered) {
-    process.stderr.write(formatNoAnswerMessage(serverURL));
+  if (!probe.answered) {
+    process.stderr.write(formatNoAnswerMessage(serverURL, probe.lastFailure));
 
     return 1;
   }
