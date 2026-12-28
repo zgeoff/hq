@@ -158,11 +158,16 @@ test('it asks for changes when a clean review leaves an earlier finding open', a
 
   const reading = await ctx.waitForEnd();
 
-  expect(reading).toMatchObject({
+  expect(reading).toStrictEqual({
+    kind: 'done',
     outcome: 'changes-requested',
     value: {
-      findings: [expect.stringContaining('noslop still holds the finding aaaaaaaaaaaaaaaa open')],
+      head: '2222222222222222222222222222222222222222',
+      findings: [
+        'noslop still holds the finding aaaaaaaaaaaaaaaa open, "The lid opens early": no disposition. Reply in its thread on the pull request with an answer noslop takes.',
+      ],
     },
+    usage: { kind: 'reported', models: [], cost: null },
   });
 });
 

@@ -108,7 +108,7 @@ export function parseNoslopReview(stdout: string): ParsedNoslopReview | UnreadNo
 
 // Each finding still open asks for changes, an earlier round's too, because it keeps the pull
 // request's noslop check red. A failed model call leaves the review partial, so the review fails and
-// runs again. The caller parses the output first, with `parseNoslopReview`.
+// runs again.
 export async function readNoslopOutcome(
   parsed: ParsedNoslopReview | UnreadNoslopReview,
   exit: ProcessExit,

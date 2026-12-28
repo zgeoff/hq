@@ -103,11 +103,13 @@ The review in the imp reports only JSON, and the server posts it, because postin
 keys, with `noslop post`. noslop posts the review on the pull request as its App. A pull request can
 take over the model or the imp, so the server treats the result as untrusted. It posts only a result
 that names the step's own pull request, and `noslop post` refuses a head that isn't the pull
-request's current one. Among the worker's child processes, only `noslop post` and `noslop check` get
-the App's keys, and neither runs a model or code from the pull request. A result that names no
-finding can still be false, so the merge keeps its required checks. A review that goes wrong while
-impd still answers ends `failed`, which a recipe can run again with a fresh imp. A stop takes effect
-until the post starts, and a review already being posted still posts.
+request's current one.
+
+Among the worker's child processes, only `noslop post` and `noslop check` get the App's keys, and
+neither runs a model or code from the pull request. A result that names no finding can still be
+false, so the merge keeps its required checks. A review that goes wrong while impd still answers
+ends `failed`, which a recipe can run again with a fresh imp. A stop takes effect until the post
+starts, and a review already being posted still posts.
 
 ### The outcomes
 
