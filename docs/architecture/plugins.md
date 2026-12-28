@@ -120,14 +120,14 @@ flowchart LR
 
 A grant is the worker's permission for one imp to use one secret. A GitHub grant answers 404 for any
 repo its list leaves out, a public one too, so it names the reviewed repo and every repo noslop's
-config comes from. One grant covers one owner, so those repos share an owner. Both models' secrets
-are granted, so a change of adapter in noslop's config needs no new server configuration.
+config comes from. One grant covers one owner, so those repos must share an owner. Both models'
+secrets are granted, so a change of adapter in noslop's config needs no new server configuration.
 
 ### What the install provides
 
-The server reaches impd with a token that manages the `reviews` project and can grant three secrets:
-a read-only GitHub App secret named `gh-read`, and one for each model. The imp's image holds `git`,
-`noslop` and both model adapters' CLIs. Codex's grant holds these paths, all under `/backend-api`:
+The server reaches impd with a token that manages the `reviews` project and can grant a read-only
+GitHub App secret named `gh-read` and a secret for each model. The imp's image holds `git`, `noslop`
+and both model adapters' CLIs. Codex's grant holds these paths, all under `/backend-api`:
 `codex/**`, `wham/accounts/check`, `wham/settings/user`, `wham/statsig/bootstrap`, `ps/mcp`,
 `ps/plugins/installed` and `ps/plugins/suggested/codex`. Claude's grant holds `/v1/messages` and
 `/v1/messages/count_tokens`.
@@ -149,10 +149,10 @@ The worker keeps its attempts in memory, so after a restart each one reads `gone
 again. The reviews' impd project holds nothing but these imps, so the worker removes every imp there
 that no live attempt names, when it starts and then at intervals. That sweep is what ends an imp
 that a restart or a late create left behind, because impd never expires one. The worker logs a
-removal that impd doesn't take, and a later sweep tries it again. A forget then fails, so boxxy
-sends it again. While the server is down, a taken-over imp can keep spending on the model accounts,
-up to their limits. An impd that is out of reach or out of room returns the attempt, which spends
-none of the recipe's attempts, so reviews wait for impd.
+removal that impd doesn't take, and a later sweep tries it again. When that removal was part of a
+forget, the forget fails, so boxxy sends it again. While the server is down, a taken-over imp can
+keep spending on the model accounts, up to their limits. An impd that is out of reach or out of room
+returns the attempt, which spends none of the recipe's attempts, so reviews wait for impd.
 
 ## The changed-paths function
 
