@@ -16,7 +16,7 @@ import { fillAttendedPrompt } from './fill-attended-prompt.ts';
 import { getItemText } from './get-item-text.ts';
 import { readSteeringMessage } from './read-steering-message.ts';
 import { readUnblock } from './read-unblock.ts';
-import type { BuildItem, BuildRun, BuildTools, PullRequest } from './types.ts';
+import type { BuildItem, BuildProgress, BuildRun, BuildTools, PullRequest } from './types.ts';
 
 // the design the build reads, as its text or its location, and the acceptance lines that replace
 // the item's
@@ -122,6 +122,12 @@ export async function runBuild(target: BuildRun): Promise<Verdict> {
     );
 
     if (built.outcome === 'blocked') {
+      const unresolved = progress.findings;
+
+      if (built.value.pullRequest) {
+        updateProgress(progress, built.value.pullRequest);
+      }
+
       const answer = await readUnblock(`build/${round}`, built.value, tools);
 
       if (answer.decision === 'stop') {
@@ -131,7 +137,7 @@ export async function runBuild(target: BuildRun): Promise<Verdict> {
       // the reason goes along because the next build runs in a fresh session when the blocked one
       // is gone. What the owner adds is new work, so it gets a review
       progress.findings = [
-        ...progress.findings,
+        ...unresolved,
         `The last build ended blocked: ${built.value.reason}`,
         ...answer.findings,
       ];
@@ -147,7 +153,7 @@ export async function runBuild(target: BuildRun): Promise<Verdict> {
     const builtPullRequest = built.value.pullRequest;
     const head = built.value.head;
 
-    progress.pullRequest = builtPullRequest;
+    updateProgress(progress, builtPullRequest);
 
     // the merge can write to every repo on its list, so a build may name only its own item's
     if (builtPullRequest.repo !== item.fields.repo) {
@@ -352,6 +358,18 @@ async function runDesign(
     kind: 'designed',
     designed: { design: ran.value.location ?? ran.value.text, acceptance: ran.value.acceptance },
   };
+}
+
+// Moves the progress to the pull request a build names. Findings belong to the pull request they were
+// raised on, so another one starts with none.
+function updateProgress(progress: BuildProgress, named: PullRequest): void {
+  const earlier = progress.pullRequest;
+
+  if (earlier !== null && (earlier.repo !== named.repo || earlier.number !== named.number)) {
+    progress.findings = [];
+  }
+
+  progress.pullRequest = named;
 }
 
 // The findings open once a head's review ends: none after a pass, the ones it asks for, or the

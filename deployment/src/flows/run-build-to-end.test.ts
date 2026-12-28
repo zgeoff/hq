@@ -876,3 +876,240 @@ test('it ends the item when its design ends blocked', async () => {
     awaits: [],
   });
 });
+
+test('it names the pull request that a blocked first build worked on', async () => {
+  const item = {
+    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    type: 'bug',
+    title: 'Main is failing in example/notes',
+    body: 'Main failed on push.',
+    fields: { repo: 'example/notes', acceptance: [], endsUnresolved: true },
+  };
+
+  const history = buildHistory(buildBugFlow).done('build', 'build/1', 'blocked', {
+    cause: 'refused-action',
+    reason: 'The push was refused.',
+    pullRequest: { repo: 'example/notes', number: 31 },
+    friction: [],
+  });
+
+  const evaluation = await evaluate({ flow: buildBugFlow, item, history });
+
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
+    intents: [],
+    verdict: {
+      kind: 'end',
+      reason: 'unresolved',
+      value: {
+        cause: 'build blocked: refused-action',
+        reason: 'The push was refused.',
+        pullRequest: { repo: 'example/notes', number: 31 },
+        findings: [],
+      },
+    },
+    awaits: [],
+  });
+});
+
+test('it leaves out the findings of the earlier pull request when a blocked build names another one', async () => {
+  const item = {
+    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    type: 'bug',
+    title: 'Main is failing in example/notes',
+    body: 'Main failed on push.',
+    fields: { repo: 'example/notes', acceptance: [], endsUnresolved: true },
+  };
+
+  const history = buildHistory(buildBugFlow)
+    .done('build', 'build/1', 'built', {
+      pullRequest: { repo: 'example/notes', number: 31 },
+      head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+      evidence: [],
+      openItems: [],
+      unusual: null,
+      friction: [],
+    })
+    .done('review', 'review/1', 'changes-requested', {
+      head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+      findings: ['Escape the titles.'],
+    })
+    .done(
+      'changedPaths',
+      'changed-paths/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+      'listed',
+      {
+        head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+        paths: ['src/export.ts'],
+        truncated: false,
+      },
+    )
+    .done('build', 'build/2', 'blocked', {
+      cause: 'refused-action',
+      reason: 'The push was refused.',
+      pullRequest: { repo: 'example/notes', number: 32 },
+      friction: [],
+    });
+
+  const evaluation = await evaluate({ flow: buildBugFlow, item, history });
+
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
+    intents: [],
+    verdict: {
+      kind: 'end',
+      reason: 'unresolved',
+      value: {
+        cause: 'build blocked: refused-action',
+        reason: 'The push was refused.',
+        pullRequest: { repo: 'example/notes', number: 32 },
+        findings: [],
+      },
+    },
+    awaits: [],
+  });
+});
+
+test('it leaves out the findings of the earlier pull request when the review of its replacement has no attempts left', async () => {
+  const item = {
+    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    type: 'bug',
+    title: 'Main is failing in example/notes',
+    body: 'Main failed on push.',
+    fields: { repo: 'example/notes', acceptance: [], endsUnresolved: true },
+  };
+
+  const history = buildHistory(buildBugFlow)
+    .done('build', 'build/1', 'built', {
+      pullRequest: { repo: 'example/notes', number: 31 },
+      head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+      evidence: [],
+      openItems: [],
+      unusual: null,
+      friction: [],
+    })
+    .done('review', 'review/1', 'changes-requested', {
+      head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+      findings: ['Escape the titles.'],
+    })
+    .done(
+      'changedPaths',
+      'changed-paths/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+      'listed',
+      {
+        head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+        paths: ['src/export.ts'],
+        truncated: false,
+      },
+    )
+    .done('build', 'build/2', 'built', {
+      pullRequest: { repo: 'example/notes', number: 32 },
+      head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2',
+      evidence: [],
+      openItems: [],
+      unusual: null,
+      friction: [],
+    })
+    .done('review', 'review/2', 'failed', { reason: 'noslop exited 1' })
+    .done('review', 'review/2', 'failed', { reason: 'noslop exited 1' })
+    .done(
+      'changedPaths',
+      'changed-paths/example/notes/32/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2',
+      'listed',
+      {
+        head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2',
+        paths: ['src/export.ts'],
+        truncated: false,
+      },
+    );
+
+  const evaluation = await evaluate({ flow: buildBugFlow, item, history });
+
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
+    intents: [expect.objectContaining({ kind: 'start', key: 'review/2', state: 'used-up' })],
+    verdict: {
+      kind: 'end',
+      reason: 'unresolved',
+      value: {
+        cause: 'budget used up: review/2',
+        reason: null,
+        pullRequest: { repo: 'example/notes', number: 32 },
+        findings: [],
+      },
+    },
+    awaits: [],
+  });
+});
+
+test('it leaves out the findings of the earlier pull request when the next build names one in another repo', async () => {
+  const item = {
+    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    type: 'bug',
+    title: 'Main is failing in example/notes',
+    body: 'Main failed on push.',
+    fields: { repo: 'example/notes', acceptance: [], endsUnresolved: true },
+  };
+
+  const history = buildHistory(buildBugFlow)
+    .done('build', 'build/1', 'built', {
+      pullRequest: { repo: 'example/notes', number: 31 },
+      head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+      evidence: [],
+      openItems: [],
+      unusual: null,
+      friction: [],
+    })
+    .done('review', 'review/1', 'changes-requested', {
+      head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+      findings: ['Escape the titles.'],
+    })
+    .done(
+      'changedPaths',
+      'changed-paths/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+      'listed',
+      {
+        head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+        paths: ['src/export.ts'],
+        truncated: false,
+      },
+    )
+    .done('build', 'build/2', 'built', {
+      pullRequest: { repo: 'example/billing', number: 31 },
+      head: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2',
+      evidence: [],
+      openItems: [],
+      unusual: null,
+      friction: [],
+    });
+
+  const evaluation = await evaluate({ flow: buildBugFlow, item, history });
+
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
+    intents: [],
+    verdict: {
+      kind: 'end',
+      reason: 'unresolved',
+      value: {
+        cause: 'build named a pull request in another repo',
+        reason: null,
+        pullRequest: { repo: 'example/billing', number: 31 },
+        findings: [],
+      },
+    },
+    awaits: [],
+  });
+});

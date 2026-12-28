@@ -172,9 +172,9 @@ that asks the owner something, or would hold:
   someone cancels.
 
 The flow leaves the pull request open. The end's value, which `boxxy item get <item> --result`
-returns, holds the cause, the reason when there is one, the pull request and the findings still
-open. The bug sends no report that asks for an answer, and applies no message. Only a flow fault,
-where boxxy can't evaluate the flow at all, still holds it.
+returns, holds the cause, the reason when there is one, the last pull request a build named and the
+findings still open on it. The bug sends no report that asks for an answer, and applies no message.
+Only a flow fault, where boxxy can't evaluate the flow at all, still holds it.
 
 ## The feature's design
 
@@ -331,9 +331,9 @@ the source files another bug, for that run. A new break gets its own bug, even w
 earlier break is open. The bug's body links the failed run and the commits since the last passing
 one, and tells the agent to get main passing again by fixing the cause or reverting the commit,
 whichever is sooner. It does not tell the agent to rerun a flaky job and stop. When the build agents
-already have an open pull request that fixes the break, the body tells the agent to take it over and
-finish it, so the work of an earlier bug still lands. When a person's open pull request fixes it, or
-nothing is left to fix, the build ends `blocked`, and the bug ends with it.
+already have an open pull request that fixes the break, the body tells the agent to take it over,
+finish it and open no other, so the work of an earlier bug still lands. When a person's open pull
+request fixes it, or nothing is left to fix, the build ends `blocked`, and the bug ends with it.
 
 Keep these three choices:
 
