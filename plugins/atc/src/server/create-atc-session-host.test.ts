@@ -332,10 +332,6 @@ test.each<[Parameters<typeof refuseAtcCall>[1], StartOutcome]>([
     { kind: 'refused', cause: 'not-now', reason: 'atc answered github_unavailable' },
   ],
   ['clone_failed', { kind: 'refused', cause: 'not-now', reason: 'atc answered clone_failed' }],
-  [
-    'idempotency_key_unknown',
-    { kind: 'refused', cause: 'not-now', reason: 'atc answered idempotency_key_unknown' },
-  ],
   ['daemon_unavailable', { kind: 'unknown', reason: 'atc answered daemon_unavailable' }],
   ['connection_lost', { kind: 'unknown', reason: 'atc answered connection_lost' }],
   ['timeout', { kind: 'unknown', reason: 'atc answered timeout' }],
@@ -368,21 +364,54 @@ test.each<[Parameters<typeof refuseAtcCall>[1], StartOutcome]>([
   expect(answer).toStrictEqual(outcome);
 });
 
-test('it answers not-now when GitHub fails to answer for the repo', async () => {
-  const ctx = setupTest();
+test.each<[string, number, Record<string, string>, StartOutcome]>([
+  [
+    'an outage',
+    503,
+    {},
+    {
+      kind: 'refused',
+      cause: 'not-now',
+      reason: 'Error: GitHub answered 503 to GET /repos/acme/notes',
+    },
+  ],
+  [
+    'a rate limit',
+    403,
+    { 'x-ratelimit-remaining': '0' },
+    {
+      kind: 'refused',
+      cause: 'not-now',
+      reason: 'Error: GitHub answered 403 to GET /repos/acme/notes',
+    },
+  ],
+  [
+    'a denial of the repo',
+    403,
+    { 'x-ratelimit-remaining': '4999' },
+    {
+      kind: 'refused',
+      cause: 'other',
+      reason: "the worker's GitHub token can't read acme/notes",
+    },
+  ],
+])(
+  'it answers a start when GitHub gives %s for the repo',
+  async (_name, status, headers, outcome) => {
+    const ctx = setupTest();
 
-  network.use(
-    http.get('https://api.github.com/repos/acme/notes', () => new Response(null, { status: 503 })),
-  );
+    network.use(
+      http.get(
+        'https://api.github.com/repos/acme/notes',
+        () => new Response(null, { status, headers }),
+      ),
+    );
 
-  const answer = await ctx.start(buildMockStartRequest());
+    const answer = await ctx.start(buildMockStartRequest());
 
-  expect(answer).toStrictEqual({
-    kind: 'refused',
-    cause: 'not-now',
-    reason: 'Error: GitHub answered 503 to GET /repos/acme/notes',
-  });
-});
+    expect(answer).toStrictEqual(outcome);
+  },
+);
 
 test('it refuses a run whose repo GitHub does not find', async () => {
   const ctx = setupTest();
@@ -396,7 +425,7 @@ test('it refuses a run whose repo GitHub does not find', async () => {
   expect(answer).toStrictEqual({
     kind: 'refused',
     cause: 'other',
-    reason: 'GitHub finds no repo acme/notes',
+    reason: "the worker's GitHub token can't read acme/notes",
   });
 
   expect(github.requests.filter((sent) => sent.method !== 'GET')).toStrictEqual([]);

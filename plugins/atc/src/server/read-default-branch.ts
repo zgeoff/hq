@@ -4,7 +4,7 @@ const repoSchema = z.object({ default_branch: z.string() });
 
 // Reads the default branch of a GitHub repo, such as `acme/widgets`. atc's git workspace takes a
 // branch by name and resolves no default, so the worker names the branch itself. Answers null for a
-// repo that GitHub doesn't find for the token.
+// repo that the token can't read, which no wait puts right.
 export async function readDefaultBranch(
   repo: string,
   token: string,
@@ -19,7 +19,7 @@ export async function readDefaultBranch(
     },
   });
 
-  if (response.status === 404) {
+  if (response.status === 404 || (response.status === 403 && !isRateLimited(response.headers))) {
     return null;
   }
 
@@ -30,4 +30,9 @@ export async function readDefaultBranch(
   const body: unknown = await response.json();
 
   return repoSchema.parse(body).default_branch;
+}
+
+// GitHub answers 403 for a rate limit too, and marks it with one of these headers.
+function isRateLimited(headers: Headers): boolean {
+  return headers.has('retry-after') || headers.get('x-ratelimit-remaining') === '0';
 }

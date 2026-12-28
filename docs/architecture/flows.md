@@ -14,8 +14,8 @@ reports once they have all ended. A source files a `bug` when a repo's main brea
 
 The owner hears of an item only through a report or a hold, and every flow binds both to
 `@boxxy/reporter-jsonl`, so each one lands as a line in that reporter's file. He reads the file, and
-answers a report with `boxxy item send`. Run the server at boxxy 0.9.5 or later: an older server
-starts no item and sends no report.
+answers a report with `boxxy item send`. Run the server at boxxy 0.16.0 or later, because an older
+server can't read the atc worker's `not-now`.
 
 ```mermaid
 flowchart LR

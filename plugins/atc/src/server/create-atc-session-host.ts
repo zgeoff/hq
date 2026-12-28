@@ -84,7 +84,11 @@ export function createAtcSessionHost(fleet: Fleet, config: AtcSessionConfig): Wo
       }
 
       if (ref === null) {
-        return { kind: 'refused', cause: 'other', reason: `GitHub finds no repo ${scope.repo}` };
+        return {
+          kind: 'refused',
+          cause: 'other',
+          reason: `the worker's GitHub token can't read ${scope.repo}`,
+        };
       }
     }
 

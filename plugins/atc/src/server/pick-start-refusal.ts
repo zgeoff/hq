@@ -1,15 +1,14 @@
 import type { StartOutcome } from '@boxxy/model';
 import { parseGatewayError } from './parse-gateway-error.ts';
 
-// The host or its machine can't take the session now, or atc started nothing under the key, so
-// dispatch returns the attempt and it spends nothing.
+// The host or its machine can't take the session now, so dispatch returns the attempt and it spends
+// nothing.
 const notNowCodes: ReadonlySet<string> = new Set([
   'target_unavailable',
   'host_unavailable',
   'broker_not_ready',
   'github_unavailable',
   'clone_failed',
-  'idempotency_key_unknown',
 ]);
 
 // The spawn may or may not have reached atc. Dispatch reads the attempt, which reads `gone`, and
