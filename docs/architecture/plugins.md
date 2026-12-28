@@ -300,8 +300,8 @@ refuse the bug. Before each read, the feed lists boxxy's live bugs through boxxy
 `boxxy.token`, so a bug filed after the read began is never one it ends. After the read, it acts on
 each of those live `alert/` bugs whose alert is no longer firing. A read that holds an alert with no
 alert name, fingerprint or valid start still delivers the alerts that can be filed, but the feed
-acts on no item after it, because that alert could be any item's. The feed logs when it stops acting
-on items, with the reason, and when it starts again:
+acts on no item after it, because that alert could be any item's. It logs when it stops acting on
+items, with the reason, and when it starts again. For each item it acts on:
 
 | The item                                   | What the feed does                        |
 | ------------------------------------------ | ----------------------------------------- |
