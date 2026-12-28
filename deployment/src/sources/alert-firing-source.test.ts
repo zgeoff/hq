@@ -231,7 +231,7 @@ test.each([
 test('it files one item for an alert that fired 2 minutes past its start, and none on the reads after', async () => {
   const ctx = setupTest();
 
-  seedGrafanaAlert({
+  await seedGrafanaAlert({
     labels: { alertname: 'CronJobStale', acts: 'agent', repo: 'zgeoff/cloud' },
     annotations: {
       summary: 'backup/restic is 2h late',
@@ -284,7 +284,7 @@ test('it closes the item of an alert that clears before a run starts, and files 
     fingerprint: '6f2c0a1b2c3d4e5f',
   };
 
-  seedGrafanaAlert({ ...alert, startsAt: '2026-12-20T04:00:00.000Z' });
+  await seedGrafanaAlert({ ...alert, startsAt: '2026-12-20T04:00:00.000Z' });
 
   ctx.startFeed();
 
@@ -296,7 +296,7 @@ test('it closes the item of an alert that clears before a run starts, and files 
 
   await ctx.waitForReads(2);
 
-  seedGrafanaAlert({ ...alert, startsAt: '2026-12-20T04:05:00.000Z' });
+  await seedGrafanaAlert({ ...alert, startsAt: '2026-12-20T04:05:00.000Z' });
 
   ctx.passMinute();
 
@@ -318,7 +318,7 @@ test('it closes the item of an alert that clears before a run starts, and files 
 test('it sends alert-cleared to the item of an alert that clears once its run has started', async () => {
   const ctx = setupTest();
 
-  seedGrafanaAlert({
+  await seedGrafanaAlert({
     labels: { alertname: 'CronJobStale', acts: 'agent', repo: 'zgeoff/cloud' },
     annotations: {
       summary: 'backup/restic is 2h late',
@@ -367,7 +367,7 @@ test('it files nothing new for an alert name while 3 of its items are open', asy
   const ctx = setupTest();
 
   for (const fingerprint of ['aaaa', 'bbbb', 'cccc', 'dddd']) {
-    seedGrafanaAlert({
+    await seedGrafanaAlert({
       labels: {
         alertname: 'PodCrashLooping',
         acts: 'agent',

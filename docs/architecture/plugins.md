@@ -295,10 +295,13 @@ and keeps its item open, so a silence never reads as a clear.
 The feed stores nothing. It keys each alert episode `alert/<alertname>/<fingerprint>/<startsAt>`,
 with the name URI-encoded, and delivers an alert only once it has fired for a short wait, so a blip
 files nothing. boxxy files nothing for a key it holds, so the feed delivers every due alert on every
-read. After each read, the feed lists boxxy's live items through boxxy's RPC with `boxxy.token`, and
-acts on each live `alert/` bug whose alert is no longer firing. After a read that holds an alert
-with no alert name, fingerprint or valid start, it acts on no item, because that alert could be any
-item's:
+read. It skips an alert whose `repo` label is no `owner/name` pair, because the build worker would
+refuse the bug. Before each read, the feed lists boxxy's live bugs through boxxy's RPC with
+`boxxy.token`, so a bug filed after the read began is never one it ends. After the read, it acts on
+each of those live `alert/` bugs whose alert is no longer firing. A read that holds an alert with no
+alert name, fingerprint or valid start still delivers the alerts that can be filed, but the feed
+acts on no item after it, because that alert could be any item's. The feed logs when it stops acting
+on items, with the reason, and when it starts again:
 
 | The item                                   | What the feed does                        |
 | ------------------------------------------ | ----------------------------------------- |
@@ -316,10 +319,12 @@ starts, and the run then ends with it. An item whose worker is still starting co
 its run starts on an alert that has cleared.
 
 The feed logs `alert feed: read Grafana, <n> agent alerts firing` on each read that succeeds, and
-`alert feed: filed an item for <alertname>: <key>` for each item boxxy files. It logs an alert that
-lacks a required label or annotation once, by its key, and skips it. While Grafana or boxxy stays
-out of reach, it logs the outage when it starts and again at a fixed interval, and logs again when
-the read succeeds. A log line holds the key and the alert name, and never a payload.
+`alert feed: filed an item for <alertname>: <key>` for each item boxxy files. It skips an alert that
+lacks a required label or annotation, and logs each distinct skip line once per run of the feed,
+with the episode's key when the alert has one. A restart, or a new reason for the same episode, logs
+the line again. A read that fails is logged, and the next read runs on time. While Grafana or boxxy
+stays out of reach, it logs the outage when it starts and again at a fixed interval, and logs again
+when the read succeeds. A log line holds the key and the alert name, and never a payload.
 
 `stop` ends the read in hand and the timer, and delivers nothing after that.
 
