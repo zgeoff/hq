@@ -57,7 +57,7 @@ const stoppedReason = 'the attempt was stopped';
 
 // the kinds of reading each kind may move to, so an ended attempt keeps its first end
 const readingMoves: Readonly<Record<Reading['kind'], readonly Reading['kind'][]>> = {
-  going: ['going', 'done', 'failed'],
+  going: ['going', 'done', 'failed', 'not-now'],
   done: [],
   failed: [],
   gone: [],
@@ -147,7 +147,18 @@ export function createNoslopImpHost(
       });
 
       // the imp's work is over, whatever it printed
-      await removeImp(attempt.imp);
+      const removal = await removeImp(attempt.imp);
+
+      // impd going away under a review is no fault of the work
+      if (output.kind === 'lost' && removal.kind === 'unavailable') {
+        writeReading(attempt, {
+          kind: 'not-now',
+          reason: `the worker lost impd during the review: ${output.reason}`,
+          usage: unavailable,
+        });
+
+        return;
+      }
 
       if (output.kind !== 'exit') {
         const reason = match(output)
@@ -279,10 +290,13 @@ export function createNoslopImpHost(
     }
 
     const input = parsed.data;
-    const repo = input.pullRequest.repo;
+    const named = input.pullRequest.repo;
 
-    if (!config.repos.includes(repo)) {
-      return { kind: 'refused', cause: 'other', reason: `the worker reviews no repo ${repo}` };
+    // GitHub takes any case of a repo's name, so the review runs under the configured one
+    const repo = config.repos.find((listed) => listed.toLowerCase() === named.toLowerCase());
+
+    if (repo === undefined) {
+      return { kind: 'refused', cause: 'other', reason: `the worker reviews no repo ${named}` };
     }
 
     const grants = buildImpGrants({ repo, configRepos: config.configRepos, models: config.models });
