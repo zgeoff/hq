@@ -16,8 +16,25 @@ export type ParsedAlertList =
 
       // the alerts that fire but can't be filed, because a rule left out a field the item needs
       readonly skipped: readonly SkippedAlert[];
+
+      // the keys of the alerts that fire under a silence or an inhibition: the feed files none of
+      // them, and keeps the item of each open
+      readonly held: readonly string[];
     }
   | { readonly kind: 'malformed' };
+
+// Grafana's state for an alert that no silence or inhibition holds; a row with no state counts as
+// active
+const activeState = 'active';
+const alertState = z.object({ status: z.object({ state: z.string() }) });
+
+// the fields that name an alert's episode, which the feed reads first, so an alert that can't be
+// filed still keeps its item from clearing
+const alertIdentity = z.object({
+  labels: z.record(z.string(), z.string()),
+  fingerprint: z.string().min(1),
+  startsAt: z.string().refine((value) => !Number.isNaN(Date.parse(value))),
+});
 
 // Turns Grafana's answer into one payload per alert that carries every field its item needs.
 export function parseGrafanaAlerts(body: unknown): ParsedAlertList {
@@ -27,8 +44,30 @@ export function parseGrafanaAlerts(body: unknown): ParsedAlertList {
 
   const alerts: AlertFiringPayload[] = [];
   const skipped: SkippedAlert[] = [];
+  const held: string[] = [];
 
   for (const raw of body) {
+    const state = alertState.safeParse(raw);
+
+    if (state.success && state.data.status.state !== activeState) {
+      const identity = alertIdentity.safeParse(raw);
+      const alertname = identity.success ? identity.data.labels['alertname'] : undefined;
+
+      if (identity.success && alertname !== undefined && alertname !== '') {
+        held.push(
+          buildAlertKey({
+            alertname,
+            fingerprint: identity.data.fingerprint,
+            startsAt: identity.data.startsAt,
+          }),
+        );
+      } else {
+        skipped.push({ key: null, reason: 'it has no labels, fingerprint or valid start' });
+      }
+
+      continue;
+    }
+
     const parsed = parseAlert(raw);
 
     if (parsed.kind === 'alert') {
@@ -38,20 +77,12 @@ export function parseGrafanaAlerts(body: unknown): ParsedAlertList {
     }
   }
 
-  return { kind: 'parsed', alerts, skipped };
+  return { kind: 'parsed', alerts, skipped, held };
 }
 
 type ParsedAlert =
   | { readonly kind: 'alert'; readonly payload: AlertFiringPayload }
   | { readonly kind: 'skipped'; readonly skipped: SkippedAlert };
-
-// the fields that name an alert's episode, which the feed reads first, so an alert that can't be
-// filed still keeps its item from clearing
-const alertIdentity = z.object({
-  labels: z.record(z.string(), z.string()),
-  fingerprint: z.string().min(1),
-  startsAt: z.string().refine((value) => !Number.isNaN(Date.parse(value))),
-});
 
 // the rest of the fields of one alert of Grafana's Alertmanager v2 alert list that the feed reads
 const alertRest = z.object({

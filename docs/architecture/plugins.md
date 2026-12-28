@@ -286,16 +286,19 @@ after that.
 ## The alert feed
 
 `alertFeed({ grafana, boxxy, fetch, clock, log })` gives the server one feed, for the event
-`alert-firing`. Once a minute it reads Grafana's firing alerts labelled `acts="agent"`, from
-`<grafana.url>/api/alertmanager/grafana/api/v2/alerts`, with `active=true`, `silenced=false` and
-`inhibited=false`, and a Viewer service account token. A silenced or inhibited alert drops out of
-that list, so the feed treats it as cleared.
+`alert-firing`. Once a minute, counted from the start of the last read, it reads Grafana's firing
+alerts labelled `acts="agent"`, from `<grafana.url>/api/alertmanager/grafana/api/v2/alerts`, with
+`active=true`, `silenced=true` and `inhibited=true`, and a Viewer service account token. Grafana
+gives a silenced or inhibited alert the state `suppressed`. The feed delivers no suppressed alert,
+and keeps its item open, so a silence never reads as a clear.
 
 The feed stores nothing. It keys each alert episode `alert/<alertname>/<fingerprint>/<startsAt>`,
 with the name URI-encoded, and delivers an alert only once it has fired for a short wait, so a blip
 files nothing. boxxy files nothing for a key it holds, so the feed delivers every due alert on every
 read. After each read, the feed lists boxxy's live items through boxxy's RPC with `boxxy.token`, and
-acts on each live `alert/` item whose alert is no longer firing:
+acts on each live `alert/` bug whose alert is no longer firing. After a read that holds an alert
+with no alert name, fingerprint or valid start, it acts on no item, because that alert could be any
+item's:
 
 | The item                                   | What the feed does                        |
 | ------------------------------------------ | ----------------------------------------- |
@@ -306,9 +309,11 @@ acts on each live `alert/` item whose alert is no longer firing:
 The token's caller must be named `service:alert-feed`, because the bug flow reads `alertCleared`
 only from that caller or a steering sender. The feed counts only its own `alertCleared` messages,
 and reads an item's wanted runs before its history, so a run that settles between the two reads
-still counts as started. The token needs `item.list`, `item.why`, `history.pull`, `item.close` and
-`item.send`. An item can close just as its first run starts, and the run then ends with it. An item
-whose worker is still starting counts as started, so its run starts on an alert that has cleared.
+still counts as started. A wanted run that a worker returned counts as started too, because a worker
+can return an attempt after it ran, such as at a usage limit. The token needs `item.list`,
+`item.why`, `history.pull`, `item.close` and `item.send`. An item can close just as its first run
+starts, and the run then ends with it. An item whose worker is still starting counts as started, so
+its run starts on an alert that has cleared.
 
 The feed logs `alert feed: read Grafana, <n> agent alerts firing` on each read that succeeds, and
 `alert feed: filed an item for <alertname>: <key>` for each item boxxy files. It logs an alert that

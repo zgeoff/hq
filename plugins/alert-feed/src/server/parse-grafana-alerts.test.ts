@@ -37,6 +37,7 @@ test("it turns an alert of Grafana 13.2.3's alert list into the alert's payload"
 
   expect(parseGrafanaAlerts(answer)).toStrictEqual({
     kind: 'parsed',
+    held: [],
     alerts: [
       {
         alertname: 'CronJobStale',
@@ -79,6 +80,7 @@ test('it skips an alert that lacks a field its item needs, under the key its ite
 
   expect(parseGrafanaAlerts(answer)).toStrictEqual({
     kind: 'parsed',
+    held: [],
     alerts: [],
     skipped: [
       {
@@ -103,6 +105,7 @@ test('it skips an alert with no alert name under no key', () => {
     ]),
   ).toStrictEqual({
     kind: 'parsed',
+    held: [],
     alerts: [],
     skipped: [
       { key: null, reason: expect.stringMatching(/^it has no label alertname, label repo, /u) },
@@ -123,6 +126,7 @@ test('it skips an alert with no annotations under its key', () => {
     ]),
   ).toStrictEqual({
     kind: 'parsed',
+    held: [],
     alerts: [],
     skipped: [
       {
@@ -146,6 +150,7 @@ test('it skips an alert whose start is no time under no key', () => {
     ]),
   ).toStrictEqual({
     kind: 'parsed',
+    held: [],
     alerts: [],
     skipped: [{ key: null, reason: 'it has no labels, fingerprint or valid start' }],
   });
@@ -153,4 +158,25 @@ test('it skips an alert whose start is no time under no key', () => {
 
 test('it calls an answer that is not a list malformed', () => {
   expect(parseGrafanaAlerts({ message: 'Invalid API key' })).toStrictEqual({ kind: 'malformed' });
+});
+
+test('it keeps a silenced alert under its key, files none of it, and skips none of it', () => {
+  // an answer of a local Grafana 13.2.3 for an alert under a silence
+  const answer = [
+    {
+      annotations: { summary: 'backup/restic is 2h late' },
+      fingerprint: '426fd96492376a0c',
+      startsAt: '2026-12-28T15:47:30.000Z',
+      status: { inhibitedBy: [], silencedBy: ['ed19aa58'], state: 'suppressed' },
+      generatorURL: 'http://localhost:3000/alerting/grafana/ag8nfie40jxfke/view',
+      labels: { acts: 'agent', alertname: 'CronJobStale', repo: 'zgeoff/cloud' },
+    },
+  ];
+
+  expect(parseGrafanaAlerts(answer)).toStrictEqual({
+    kind: 'parsed',
+    alerts: [],
+    skipped: [],
+    held: ['alert/CronJobStale/426fd96492376a0c/2026-12-28T15:47:30.000Z'],
+  });
 });

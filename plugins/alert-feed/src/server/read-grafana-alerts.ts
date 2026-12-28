@@ -3,9 +3,10 @@ import { parseGrafanaAlerts } from './parse-grafana-alerts.ts';
 import type { ParsedAlertList } from './parse-grafana-alerts.ts';
 import type { AlertFeedConfig } from './types.ts';
 
-// The firing `acts="agent"` alerts that no silence or inhibition hides.
+// The firing `acts="agent"` alerts, silenced and inhibited ones too, so a silence never reads as a
+// clear: each of those carries the state `suppressed`.
 const alertListPath =
-  '/api/alertmanager/grafana/api/v2/alerts?active=true&silenced=false&inhibited=false&filter=acts%3D%22agent%22';
+  '/api/alertmanager/grafana/api/v2/alerts?active=true&silenced=true&inhibited=true&filter=acts%3D%22agent%22';
 
 const readTimeoutMs = 30_000;
 

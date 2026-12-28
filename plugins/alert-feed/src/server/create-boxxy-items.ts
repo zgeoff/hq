@@ -5,7 +5,7 @@ import type { ContractRouterClient } from '@orpc/contract';
 import { toSettledResult } from '@zgeoff/std';
 import type { z } from 'zod';
 import type { alertCleared } from '../alert-cleared.ts';
-import { alertClearedMessage } from '../constants.ts';
+import { alertClearedMessage, alertItemType } from '../constants.ts';
 import type { ItemProgress } from './pick-clear-action.ts';
 import type { AlertFeedConfig } from './types.ts';
 
@@ -55,7 +55,7 @@ export function createBoxxyItems(config: AlertFeedConfig): BoxxyItems {
   return {
     listLive: () =>
       callBoxxy(async () => {
-        const listed = await client.item.list({ live: true });
+        const listed = await client.item.list({ type: alertItemType, live: true });
 
         return listed.items.map((summary) => summary.item);
       }),

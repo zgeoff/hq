@@ -7,7 +7,7 @@ export interface ItemProgress {
     readonly name?: unknown;
     readonly by?: unknown;
   }[];
-  readonly wanted: readonly { readonly state: string }[];
+  readonly wanted: readonly { readonly state: string; readonly returned: unknown }[];
 }
 
 // `close`: no run of the item has started. `tell`: one has, and the feed has sent the item no
@@ -16,11 +16,12 @@ export interface ItemProgress {
 export type ClearAction = 'close' | 'tell' | 'none';
 
 // An attempt shows in the history once it settles, and in the wanted runs as `going` while it runs.
-// A run that a worker returned before it started shows in neither.
+// A worker can return an attempt after it ran, such as at a usage limit, and the history keeps no
+// return, so a wanted run with a return counts as started too.
 export function pickClearAction(progress: ItemProgress): ClearAction {
   const hasStarted =
     progress.entries.some((entry) => entry.kind === 'attempt') ||
-    progress.wanted.some((run) => run.state !== 'wanted');
+    progress.wanted.some((run) => run.state !== 'wanted' || run.returned !== null);
 
   if (!hasStarted) {
     return 'close';

@@ -179,8 +179,16 @@ test('it delivers the same alert on every read, and logs a filed item only on th
   });
 });
 
-test('it delivers nothing for an alert that a silence hides', async () => {
+test('it delivers nothing for an alert that a silence hides, and keeps its item open', async () => {
   const ctx = setupTest();
+
+  fileBoxxyItem({
+    key: 'alert/PodCrashLooping/a1b2c3d4e5f60718/2026-12-20T04:00:00.000Z',
+    type: 'bug',
+    title: 'PodCrashLooping: nixie/web restarted 6 times in 10m',
+    body: '',
+    fields: { repo: 'zgeoff/cloud' },
+  });
 
   seedGrafanaAlert({
     labels: { alertname: 'PodCrashLooping', acts: 'agent', repo: 'zgeoff/cloud' },
@@ -201,9 +209,14 @@ test('it delivers nothing for an alert that a silence hides', async () => {
 
   await ctx.waitForReads(1);
 
-  expect({ delivered: ctx.delivered, logged: ctx.logged }).toStrictEqual({
+  expect({
+    delivered: ctx.delivered,
+    item: readBoxxyItem('alert/PodCrashLooping/a1b2c3d4e5f60718/2026-12-20T04:00:00.000Z'),
+    logged: ctx.logged,
+  }).toStrictEqual({
     delivered: [],
-    logged: ['alert feed: read Grafana, 0 agent alerts firing'],
+    item: { live: true, closeReason: null, messages: [] },
+    logged: ['alert feed: read Grafana, 1 agent alerts firing'],
   });
 });
 
@@ -454,4 +467,31 @@ test("it logs a boxxy that refuses the feed's token, and closes nothing", async 
     ],
     live: true,
   });
+});
+
+test('it ends no item after a read that holds an alert with no valid start', async () => {
+  const ctx = setupTest();
+
+  fileBoxxyItem({
+    key: 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T03:50:00.000Z',
+    type: 'bug',
+    title: 'CronJobStale: backup/restic is 2h late',
+    body: '',
+    fields: { repo: 'zgeoff/cloud' },
+  });
+
+  seedGrafanaAlert({
+    labels: { alertname: 'CronJobStale', acts: 'agent', repo: 'zgeoff/cloud' },
+    annotations: {},
+    fingerprint: '6f2c0a1b2c3d4e5f',
+    startsAt: 'soon',
+  });
+
+  ctx.startFeed();
+
+  await ctx.waitForReads(1);
+
+  expect(
+    readBoxxyItem('alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T03:50:00.000Z'),
+  ).toStrictEqual({ live: true, closeReason: null, messages: [] });
 });

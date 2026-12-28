@@ -65,13 +65,19 @@ const pollIntervalMs = 60_000;
 
 async function runFeedLoop(run: FeedRun): Promise<void> {
   while (!run.signal.aborted) {
+    const startedAtMs = run.config.clock.now();
+
     await runPoll(run);
 
     if (run.signal.aborted) {
       return;
     }
 
-    await run.config.clock.sleep(pollIntervalMs, run.signal);
+    // each poll starts a minute after the last one started, however long that one took
+    await run.config.clock.sleep(
+      Math.max(0, startedAtMs + pollIntervalMs - run.config.clock.now()),
+      run.signal,
+    );
   }
 }
 
@@ -91,7 +97,7 @@ async function runPoll(run: FeedRun): Promise<void> {
   run.grafanaOutage.noteUp();
 
   run.config.log(
-    `alert feed: read Grafana, ${read.alerts.length + read.skipped.length} agent alerts firing`,
+    `alert feed: read Grafana, ${read.alerts.length + read.skipped.length + read.held.length} agent alerts firing`,
   );
 
   for (const skipped of read.skipped) {
@@ -106,9 +112,15 @@ async function runPoll(run: FeedRun): Promise<void> {
     await deliverAlert(run, alert);
   }
 
+  // an alert with no key could be any item's, so no item reads as cleared until it has one
+  if (read.skipped.some((skipped) => skipped.key === null)) {
+    return;
+  }
+
   const firingKeys = new Set([
     ...read.alerts.map((alert) => buildAlertKey(alert)),
     ...read.skipped.map((skipped) => skipped.key).filter((key) => key !== null),
+    ...read.held,
   ]);
 
   await runClears(run, firingKeys);
