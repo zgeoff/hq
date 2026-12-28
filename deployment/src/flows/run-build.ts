@@ -6,7 +6,9 @@ import type { z } from 'zod';
 import designAttendedPrompt from '../../prompts/design-attended-v2.md' with { type: 'text' };
 import { noslopCheck } from '../policy/constants.ts';
 import { isOwnerHeld } from '../policy/is-owner-held.ts';
+import { buildTimeoutMinutes } from '../recipes/constants.ts';
 import type { design } from '../steps/design.ts';
+import { buildBranchName } from './build-branch-name.ts';
 import { buildWaitedFiling } from './build-waited-filing.ts';
 import type { buildReports, goAheadMessage } from './constants.ts';
 import { describeDesignedFor } from './describe-designed-for.ts';
@@ -117,6 +119,8 @@ export async function runBuild(target: BuildRun): Promise<Verdict> {
         design: designed?.design ?? null,
         findings: [...progress.findings],
         notes: [...notes, ...filedNotes.values()],
+        branch: buildBranchName(item.key),
+        timeLimitMinutes: buildTimeoutMinutes,
       },
       { continues: round > 1 ? `build/${round - 1}` : null },
     );

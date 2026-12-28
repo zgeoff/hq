@@ -39,6 +39,8 @@ export const build = defineStep({
     design: z.string().nullable(), // the design's text or its location, when a design ran
     findings: z.array(z.string()), // what the last review, merge, go-ahead or ruling sent back
     notes: z.array(z.string()), // facts about the item, such as the rollout it belongs to
+    branch: z.string(), // the branch every build of the item works on
+    timeLimitMinutes: z.number().int(), // how long boxxy lets the attempt run
   }),
   outcomes: {
     built: z.object({
@@ -211,6 +213,9 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
 - The builder runs a long command in the background, pushes and opens the pull request ready
   before it reviews and verifies, so CI runs meanwhile, and pushes again for what the review and
   verify change. After a send-back it pushes first, then verifies again only what the fix changed.
+- Until the pull request is open, the builder pushes its branch as it finishes each piece, because
+  no CI runs on the branch until then. Near its time limit, it pushes what it has with a commit that says
+  what is left, and ends `abandoned`, so boxxy runs the build again on the same branch.
 - A feature too big for one pull request keeps one part for its own item, and lists each other part
   in `designed` as a part ready to build, linked only to the part it can't start without.
 - A doc-only item ends with suggested follow-ups, which it files none of: the owner picks.
