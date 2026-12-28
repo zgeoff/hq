@@ -106,13 +106,13 @@
         "@boxxy/worker-process": "catalog:",
         "@impz/client": "catalog:",
         "@zgeoff/std": "catalog:",
-        "tiny-invariant": "catalog:",
         "ts-pattern": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {
         "@impz/testing": "catalog:",
         "@zgeoff/testing": "catalog:",
+        "tiny-invariant": "catalog:",
       },
     },
     "plugins/passkey": {

@@ -63,7 +63,7 @@ async function setupTest() {
 
   const der = Buffer.from(exported);
 
-  await impd.seedImage('agent');
+  await impd.seedImage('reviewer');
 
   await impd.client.secrets.add({
     kind: 'github-app',
@@ -74,7 +74,7 @@ async function setupTest() {
 
   await impd.client.secrets.add({
     kind: 'oauth',
-    name: 'codex-chatgpt',
+    name: 'codex-login',
     rules: [{ host: 'chatgpt.com', header: 'authorization', scheme: 'bearer' }],
     oauth: { tokenUrl: 'https://auth.example.com/token', clientId: 'codex' },
     value: 'refresh-0',
@@ -82,7 +82,7 @@ async function setupTest() {
 
   await impd.client.secrets.add({
     kind: 'static',
-    name: 'claude-setup-token',
+    name: 'claude-login',
     rules: [{ host: 'api.anthropic.com', header: 'authorization', scheme: 'bearer' }],
     env: ['CLAUDE_CODE_OAUTH_TOKEN'],
     value: 'setup-token',
@@ -98,12 +98,12 @@ async function setupTest() {
   const plugin = noslop(
     {
       impd: { url: impd.url, token: TEST_TOKEN },
-      image: 'agent',
+      image: 'reviewer',
       repos: ['acme/kettle'],
       configRepos: ['acme/noslop-rules'],
       models: {
-        codex: { secret: 'codex-chatgpt', paths: ['/backend-api/codex/**'] },
-        claude: { secret: 'claude-setup-token', paths: ['/v1/messages'] },
+        codex: { secret: 'codex-login', paths: ['/backend-api/codex/**'] },
+        claude: { secret: 'claude-login', paths: ['/v1/messages'] },
       },
       appEnv: { PATH: '/opt/noslop/bin', NOSLOP_GITHUB_APP_PRIVATE_KEY: 'app-key' },
     },
@@ -112,7 +112,7 @@ async function setupTest() {
 
   // the first sweep has ended once it schedules the next
   await waitFor(() => {
-    invariant(clock.countPending() === 1, 'the first sweep has not ended');
+    invariant(clock.delays.includes(10 * 60 * 1000), 'the first sweep has not ended');
   });
 
   return { impd, execs, review, clock, spawn, port: plugin.hosts['noslop-imp'] };
@@ -156,7 +156,7 @@ test('it runs a review in an imp through impd, then removes the imp', async () =
       {
         name: buildImpName('attempt-1'),
         project: 'reviews',
-        image: 'agent',
+        image: 'reviewer',
         memoryMib: 2048,
         maxMemoryMib: 6144,
         backup: false,
@@ -168,8 +168,8 @@ test('it runs a review in an imp through impd, then removes the imp', async () =
         secret: 'gh-read',
         scope: { kind: 'github-app', owner: 'acme', repositories: ['kettle', 'noslop-rules'] },
       },
-      { secret: 'codex-chatgpt', filter: { paths: ['/backend-api/codex/**'] } },
-      { secret: 'claude-setup-token', filter: { paths: ['/v1/messages'] } },
+      { secret: 'codex-login', filter: { paths: ['/backend-api/codex/**'] } },
+      { secret: 'claude-login', filter: { paths: ['/v1/messages'] } },
     ],
     remaining: [],
   });
@@ -251,7 +251,7 @@ test('it refuses the attempt when impd refuses the create', async () => {
   ctx.impd.fail('imps/create', {
     code: 'NOT_FOUND',
     status: 404,
-    data: { kind: 'image', name: 'agent' },
+    data: { kind: 'image', name: 'reviewer' },
   });
 
   const outcome = await ctx.port.start(buildMockReviewStart());
@@ -278,10 +278,14 @@ test('it sweeps the reviews project only', async () => {
   const left = await ctx.impd.client.imps.create({
     name: 'rv-left',
     project: 'reviews',
-    image: 'agent',
+    image: 'reviewer',
   });
 
-  const kept = await ctx.impd.client.imps.create({ name: 'web', project: 'shop', image: 'agent' });
+  const kept = await ctx.impd.client.imps.create({
+    name: 'web',
+    project: 'shop',
+    image: 'reviewer',
+  });
 
   await ctx.impd.client.operations.wait({ id: left.id });
   await ctx.impd.client.operations.wait({ id: kept.id });

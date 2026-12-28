@@ -6,8 +6,8 @@ test('it names each repo once in the GitHub grant', () => {
     repo: 'acme/kettle',
     configRepos: ['acme/rules', 'acme/kettle'],
     models: {
-      codex: { secret: 'codex-chatgpt', paths: [] },
-      claude: { secret: 'claude-setup-token', paths: [] },
+      codex: { secret: 'codex-login', paths: [] },
+      claude: { secret: 'claude-login', paths: [] },
     },
   });
 
@@ -21,8 +21,8 @@ test('it refuses a config repo of another owner', () => {
     repo: 'acme/kettle',
     configRepos: ['globex/rules'],
     models: {
-      codex: { secret: 'codex-chatgpt', paths: [] },
-      claude: { secret: 'claude-setup-token', paths: [] },
+      codex: { secret: 'codex-login', paths: [] },
+      claude: { secret: 'claude-login', paths: [] },
     },
   });
 

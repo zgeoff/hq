@@ -20,13 +20,13 @@ function setupTest() {
   const port = createNoslopImpHost(
     impd.host,
     {
-      image: 'agent',
+      image: 'reviewer',
       repos: ['acme/kettle'],
       configRepos: ['acme/noslop-rules', 'acme/skills'],
       models: {
-        codex: { secret: 'codex-chatgpt', paths: ['/backend-api/codex/**'] },
+        codex: { secret: 'codex-login', paths: ['/backend-api/codex/**'] },
         claude: {
-          secret: 'claude-setup-token',
+          secret: 'claude-login',
           paths: ['/v1/messages', '/v1/messages/count_tokens'],
         },
       },
@@ -364,7 +364,7 @@ test('it creates the imp with its limits, its grants and its command', async () 
       {
         project: 'reviews',
         name: buildImpName('attempt-1'),
-        image: 'agent',
+        image: 'reviewer',
         memoryMib: 2048,
         maxMemoryMib: 6144,
         backup: false,
@@ -376,10 +376,10 @@ test('it creates the imp with its limits, its grants and its command', async () 
         secret: 'gh-read',
         repos: { owner: 'acme', names: ['kettle', 'noslop-rules', 'skills'] },
       },
-      { secret: 'codex-chatgpt', paths: ['/backend-api/codex/**'] },
-      { secret: 'claude-setup-token', paths: ['/v1/messages', '/v1/messages/count_tokens'] },
+      { secret: 'codex-login', paths: ['/backend-api/codex/**'] },
+      { secret: 'claude-login', paths: ['/v1/messages', '/v1/messages/count_tokens'] },
     ],
-    secretsRead: ['codex-chatgpt'],
+    secretsRead: ['codex-login'],
     argv: [
       'noslop-imp',
       'acme/kettle',
@@ -549,12 +549,12 @@ test('it removes the imps an earlier process left, at start', async () => {
   createNoslopImpHost(
     impd.host,
     {
-      image: 'agent',
+      image: 'reviewer',
       repos: [],
       configRepos: [],
       models: {
-        codex: { secret: 'codex-chatgpt', paths: [] },
-        claude: { secret: 'claude-setup-token', paths: [] },
+        codex: { secret: 'codex-login', paths: [] },
+        claude: { secret: 'claude-login', paths: [] },
       },
       appEnv: {},
     },
