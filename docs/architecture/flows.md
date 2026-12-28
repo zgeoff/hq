@@ -161,9 +161,7 @@ runs the merge again.
 boxxy resumes no session after a timeout, so the retry of a build starts in a fresh clone. The flow
 gives every build of an item the recipe's time limit and the same branch, named from the item's key.
 The builder pushes to that branch as it works, and a retry looks for the branch and its open pull
-request before it starts, then carries on from them. A builder near its limit ends `abandoned`,
-which counts as an attempt, as a timeout does. When the attempts run out, the item holds on the
-build's key, and `boxxy run retry` starts a build that carries on from the same branch.
+request before it starts, then carries on from them.
 
 ## The unresolved end
 
