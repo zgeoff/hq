@@ -223,9 +223,9 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
   No prompt tells an agent to call boxxy to finish or to record evidence.
 - Triage's `accepted` names an item type that builds only from this list: bug, feature,
   improvement, chore, refactor, perf, hillclimb, design and investigation.
-- A review counts only for the head it names, and the review process can't compare that head with
-  the requested one. The flow never sends a build the findings of another head, and puts the head a
-  pass names in the merge's `heads`, where the merge refuses one that isn't current.
+- A review counts only for the head it names, which a push can make newer than the requested one.
+  The flow never sends a build the findings of another head, and puts the head a pass names in the
+  merge's `heads`, where the merge refuses one that isn't current.
 - The first review of a pull request is a full review. Each later round checks only the answers to
   the open findings, except a round that builds changes the owner asked for, which gets a review of
   what changed since the last review that wasn't a re-check.
@@ -236,8 +236,9 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
 
 - **A typed outcome replaces the close-out.** The agent's structured output is checked by the step's
   schema, and the SDK re-prompts on a mismatch.
-- **Review runs the review tool as a command,** as a process through `proc`. The review agent in
-  `rules.yaml` ran one command and judged nothing, and a command needs no session.
+- **Review runs the review tool as a command,** in an imp of its own, through the `noslop-imp`
+  worker. The review agent in `rules.yaml` ran one command and judged nothing, and a command needs no
+  session.
 - **The changed paths come from GitHub,** through the `changed-paths` step.
 
 ## Designer's calls and assumptions
