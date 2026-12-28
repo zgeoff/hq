@@ -1,3 +1,5 @@
+import type { Clock } from '@zgeoff/std';
+
 interface ProbeBounds {
   readonly tries: number;
 
@@ -8,25 +10,19 @@ interface ProbeBounds {
   readonly pauseMs: number;
 }
 
-// Any HTTP status counts as an answer, so a failure is always the error of a try that got none.
 export type ProbeOutcome =
-  | { readonly answered: true }
-  | {
-      readonly answered: false;
-
-      // the error code of the last try, such as ECONNREFUSED, or the error's name, such as
-      // TimeoutError, when it has no code
-      readonly lastFailure: string;
-
-      // from the first try to the end of the last, pauses included
-      readonly waitedMs: number;
-    };
+  | { readonly kind: 'answered' }
+  | { readonly kind: 'no-answer'; readonly lastFailure: string; readonly waitedMs: number };
 
 // A runner that has just joined the tailnet reaches the server only once the tailnet has spread its
 // key, so the first tries can fail. Any HTTP status shows the route is open, a redirect too, so the
 // probe never follows one.
-export async function waitForServerAnswer(url: string, bounds: ProbeBounds): Promise<ProbeOutcome> {
-  const startedAt = performance.now();
+export async function waitForServerAnswer(
+  url: string,
+  bounds: ProbeBounds,
+  clock: Clock,
+): Promise<ProbeOutcome> {
+  const startedAtMs = clock.now();
   let lastFailure = 'no try ran';
 
   for (let attempt = 1; attempt <= bounds.tries; attempt += 1) {
@@ -35,20 +31,19 @@ export async function waitForServerAnswer(url: string, bounds: ProbeBounds): Pro
     if (answer instanceof Response) {
       await answer.body?.cancel();
 
-      return { answered: true };
+      return { kind: 'answered' };
     }
 
     lastFailure = answer;
 
     if (attempt < bounds.tries) {
-      await Bun.sleep(bounds.pauseMs);
+      await clock.sleep(bounds.pauseMs);
     }
   }
 
-  return { answered: false, lastFailure, waitedMs: performance.now() - startedAt };
+  return { kind: 'no-answer', lastFailure, waitedMs: clock.now() - startedAtMs };
 }
 
-// answers the response, or the failure's code when the try got none
 async function readAnswer(url: string, timeoutMs: number): Promise<Response | string> {
   const signal = AbortSignal.timeout(timeoutMs);
 

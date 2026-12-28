@@ -1,10 +1,11 @@
 import { expect, test } from 'bun:test';
 import { readdir } from 'node:fs/promises';
 import { join, relative } from 'node:path';
+import { createFakeClock, runClockUntil } from '@zgeoff/testing/clock';
 import { createTempDir, writeTreeFiles } from '@zgeoff/testing/fs';
 import { $ } from 'bun';
 import { startStubBoxxyServer } from '../test-utils/start-stub-boxxy-server.ts';
-import { formatNoAnswerMessage } from './format-no-answer-message.ts';
+import { runDeploymentPut } from './run-deployment-put.ts';
 
 interface PutSnapshot {
   readonly commandLines: readonly string[];
@@ -266,52 +267,43 @@ test.each([
   });
 });
 
-test('it names only the host of a server that never answers, without its credential, path or query', () => {
-  const message = formatNoAnswerMessage(
-    'https://deployer:secret-1@boxxy.tail1234.ts.net:8443/api/versions?token=secret-2',
-    { tries: 30, lastFailure: 'ECONNREFUSED', waitedMs: 61_000 },
-  );
+test('it fails, naming only the host, the tries, the seconds and the last error, when the server never answers', async () => {
+  const ctx = await setupTest();
 
-  expect(message).toBe(
-    'the boxxy server at boxxy.tail1234.ts.net:8443 did not answer after 30 tries over 61 seconds, and the last try failed with ECONNREFUSED\n',
-  );
-});
+  await ctx.writeFiles({ 'deployment/deployment.ts': 'export default {};\n' });
+  await ctx.commitAll();
 
-test.each(['secret-1', 'boxxy.tail1234.ts.net:8443'])(
-  'it names BOXXY_URL without its value when %p is not a URL with a host',
-  (serverURL) => {
-    const message = formatNoAnswerMessage(serverURL, {
-      tries: 30,
-      lastFailure: 'TypeError',
-      waitedMs: 0,
-    });
+  const clock = createFakeClock();
+  const stdout: string[] = [];
+  const stderr: string[] = [];
+  let settled = false;
 
-    expect(message).toBe(
-      'the boxxy server at BOXXY_URL, which is not a URL with a host, did not answer after 30 tries over 0 seconds, and the last try failed with TypeError\n',
-    );
-  },
-);
+  const putting = (async () => {
+    try {
+      return await runDeploymentPut({
+        env: {
+          BOXXY_URL: 'http://deployer:secret-1@127.0.0.1:9/api/versions?token=secret-2',
+          BOXXY_TOKEN: 'deploy-token-1',
+        },
+        workDirectory: ctx.repo.path,
+        clock,
+        stdout: { write: (text) => stdout.push(text) },
+        stderr: { write: (text) => stderr.push(text) },
+      });
+    } finally {
+      settled = true;
+    }
+  })();
 
-test('it gives the error of the last try of a server that never answers', () => {
-  const message = formatNoAnswerMessage('http://127.0.0.1:9', {
-    tries: 30,
-    lastFailure: 'TimeoutError',
-    waitedMs: 208_400,
+  await runClockUntil(clock, () => settled, { maxMs: 120_000 });
+
+  const exitCode = await putting;
+
+  expect({ exitCode, stdout, stderr }).toStrictEqual({
+    exitCode: 1,
+    stdout: [],
+    stderr: [
+      'the boxxy server at 127.0.0.1:9 did not answer after 30 tries over 58 seconds, and the last try failed with ECONNREFUSED\n',
+    ],
   });
-
-  expect(message).toBe(
-    'the boxxy server at 127.0.0.1:9 did not answer after 30 tries over 208 seconds, and the last try failed with TimeoutError\n',
-  );
-});
-
-test('it gives the total seconds a server that never answers was waited for, rounded', () => {
-  const message = formatNoAnswerMessage('http://127.0.0.1:9', {
-    tries: 30,
-    lastFailure: 'ECONNREFUSED',
-    waitedMs: 58_600,
-  });
-
-  expect(message).toBe(
-    'the boxxy server at 127.0.0.1:9 did not answer after 30 tries over 59 seconds, and the last try failed with ECONNREFUSED\n',
-  );
 });

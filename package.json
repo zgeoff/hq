@@ -96,6 +96,7 @@
     "@zgeoff/oxfmt-config": "catalog:",
     "@zgeoff/oxlint-config": "catalog:",
     "@zgeoff/rig": "catalog:",
+    "@zgeoff/std": "catalog:",
     "@zgeoff/testing": "catalog:",
     "graphql": "catalog:",
     "knip": "catalog:",
@@ -103,6 +104,7 @@
     "msw": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
+    "ts-pattern": "catalog:",
     "tsrs": "catalog:",
     "typescript": "catalog:",
     "zod": "catalog:"
