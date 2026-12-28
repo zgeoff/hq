@@ -1,12 +1,13 @@
 import type { Delivered, Feed } from '@boxxy/kit/server';
+import { toSettledResult } from '@zgeoff/std';
 import { match } from 'ts-pattern';
 import { alertKey } from '../alert-key.ts';
 import { collectClearedItems } from './collect-cleared-items.ts';
 import type { ClearedItem } from './collect-cleared-items.ts';
-import { collectDueAlerts } from './collect-due-alerts.ts';
 import { createBoxxyItems } from './create-boxxy-items.ts';
 import type { BoxxyItems, ItemCall } from './create-boxxy-items.ts';
 import { pickClearAction } from './pick-clear-action.ts';
+import { pickPollPlan } from './pick-poll-plan.ts';
 import { readGrafanaAlerts } from './read-grafana-alerts.ts';
 import type { AlertFeedConfig, AlertFiringPayload } from './types.ts';
 
@@ -23,6 +24,7 @@ export function createAlertFeed(config: AlertFeedConfig): Feed {
         deliver,
         signal: stopped.signal,
         loggedOnce: new Set(),
+        clearsHeld: { reason: null },
         grafanaOutage: createOutageLog(config, {
           down: "can't read Grafana",
           up: 'read Grafana again',
@@ -59,6 +61,9 @@ interface FeedRun {
   readonly loggedOnce: Set<string>;
   readonly grafanaOutage: OutageLog;
   readonly boxxyOutage: OutageLog;
+
+  // why the feed ends and tells no item, or null while it does
+  readonly clearsHeld: { reason: string | null };
 }
 
 const pollIntervalMs = 60_000;
@@ -67,10 +72,16 @@ async function runFeedLoop(run: FeedRun): Promise<void> {
   while (!run.signal.aborted) {
     const startedAtMs = run.config.clock.now();
 
-    await runPoll(run);
+    const polled = await toSettledResult(runPoll(run));
 
     if (run.signal.aborted) {
       return;
+    }
+
+    if (polled.status === 'rejected') {
+      run.config.log(
+        `alert feed: a read failed, which the next read tries again: ${describeError(polled.reason)}`,
+      );
     }
 
     // each poll starts a minute after the last one started, however long that one took
@@ -82,8 +93,17 @@ async function runFeedLoop(run: FeedRun): Promise<void> {
 }
 
 // One read of Grafana: files each alert that has fired long enough, then ends or tells each open
-// item whose alert no longer fires. A failed read acts on no item.
+// item whose alert no longer fires. The feed lists the live items before it reads Grafana, so an
+// item filed after the read began is never one it ends. A failed read acts on no item.
 async function runPoll(run: FeedRun): Promise<void> {
+  const live = await run.boxxy.listLive();
+
+  if (live.kind === 'failed') {
+    run.boxxyOutage.noteDown(live.reason);
+  } else {
+    run.boxxyOutage.noteUp();
+  }
+
   const read = await readGrafanaAlerts(run.config, run.signal);
 
   if (read.kind === 'unreachable') {
@@ -96,15 +116,15 @@ async function runPoll(run: FeedRun): Promise<void> {
 
   run.grafanaOutage.noteUp();
 
-  run.config.log(
-    `alert feed: read Grafana, ${read.alerts.length + read.skipped.length + read.held.length} agent alerts firing`,
-  );
+  const plan = pickPollPlan(read, run.config.clock.now());
 
-  for (const skipped of read.skipped) {
-    logOnce(run, `alert feed: can't file ${skipped.key ?? 'an alert'}: ${skipped.reason}`);
+  run.config.log(`alert feed: read Grafana, ${plan.firing} agent alerts firing`);
+
+  for (const line of plan.skipLines) {
+    logOnce(run, line);
   }
 
-  for (const alert of collectDueAlerts(read.alerts, run.config.clock.now())) {
+  for (const alert of plan.due) {
     if (run.signal.aborted) {
       return;
     }
@@ -112,18 +132,21 @@ async function runPoll(run: FeedRun): Promise<void> {
     await deliverAlert(run, alert);
   }
 
-  // an alert with no key could be any item's, so no item reads as cleared until it has one
-  if (read.skipped.some((skipped) => skipped.key === null)) {
+  const holdReason = plan.clears.kind === 'hold' ? plan.clears.reason : null;
+
+  noteClearsHeld(run, holdReason);
+
+  if (plan.clears.kind === 'hold' || live.kind !== 'done') {
     return;
   }
 
-  const firingKeys = new Set([
-    ...read.alerts.map((alert) => alertKey.build(alert)),
-    ...read.skipped.map((skipped) => skipped.key).filter((key) => key !== null),
-    ...read.held,
-  ]);
+  for (const cleared of collectClearedItems(live.value, plan.clears.firingKeys)) {
+    if (run.signal.aborted) {
+      return;
+    }
 
-  await runClears(run, firingKeys);
+    await runClear(run, cleared);
+  }
 }
 
 function logOnce(run: FeedRun, line: string): void {
@@ -153,28 +176,19 @@ async function deliverAlert(run: FeedRun, alert: AlertFiringPayload): Promise<vo
     .exhaustive();
 }
 
-async function runClears(run: FeedRun, firingKeys: ReadonlySet<string>): Promise<void> {
-  const live = await run.boxxy.listLive();
-
-  if (live.kind === 'failed') {
-    run.boxxyOutage.noteDown(live.reason);
-
-    return;
+// Logs once when clears stop, with the reason, and once when they start again.
+function noteClearsHeld(run: FeedRun, reason: string | null): void {
+  if (reason !== null && run.clearsHeld.reason === null) {
+    run.config.log(
+      `alert feed: ends or tells no item until the next read with every key: ${reason}`,
+    );
   }
 
-  if (live.kind === 'ended') {
-    return;
+  if (reason === null && run.clearsHeld.reason !== null) {
+    run.config.log('alert feed: ends and tells items again, because every firing alert has a key');
   }
 
-  run.boxxyOutage.noteUp();
-
-  for (const cleared of collectClearedItems(live.value, firingKeys)) {
-    if (run.signal.aborted) {
-      return;
-    }
-
-    await runClear(run, cleared);
-  }
+  run.clearsHeld.reason = reason;
 }
 
 const closeReason = 'Its alert stopped firing in Grafana before a run started.';
@@ -225,6 +239,10 @@ function logOutcome(run: FeedRun, item: string, call: ItemCall<unknown>, done: s
   }
 
   logFailure(run, item, call);
+}
+
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 interface OutageLines {

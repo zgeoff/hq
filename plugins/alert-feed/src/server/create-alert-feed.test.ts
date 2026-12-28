@@ -70,13 +70,15 @@ function setupTest() {
       return running;
     },
 
-    // waits until the feed has read Grafana this many times and sleeps until its next read
+    // waits until the feed has read Grafana this many times and sleeps until its next read, with no
+    // call's deadline left
     waitForReads: (count: number) =>
       waitFor(() => {
         expect({
           reads: countGrafanaReads(),
-          sleeping: clock.readNextDueMs() !== null,
-        }).toStrictEqual({ reads: count, sleeping: true });
+          pending: clock.countPending(),
+          nextDueMs: clock.readNextDueMs(),
+        }).toStrictEqual({ reads: count, pending: 1, nextDueMs: clock.now() + 60_000 });
       }),
 
     // lets the minute until the next read pass
@@ -460,10 +462,10 @@ test("it logs a boxxy that refuses the feed's token, and closes nothing", async 
 
   expect({ logged: ctx.logged, live: readBoxxyItem(key).live }).toStrictEqual({
     logged: [
-      'alert feed: read Grafana, 0 agent alerts firing',
       expect.stringMatching(
         /^alert feed: can't list boxxy's items, which the next read tries again: /u,
       ),
+      'alert feed: read Grafana, 0 agent alerts firing',
     ],
     live: true,
   });

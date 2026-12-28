@@ -22,7 +22,7 @@ test.each([
     generatorURL: 'https://grafana.example.test/alerting/grafana/cronjobstale/view',
   };
 
-  const due = collectDueAlerts([alert], Date.parse('2026-12-20T04:10:00.000Z'));
+  const expected = row.isDue ? [alert] : [];
 
-  expect(due.length === 1).toBe(row.isDue);
+  expect(collectDueAlerts([alert], Date.parse('2026-12-20T04:10:00.000Z'))).toStrictEqual(expected);
 });
