@@ -28,8 +28,13 @@ that broke it, whichever gets main passing sooner.
 - Run the failed jobs' commands yourself before you finish, where your machine can run them.
 - When only main can run a failed job, say so in your evidence, with what you checked instead, and
   end with \`built\`. The next run on main tests the fix.
-- When an open pull request already fixes this, or main passes again and you find nothing to fix,
-  end with \`blocked\` and say so.
+- When an open pull request by the \`zgeoff-agents\` app already fixes this, take it over: work on its
+  branch, fix what holds it up, such as a red check, a conflict or an open finding, and end with
+  \`built\`, naming that pull request.
+- When a person's open pull request already fixes this, or main passes again and you find nothing to
+  fix, end with \`blocked\` and say so.
+- boxxy asks the owner nothing about this bug. When you end with \`blocked\`, or when your fix can't
+  merge, the bug ends, and the next failed run on main files a new one.
 `;
 
   const body = ctx.renderBody(
@@ -66,8 +71,13 @@ that broke it, whichever gets main passing sooner.
 - Run the failed jobs' commands yourself before you finish, where your machine can run them.
 - When only main can run a failed job, say so in your evidence, with what you checked instead, and
   end with \`built\`. The next run on main tests the fix.
-- When an open pull request already fixes this, or main passes again and you find nothing to fix,
-  end with \`blocked\` and say so.
+- When an open pull request by the \`zgeoff-agents\` app already fixes this, take it over: work on its
+  branch, fix what holds it up, such as a red check, a conflict or an open finding, and end with
+  \`built\`, naming that pull request.
+- When a person's open pull request already fixes this, or main passes again and you find nothing to
+  fix, end with \`blocked\` and say so.
+- boxxy asks the owner nothing about this bug. When you end with \`blocked\`, or when your fix can't
+  merge, the bug ends, and the next failed run on main files a new one.
 `;
 
   const body = ctx.renderBody(workflowFailing.payload.parse({ ...payload, lastPassingSHA: null }));

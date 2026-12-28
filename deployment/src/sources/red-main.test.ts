@@ -37,6 +37,7 @@ test('it files one urgent bug for a failing main.yml, with its key, title, body 
         acceptance: [
           'The cause of each failed job is fixed or reverted, and the pull request shows the proof or says why only main can show it.',
         ],
+        endsUnresolved: true,
       },
     },
   ]);
@@ -63,7 +64,11 @@ test("it files fields that fit the bug item type's input", () => {
     payload: workflowFailing.payload.parse(row),
   });
 
-  expect(bug.schema.parse(filings[0]?.fields)).toMatchObject({ repo: 'wren/kite', urgent: true });
+  expect(bug.schema.parse(filings[0]?.fields)).toMatchObject({
+    repo: 'wren/kite',
+    urgent: true,
+    endsUnresolved: true,
+  });
 });
 
 test('it files nothing for a row of another workflow', () => {
