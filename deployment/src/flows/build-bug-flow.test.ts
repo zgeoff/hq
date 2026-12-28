@@ -808,7 +808,7 @@ test('it runs a fixes review of the new head after review findings sent the buil
       kind: 'start',
       key: 'review/2',
       step: 'review',
-      recipe: 'review-noslop-v1',
+      recipe: 'review-noslop-v2',
       state: 'wanted',
       input: {
         pullRequest: { repo: 'example/notes', number: 12 },

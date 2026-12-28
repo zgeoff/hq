@@ -94,7 +94,7 @@ Each agent recipe runs on [the atc worker](../../architecture/atc.md#the-atc-wor
 | `investigation-v3` | `design`        | atc    | opus, medium | 2        | 60 min  |
 | `build-<type>-v2`  | `build`         | atc    | opus, medium | 2        | 60 min  |
 | `audit-v1`         | `audit`         | atc    | opus, medium | 2        | 90 min  |
-| `review-noslop-v1` | `review`        | `proc` | none         | 2        | 45 min  |
+| `review-noslop-v2` | `review`        | `noslop-imp` | none         | 2        | 45 min  |
 | `changed-paths-v1` | `changed-paths` | `fn`   | none         | 2        | 5 min   |
 | `merge-squash-v1`  | `merge`         | `fn`   | none         | 2        | 30 min  |
 
@@ -135,7 +135,7 @@ End with the step's outcome as structured output in place of the close-out. Drop
 | the six `build-<type>-v1` prompts           | `build`, `build-<type>-v2`   | `evidence`, `openItems` and `friction` are fields of `built`. `findings` arrive as an input field on a send-back.    |
 | `design-attended-v1` and `plan-attended-v1` | none                         | The owner runs them in his own session, outside boxxy. boxxy sends `designWanted` with the prompt and awaits `attendedDesign`. |
 | `merge-v1`                                  | none                         | `@boxxy/github`'s `merge` step merges, and its recipe and the flow hold the merge rules.                             |
-| `review-run`                                | none                         | The noslop review process replaces it.                                                                               |
+| `review-run`                                | none                         | The `noslop-imp` worker replaces it.                                                                                |
 | none                                        | `audit`, `audit-v1`          | A new prompt, after the first build. It loads the audit skill that the input names.                                  |
 
 `build-feature-v1` splits in two: `build-feature-v2` builds a feature from the design its flow's

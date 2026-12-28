@@ -399,9 +399,10 @@ recipe's `tools` set each session's tool inventory. Keep each recipe's prompt as
 renders the step's input into the prompt as JSON, through `{{ input }}`. The skills come from the
 skills source and commit that the deployment's settings pin for the `boxxy-atc` plug-in.
 
-The review runs on `proc(noslopReview)`, the changed paths on `fn(changedPaths)`, and the merge on
-`@boxxy/github`'s `merge-job` with a squash. Give a recipe a new name for any change to its prompt,
-its parts or its settings, so the record ties each attempt to the text it ran.
+The review runs on the `noslop-imp` worker, in
+[an imp of its own](./plugins.md#the-review-in-an-imp), the changed paths on `fn(changedPaths)`, and
+the merge on `@boxxy/github`'s `merge-job` with a squash. Give a recipe a new name for any change to
+its prompt, its parts or its settings, so the record ties each attempt to the text it ran.
 
 ## Limits and pools
 

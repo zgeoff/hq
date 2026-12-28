@@ -63,7 +63,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
     recipes: {
       design: designV3,
       build: buildRecipe,
-      review: reviewNoslopV1,
+      review: reviewNoslopV2,
       changedPaths: changedPathsV1,
       merge: mergeSquashV1,
     },

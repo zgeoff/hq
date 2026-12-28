@@ -29,7 +29,7 @@ flowchart LR
   source[schedules] --> boxxy
   boxxy -->|"evaluates"| flows[flows in this repo]
   boxxy -->|"atc worker"| atc[atc: Claude Code in an imp]
-  boxxy -->|"review process"| noslop[noslop]
+  boxxy -->|"noslop-imp worker"| noslop[noslop in an imp]
   boxxy -->|"merge step"| github["@boxxy/github"]
   boxxy -->|"atc reporter"| stu
   boxxy -->|"pepys sink"| pepys[pepys]
@@ -53,7 +53,7 @@ deployment/            the bundle that `boxxy build` builds and the deploy job p
   test/                flow tests on `@boxxy/testing`, with pulled histories as fixtures
 plugins/
   atc/                 @zgeoff/boxxy-atc: the atc worker and the atc reporter
-  noslop/              @zgeoff/boxxy-noslop: the review process
+  noslop/              @zgeoff/boxxy-noslop: the review worker and process
   paths/               @zgeoff/boxxy-paths: the changed-paths function
   imp-auth/            @zgeoff/boxxy-imp-auth: the imp caller proof
   passkey/             @zgeoff/boxxy-passkey: the passkey door
@@ -99,7 +99,7 @@ repo's main breaks, as [the red-main source](../../architecture/flows.md#the-red
 - An attended design phase and its seat become a `designWanted` report and an `attendedDesign` message.
 - `merge.signoff` path rules become the owner-held path list and the go-ahead in the flow.
 - The merge job and `merge.forge` become `@boxxy/github`'s `merge` step.
-- `review-run` and the server's review gate become the `review` step on the noslop review process.
+- `review-run` and the server's review gate become the `review` step on noslop's `noslop-imp` worker.
 - Each prompt in `prompts/` becomes a recipe's prompt, as
   [where each prompt goes](./steps.md#where-each-prompt-goes) maps.
 - `boxxy attempt evidence` and the close-outs become fields of each step's outcome.
