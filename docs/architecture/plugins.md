@@ -106,7 +106,7 @@ the next round reviews the head again.
 The `noslop-imp` worker serves the same step with the same outcomes, and runs each attempt's review
 in an imp of its own. The pull request's content is untrusted, so the imp holds no credential: impd
 keeps the model and GitHub secrets on its host, and its broker adds them to the requests each grant
-allows. The GitHub secret reads and writes nothing, and the imp has no egress of its own.
+allows. The GitHub secret can only read. The imp has no egress of its own.
 
 ```mermaid
 flowchart LR
@@ -127,10 +127,10 @@ are granted, so a change of adapter in noslop's config needs no new server confi
 
 The server reaches impd with a token that manages the `reviews` project and can grant three secrets:
 a read-only GitHub App secret named `gh-read`, and one for each model. The imp's image holds `git`,
-`noslop` and both model adapters' CLIs. Codex's grant starts as the paths a full review passed with,
-all under `/backend-api`: `codex/**`, `wham/accounts/check`, `wham/settings/user`,
-`wham/statsig/bootstrap`, `ps/mcp`, `ps/plugins/installed` and `ps/plugins/suggested/codex`.
-Claude's grant holds `/v1/messages` and `/v1/messages/count_tokens`.
+`noslop` and both model adapters' CLIs. Codex's grant holds these paths, all under `/backend-api`:
+`codex/**`, `wham/accounts/check`, `wham/settings/user`, `wham/statsig/bootstrap`, `ps/mcp`,
+`ps/plugins/installed` and `ps/plugins/suggested/codex`. Claude's grant holds `/v1/messages` and
+`/v1/messages/count_tokens`.
 
 ### The result
 

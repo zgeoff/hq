@@ -44,6 +44,8 @@ export interface ImpProcess {
 }
 
 export interface ListedImp {
+  // impd's own ID of the imp, which a later imp of the same name doesn't share
+  readonly id: string;
   readonly project: string | null;
   readonly name: string;
 }
@@ -61,6 +63,7 @@ export interface ImpHost {
   readonly startCommand: (imp: string, command: ImpCommand) => Promise<ImpCall<ImpProcess>>;
   readonly listImps: () => Promise<ImpCall<readonly ListedImp[]>>;
 
-  // an imp that is already gone is removed
-  readonly removeImp: (imp: string) => Promise<ImpCall<null>>;
+  // An imp that is already gone is removed. With an `id`, only the imp of that ID goes, and an imp
+  // that has since taken its name stays.
+  readonly removeImp: (imp: string, id?: string) => Promise<ImpCall<null>>;
 }

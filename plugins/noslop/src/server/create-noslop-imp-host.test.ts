@@ -704,3 +704,74 @@ test('it spares an imp whose attempt starts while a sweep is removing another', 
 
   expect([...ctx.impd.imps]).toStrictEqual([ctx.imp]);
 });
+
+test('it keeps the imp of an attempt that starts while a sweep is removing the one it replaces', async () => {
+  const ctx = setupTest();
+
+  // the first sweep has ended once it schedules the next
+  await waitFor(() => {
+    invariant(ctx.clock.countPending() === 1, 'the next sweep is not scheduled');
+  });
+
+  ctx.impd.addImp(ctx.imp);
+
+  const release = ctx.impd.holdCalls('removeImp');
+
+  ctx.clock.advance(10 * 60 * 1000);
+
+  await waitFor(() => {
+    invariant(ctx.impd.removalsAsked.length === 1, 'the sweep has not asked for a removal');
+  });
+
+  // later removals answer at once, while the sweep's own still waits
+  ctx.impd.holdCalls('removeImp')();
+
+  await ctx.startReview(buildMockReviewStart());
+
+  release();
+
+  await waitFor(() => {
+    invariant(ctx.clock.countPending() === 1, 'the sweep has not ended');
+  });
+
+  expect([...ctx.impd.imps]).toStrictEqual([ctx.imp]);
+});
+
+test('it fails a forget when the imp of a start still going stays, and removes it when sent again', async () => {
+  const ctx = setupTest();
+  const attempt = { attemptId: 'attempt-1', session: 'attempt-1' };
+  const release = ctx.impd.holdCalls('createImp');
+  const started = ctx.port.start(buildMockReviewStart());
+
+  // the start asks for one removal before it creates the imp
+  await waitFor(() => {
+    invariant(ctx.impd.removalsAsked.length === 1, 'the start has not reached its create');
+  });
+
+  const forgotten = toSettledResult(ctx.port.forget(attempt));
+
+  await waitFor(() => {
+    invariant(ctx.impd.removalsAsked.length === 2, 'the forget has not asked for a removal');
+  });
+
+  ctx.impd.failCalls('removeImp', 'refused', 'impd said no');
+
+  release();
+
+  const refused = await forgotten;
+
+  await started;
+
+  ctx.impd.restoreCalls('removeImp');
+
+  const resent = await ctx.port.forget(attempt);
+
+  expect({ refused, resent, imps: [...ctx.impd.imps] }).toStrictEqual({
+    refused: {
+      status: 'rejected',
+      reason: new Error(`could not remove the imp ${ctx.imp}: impd said no`),
+    },
+    resent: 'forgotten',
+    imps: [],
+  });
+});

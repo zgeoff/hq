@@ -10,6 +10,7 @@ import { buildMockNoslopResult } from '../test-utils/build-mock-noslop-result.ts
 import { buildMockReviewStart } from '../test-utils/build-mock-review-start.ts';
 import { createFakeSpawn } from '../test-utils/create-fake-spawn.ts';
 import { buildImpName } from './build-imp-name.ts';
+import { createImpzImpHost } from './create-impz-imp-host.ts';
 import { noslop } from './noslop.ts';
 
 // A real impd on stand-ins, holding the three secrets an install grants. GitHub and the token
@@ -343,4 +344,29 @@ test('it starts an attempt whose imp an earlier process left in impd', async () 
   const outcome = await ctx.port.start(buildMockReviewStart());
 
   expect(outcome).toMatchObject({ kind: 'started' });
+});
+
+test('it counts an imp that another has replaced as removed, and keeps the other', async () => {
+  const ctx = await setupTest();
+
+  const host = createImpzImpHost(
+    { url: ctx.impd.url, token: TEST_TOKEN },
+    { clock: ctx.clock, fetch },
+  );
+
+  const created = await ctx.impd.client.imps.create({
+    name: 'rv-1',
+    project: 'reviews',
+    image: 'reviewer',
+  });
+
+  await ctx.impd.client.operations.wait({ id: created.id });
+
+  const removal = await host.removeImp('reviews/rv-1', '00000000-0000-4000-8000-000000000000');
+  const imps = await ctx.impd.client.imps.list();
+
+  expect({ removal, names: imps.map((imp) => imp.name) }).toStrictEqual({
+    removal: { kind: 'done', value: null },
+    names: ['rv-1'],
+  });
 });

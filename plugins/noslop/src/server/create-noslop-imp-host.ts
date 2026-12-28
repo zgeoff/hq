@@ -77,8 +77,8 @@ export function createNoslopImpHost(
   const attempts = new Map<string, Attempt>();
 
   // A removal that fails leaves the imp to the next sweep.
-  const removeImp = async (name: string): Promise<ImpCall<null>> => {
-    const removal = await impHost.removeImp(`${project}/${name}`);
+  const removeImp = async (name: string, id?: string): Promise<ImpCall<null>> => {
+    const removal = await impHost.removeImp(`${project}/${name}`, id);
 
     if (removal.kind !== 'done') {
       dependencies.log(
@@ -106,11 +106,9 @@ export function createNoslopImpHost(
     }
 
     // read after the list, because an attempt is live from before its imp exists
-    for (const name of collectStrayImps(listed.value, project, collectLiveImps())) {
-      // an attempt of this name can start while an earlier removal waits
-      if (!collectLiveImps().has(name)) {
-        await removeImp(name);
-      }
+    for (const stray of collectStrayImps(listed.value, project, collectLiveImps())) {
+      // an attempt can take this name at any time, so the removal names the listed imp by its ID
+      await removeImp(stray.name, stray.id);
     }
   };
 
@@ -362,23 +360,34 @@ export function createNoslopImpHost(
     },
 
     forget: async (hosted) => {
-      const attempt = attempts.get(hosted.attemptId);
-      const removal = attempt === undefined ? null : await stopAttempt(attempt);
+      const start = starts.get(hosted.attemptId);
 
-      // a start still going could make the imp again after its removal
-      await starts.get(hosted.attemptId);
+      if (start === undefined) {
+        return 'absent';
+      }
+
+      const attempt = attempts.get(hosted.attemptId);
+
+      if (attempt !== undefined) {
+        await stopAttempt(attempt);
+      }
+
+      // a start still going can make the imp after that removal, so the last one follows its end
+      await start;
+
+      const imp = buildImpName(hosted.attemptId);
+
+      const removal = await removeImp(imp);
 
       // boxxy sends a forget that throws again, so it never answers for an imp still there
-      if (removal !== null && removal.kind !== 'done') {
-        throw new Error(
-          `could not remove the imp ${project}/${buildImpName(hosted.attemptId)}: ${removal.reason}`,
-        );
+      if (removal.kind !== 'done') {
+        throw new Error(`could not remove the imp ${project}/${imp}: ${removal.reason}`);
       }
 
       attempts.delete(hosted.attemptId);
       starts.delete(hosted.attemptId);
 
-      return attempt === undefined ? 'absent' : 'forgotten';
+      return 'forgotten';
     },
   };
 }

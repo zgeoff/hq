@@ -33,6 +33,7 @@ type FakeMethod = keyof ImpHost;
 // An impd in memory. It keeps the imps it holds as `<project>/<name>`, and records each call.
 export function createFakeImpHost() {
   const imps = new Set<string>();
+  const ids = new Map<string, string>();
 
   const created: ImpSpec[] = [];
   const grants: { readonly imp: string; readonly grant: ImpGrant }[] = [];
@@ -45,6 +46,15 @@ export function createFakeImpHost() {
   const holds = new Map<FakeMethod, Promise<void>>();
 
   let account: string | null = 'account-kettle';
+  let nextID = 0;
+
+  // each imp gets an ID of its own, a second one of a name included
+  const addImp = (imp: string): void => {
+    nextID += 1;
+
+    imps.add(imp);
+    ids.set(imp, `imp-${nextID}`);
+  };
 
   const answerCall = async <Value>(
     method: FakeMethod,
@@ -73,7 +83,8 @@ export function createFakeImpHost() {
 
       return answerCall('createImp', () => {
         created.push(spec);
-        imps.add(`${spec.project}/${spec.name}`);
+
+        addImp(`${spec.project}/${spec.name}`);
 
         return null;
       });
@@ -97,14 +108,14 @@ export function createFakeImpHost() {
         [...imps].map((imp) => {
           const [project = '', name = ''] = imp.split('/');
 
-          return { project, name };
+          return { id: ids.get(imp) ?? '', project, name };
         }),
       ),
-    removeImp: (imp) => {
+    removeImp: (imp, id) => {
       removalsAsked.push(imp);
 
       return answerCall('removeImp', () => {
-        if (imps.delete(imp)) {
+        if ((id === undefined || ids.get(imp) === id) && imps.delete(imp)) {
           removed.push(imp);
         }
 
@@ -127,9 +138,7 @@ export function createFakeImpHost() {
     removalsAsked,
     secretsRead,
 
-    addImp: (imp: string): void => {
-      imps.add(imp);
-    },
+    addImp,
     setAccount: (next: string | null): void => {
       account = next;
     },

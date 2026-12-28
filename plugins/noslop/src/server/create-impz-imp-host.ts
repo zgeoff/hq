@@ -147,15 +147,15 @@ export function createImpzImpHost(
       runCall(async (signal) => {
         const imps = await client.imps.list(undefined, { signal });
 
-        return imps.map((imp) => ({ project: imp.project ?? null, name: imp.name }));
+        return imps.map((imp) => ({ id: imp.id, project: imp.project ?? null, name: imp.name }));
       }),
 
-    removeImp: (imp) =>
+    removeImp: (imp, id) =>
       runCall(async (signal) => {
         try {
-          await client.imps.remove({ name: imp }, { signal });
+          await client.imps.remove({ name: imp, ...(id !== undefined && { id }) }, { signal });
         } catch (error) {
-          if (readErrorCode(error) !== 'NOT_FOUND') {
+          if (readErrorCode(error) !== 'NOT_FOUND' && !isReplacedImp(error)) {
             throw error;
           }
         }
@@ -203,4 +203,11 @@ function readImpFailure(error: unknown): ImpCall<never> {
 
 function readErrorCode(error: unknown): string | undefined {
   return isRecord(error) && typeof error['code'] === 'string' ? error['code'] : undefined;
+}
+
+// impd's refusal to remove an imp by an ID that its name no longer has
+function isReplacedImp(error: unknown): boolean {
+  return (
+    error instanceof ORPCError && isRecord(error.data) && error.data['reason'] === 'id_changed'
+  );
 }

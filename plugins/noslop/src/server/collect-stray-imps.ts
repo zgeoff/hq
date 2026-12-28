@@ -5,8 +5,6 @@ export function collectStrayImps(
   imps: readonly ListedImp[],
   project: string,
   live: ReadonlySet<string>,
-): string[] {
-  return imps
-    .filter((imp) => imp.project === project && !live.has(imp.name))
-    .map((imp) => imp.name);
+): ListedImp[] {
+  return imps.filter((imp) => imp.project === project && !live.has(imp.name));
 }

@@ -34,7 +34,8 @@ List the plug-in in the deployment, and run the review with a recipe on `noslopI
 import { noslopImp, noslopPlugin, noslopReview, review } from '@zgeoff/boxxy-noslop';
 ```
 
-Add each one's server side to the server install's plug-ins:
+Add each one's server side to the plug-ins your server install already has. For the process, add its
+body to the processes your process worker already runs:
 
 ```ts
 import { startServer } from '@boxxy/server';
@@ -51,11 +52,11 @@ const imps = noslop(
 // for `proc(noslopReview)`; `noslopEnv` also holds the adapter's sign-in
 const noslopReviewBody = buildNoslopReviewBody({ env: noslopEnv }, { spawn });
 const proc = workerProcess(
-  { root: processRoot, processes: [noslopReviewBody] },
+  { root: processRoot, processes: [...processes, noslopReviewBody] },
   { clock, spawn, gitEnv },
 );
 
-const server = await startServer({ ...parts, plugins: [imps, proc] });
+const server = await startServer({ ...parts, plugins: [...plugins, imps, proc] });
 ```
 
 ## Documentation

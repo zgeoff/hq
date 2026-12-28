@@ -13,8 +13,22 @@ test('it lists the imps it holds, and not a removed one', async () => {
 
   expect(listed).toStrictEqual({
     kind: 'done',
-    value: [{ project: 'shop', name: 'web' }],
+    value: [{ id: 'imp-2', project: 'shop', name: 'web' }],
   });
+});
+
+test('it keeps an imp that took the name of the one a removal names by ID', async () => {
+  const fake = createFakeImpHost();
+
+  fake.addImp('reviews/rv-1');
+
+  await fake.host.removeImp('reviews/rv-1');
+
+  fake.addImp('reviews/rv-1');
+
+  await fake.host.removeImp('reviews/rv-1', 'imp-1');
+
+  expect([...fake.imps]).toStrictEqual(['reviews/rv-1']);
 });
 
 test('it answers each call of a failed method with the failure', async () => {
