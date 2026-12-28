@@ -51,7 +51,7 @@ const imps = noslop(
     },
     appEnv, // `PATH` and the App's keys
   },
-  { clock, fetch, spawn },
+  { clock, fetch, spawn, log: console.log },
 );
 ```
 

@@ -107,7 +107,7 @@ async function setupTest() {
       },
       appEnv: { PATH: '/opt/noslop/bin', NOSLOP_GITHUB_APP_PRIVATE_KEY: 'app-key' },
     },
-    { clock, fetch, spawn: spawn.spawn },
+    { clock, fetch, spawn: spawn.spawn, log: () => null },
   );
 
   // the first sweep has ended once it schedules the next

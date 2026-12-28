@@ -30,6 +30,17 @@ test('it answers each call of a failed method with the failure', async () => {
   });
 });
 
+test('it answers a method again once it is restored', async () => {
+  const fake = createFakeImpHost();
+
+  fake.failCalls('listImps', 'refused', 'no grant');
+  fake.restoreCalls('listImps');
+
+  const listed = await fake.host.listImps();
+
+  expect(listed).toStrictEqual({ kind: 'done', value: [] });
+});
+
 test('it ends a command with what the test says it printed', async () => {
   const fake = createFakeImpHost();
 

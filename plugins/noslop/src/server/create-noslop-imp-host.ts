@@ -34,6 +34,9 @@ export interface NoslopImpHostConfig {
 export interface NoslopImpHostDependencies {
   readonly clock: Pick<Clock, 'now' | 'schedule'>;
   readonly spawn: WorkerProcessDependencies['spawn'];
+
+  // takes each line about an imp the worker could not list or remove
+  readonly log: (message: string) => void;
 }
 
 // what the worker keeps of an attempt, from before its imp exists
@@ -74,8 +77,16 @@ export function createNoslopImpHost(
   const attempts = new Map<string, Attempt>();
 
   // A removal that fails leaves the imp to the next sweep.
-  const removeImp = async (name: string): Promise<void> => {
-    await impHost.removeImp(`${project}/${name}`);
+  const removeImp = async (name: string): Promise<ImpCall<null>> => {
+    const removal = await impHost.removeImp(`${project}/${name}`);
+
+    if (removal.kind !== 'done') {
+      dependencies.log(
+        `noslop-imp: could not remove the imp ${project}/${name}: ${removal.reason}`,
+      );
+    }
+
+    return removal;
   };
 
   const collectLiveImps = (): ReadonlySet<string> =>
@@ -89,6 +100,8 @@ export function createNoslopImpHost(
     const listed = await impHost.listImps();
 
     if (listed.kind !== 'done') {
+      dependencies.log(`noslop-imp: could not list the imps to sweep: ${listed.reason}`);
+
       return;
     }
 
@@ -308,7 +321,12 @@ export function createNoslopImpHost(
     writeReading(attempt, { kind: 'failed', reason: stoppedReason, usage: unavailable });
     attempt.command?.close();
 
-    await removeImp(attempt.imp);
+    const removal = await removeImp(attempt.imp);
+
+    // a stop or a forget that throws is sent again, so it never answers for an imp still there
+    if (removal.kind !== 'done') {
+      throw new Error(`could not remove the imp ${project}/${attempt.imp}: ${removal.reason}`);
+    }
   };
 
   return {

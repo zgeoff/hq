@@ -148,10 +148,11 @@ takes effect until the post starts, and a review already being posted still post
 The worker keeps its attempts in memory, so after a restart each one reads `gone` and boxxy runs it
 again. The reviews' impd project holds nothing but these imps, so the worker removes every imp there
 that no live attempt names, when it starts and then at intervals. That sweep is what ends an imp
-that a restart or a late create left behind, because impd never expires one. While the server is
-down, a taken-over imp can keep spending on the model accounts, up to their limits. An impd that is
-out of reach or out of room returns the attempt, which spends none of the recipe's attempts, so
-reviews wait for impd.
+that a restart or a late create left behind, because impd never expires one. The worker logs a
+removal that impd doesn't take, and a later sweep tries it again. A stop or a forget then fails, so
+boxxy sends it again. While the server is down, a taken-over imp can keep spending on the model
+accounts, up to their limits. An impd that is out of reach or out of room returns the attempt, which
+spends none of the recipe's attempts, so reviews wait for impd.
 
 ## The changed-paths function
 

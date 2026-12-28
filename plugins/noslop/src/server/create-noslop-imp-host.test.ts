@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { Reading, StartRequest } from '@boxxy/model';
+import { toSettledResult } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
 import { createFakeClock } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';
@@ -16,6 +17,7 @@ function setupTest() {
   const impd = createFakeImpHost();
   const noslop = createFakeSpawn();
   const clock = createFakeClock({ startMs: 1000 });
+  const logs: string[] = [];
 
   const port = createNoslopImpHost(
     impd.host,
@@ -32,7 +34,7 @@ function setupTest() {
       },
       appEnv: { PATH: '/opt/noslop/bin', NOSLOP_GITHUB_APP_PRIVATE_KEY: 'app-key' },
     },
-    { clock, spawn: noslop.spawn },
+    { clock, spawn: noslop.spawn, log: (message) => logs.push(message) },
   );
 
   noslop.setExit('check', {
@@ -46,6 +48,7 @@ function setupTest() {
     impd,
     noslop,
     clock,
+    logs,
     port,
     imp,
 
@@ -558,7 +561,7 @@ test('it removes the imps an earlier process left, at start', async () => {
       },
       appEnv: {},
     },
-    { clock: createFakeClock(), spawn: createFakeSpawn().spawn },
+    { clock: createFakeClock(), spawn: createFakeSpawn().spawn, log: () => null },
   );
 
   await waitFor(() => {
@@ -566,4 +569,73 @@ test('it removes the imps an earlier process left, at start', async () => {
   });
 
   expect(impd.removed).toStrictEqual(['reviews/rv-earlier']);
+});
+
+test.each<['stop' | 'forget', 'stopped' | 'forgotten']>([
+  ['stop', 'stopped'],
+  ['forget', 'forgotten'],
+])(
+  'it fails a %s whose removal impd refuses, and removes the imp when sent again',
+  async (call, answer) => {
+    const ctx = setupTest();
+    const attempt = { attemptId: 'attempt-1', session: 'attempt-1' };
+
+    await ctx.startReview(buildMockReviewStart());
+
+    ctx.impd.failCalls('removeImp', 'refused', 'impd said no');
+
+    const refused = await toSettledResult(ctx.port[call](attempt));
+
+    ctx.impd.restoreCalls('removeImp');
+
+    const resent = await ctx.port[call](attempt);
+
+    expect({ refused, resent, imps: [...ctx.impd.imps], logs: ctx.logs }).toStrictEqual({
+      refused: {
+        status: 'rejected',
+        reason: new Error(`could not remove the imp ${ctx.imp}: impd said no`),
+      },
+      resent: answer,
+      imps: [],
+
+      // the run's own removal, after the stop closes its command, logs the same line
+      logs: expect.arrayContaining([
+        `noslop-imp: could not remove the imp ${ctx.imp}: impd said no`,
+      ]),
+    });
+  },
+);
+
+test('it logs an imp it could not remove at the end of a review', async () => {
+  const ctx = setupTest();
+
+  const command = await ctx.startReview(buildMockReviewStart());
+
+  ctx.impd.failCalls('removeImp', 'unavailable', 'impd is away');
+  command.end({ stdout: buildMockNoslopResult() });
+
+  const reading = await ctx.waitForEnd();
+
+  expect({ reading, logs: ctx.logs }).toMatchObject({
+    reading: { outcome: 'passed' },
+    logs: [`noslop-imp: could not remove the imp ${ctx.imp}: impd is away`],
+  });
+});
+
+test('it logs a sweep that cannot list the imps', async () => {
+  const ctx = setupTest();
+
+  // the first sweep has ended once it schedules the next
+  await waitFor(() => {
+    invariant(ctx.clock.countPending() === 1, 'the next sweep is not scheduled');
+  });
+
+  ctx.impd.failCalls('listImps', 'unavailable', 'impd is away');
+  ctx.clock.advance(10 * 60 * 1000);
+
+  await waitFor(() => {
+    invariant(ctx.logs.length > 0, 'the sweep has not logged');
+  });
+
+  expect(ctx.logs).toStrictEqual(['noslop-imp: could not list the imps to sweep: impd is away']);
 });

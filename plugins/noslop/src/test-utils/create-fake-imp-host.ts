@@ -120,6 +120,11 @@ export function createFakeImpHost() {
       failures.set(method, { kind, reason });
     },
 
+    // every later call of the method is answered again
+    restoreCalls: (method: FakeMethod): void => {
+      failures.delete(method);
+    },
+
     // keeps every later call of the method waiting until the returned function runs
     holdCalls: (method: FakeMethod): (() => void) => {
       const gate = Promise.withResolvers<void>();
