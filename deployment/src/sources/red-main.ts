@@ -31,7 +31,12 @@ export const redMain = defineSource({
         type: 'bug',
         title: `Main is failing in ${payload.repository}`,
         body: renderRedMainBody(payload),
-        fields: { repo: payload.repository, urgent: true, acceptance: [redMainAcceptance] },
+        fields: {
+          repo: payload.repository,
+          urgent: true,
+          acceptance: [redMainAcceptance],
+          endsUnresolved: true,
+        },
       },
     ];
   },

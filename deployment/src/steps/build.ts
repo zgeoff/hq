@@ -39,6 +39,9 @@ const blocked = z.object({
     'too-big',
   ]),
   reason: z.string(),
+
+  // the pull request it worked on or found; no default, so stored outcomes still parse
+  pullRequest: pullRequest.nullable().optional(),
   friction,
 });
 

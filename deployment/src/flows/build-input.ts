@@ -15,4 +15,7 @@ export const buildInput = z.object({
 
   // the key of the rollout that filed the item
   rollout: z.string().nullable().default(null),
+
+  // the item merges or ends, and never waits for the owner; only the red-main source sets it
+  endsUnresolved: z.boolean().default(false),
 });

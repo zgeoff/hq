@@ -3,6 +3,7 @@ import { jsonlFile } from '@boxxy/reporter-jsonl';
 import { z } from 'zod';
 import { build } from '../steps/build.ts';
 import { design } from '../steps/design.ts';
+import { pullRequest } from '../steps/pull-request.ts';
 
 // Every report and every hold goes to the JSONL reporter's file, where the owner reads it.
 export const toJsonl: ReporterBinding = { via: jsonlFile, settings: {} };
@@ -69,3 +70,45 @@ export const unblockMessage = z.object({
   // what the builder does next; empty unless the decision is `continue`
   findings: z.array(z.string()).default([]),
 });
+
+// what a build flow sends the owner
+export const buildReports = {
+  designWanted: designWantedReport,
+  goAheadNeeded: z.object({
+    pullRequest,
+    head: z.string(),
+    paths: lines,
+    reply: z.literal('goAhead'),
+  }),
+  rulingNeeded: z.object({
+    pullRequest,
+    head: z.string(),
+    cause: z.enum(['review', 'repair', 'stale', 'owner']),
+
+    // the findings still open
+    findings: lines,
+    reply: z.literal('ruling'),
+  }),
+  buildBlocked: buildBlockedReport,
+  landed: z.object({ pullRequest, commit: z.string() }),
+};
+
+// the owner's answer about a head
+export const goAheadMessage = z.object({
+  pullRequest,
+  head: z.string(),
+  decision: z.enum(['merge', 'changes', 'stop']),
+
+  // what the owner wants changed; empty unless the decision is `changes`
+  findings: lines,
+});
+
+export const buildReceives = {
+  attendedDesign: attendedDesignMessage,
+  designed: designedMessage,
+  goAhead: goAheadMessage,
+
+  // the owner's answer once the rounds run out, with the same parts as a go-ahead
+  ruling: goAheadMessage,
+  unblock: unblockMessage,
+};
