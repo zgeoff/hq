@@ -49,6 +49,8 @@ test.each([
         design: null,
         findings: [],
         notes: [],
+        branch: `boxxy/idea__note-export__${type}`,
+        timeLimitMinutes: 60,
       },
       continues: null,
       fields: {},
@@ -119,6 +121,83 @@ test.each([
     ],
     verdict: { kind: 'end', reason: 'merged' },
   });
+});
+
+test('it wants a build that timed out again on the same branch', async () => {
+  const item = {
+    key: 'idea/note-export/chore',
+    type: 'chore',
+    title: 'Export notes',
+    body: 'Export every note as a markdown file.',
+    fields: { repo: 'example/notes', acceptance: [] },
+  };
+
+  const history = buildHistory(buildChoreFlow).failed('build', 'build/1', 'timed-out');
+
+  const evaluation = await evaluate({ flow: buildChoreFlow, item, history });
+
+  expect(evaluation.intents).toStrictEqual([
+    {
+      kind: 'start',
+      key: 'build/1',
+      step: 'build',
+      recipe: 'build-chore-v2',
+      state: 'wanted',
+      input: {
+        repo: 'example/notes',
+        title: 'Export notes',
+        body: 'Export every note as a markdown file.',
+        acceptance: [],
+        design: null,
+        findings: [],
+        notes: [],
+        branch: 'boxxy/idea__note-export__chore',
+        timeLimitMinutes: 60,
+      },
+      continues: null,
+      fields: {},
+    },
+  ]);
+});
+
+test('it wants a build that stopped at its time limit again on the same branch', async () => {
+  const item = {
+    key: 'idea/note-export/chore',
+    type: 'chore',
+    title: 'Export notes',
+    body: 'Export every note as a markdown file.',
+    fields: { repo: 'example/notes', acceptance: [] },
+  };
+
+  const history = buildHistory(buildChoreFlow).done('build', 'build/1', 'abandoned', {
+    reason: 'The export works, and its docs are left.',
+    friction: [],
+  });
+
+  const evaluation = await evaluate({ flow: buildChoreFlow, item, history });
+
+  expect(evaluation.intents).toStrictEqual([
+    {
+      kind: 'start',
+      key: 'build/1',
+      step: 'build',
+      recipe: 'build-chore-v2',
+      state: 'wanted',
+      input: {
+        repo: 'example/notes',
+        title: 'Export notes',
+        body: 'Export every note as a markdown file.',
+        acceptance: [],
+        design: null,
+        findings: [],
+        notes: [],
+        branch: 'boxxy/idea__note-export__chore',
+        timeLimitMinutes: 60,
+      },
+      continues: null,
+      fields: {},
+    },
+  ]);
 });
 
 test('it ends a merged item with what its last build says the request got wrong', async () => {
@@ -271,6 +350,8 @@ test('it tells the first build of a rollout child, in its notes, which rollout f
         design: null,
         findings: [],
         notes: ['This item is one repo of the rollout rollout/store-upgrade.'],
+        branch: 'boxxy/rollout__store-upgrade__example__notes',
+        timeLimitMinutes: 60,
       },
       continues: null,
       fields: {},
@@ -845,6 +926,8 @@ test('it takes as many rounds as the rulings of the owner pay for', async () => 
           design: null,
           findings: ['Escape every title in one place.'],
           notes: [],
+          branch: 'boxxy/idea__note-export__chore',
+          timeLimitMinutes: 60,
           repo: 'example/notes',
           title: 'Export notes',
         },

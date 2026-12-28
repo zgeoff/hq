@@ -1,7 +1,15 @@
 import { defineRecipe } from '@boxxy/kit';
 import { atcSession } from '@zgeoff/boxxy-atc';
 import { build } from '../steps/build.ts';
-import { buildAgent, buildSkills, daemon, opus, target, writeTools } from './constants.ts';
+import {
+  buildAgent,
+  buildSkills,
+  buildTimeoutMinutes,
+  daemon,
+  opus,
+  target,
+  writeTools,
+} from './constants.ts';
 
 export const buildChoreV2 = defineRecipe(build, {
   name: 'build-chore-v2',
@@ -18,5 +26,5 @@ export const buildChoreV2 = defineRecipe(build, {
   },
   attempts: 2,
   again: ['abandoned'],
-  timeoutMinutes: 60,
+  timeoutMinutes: buildTimeoutMinutes,
 });

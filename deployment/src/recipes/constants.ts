@@ -9,6 +9,7 @@ export const target = 'geoffcloud-home';
 export const opus = 'claude-opus-5-5';
 export const readTools = ['Read', 'Glob', 'Grep', 'Bash', 'Skill', 'Agent'] as const;
 export const writeTools = [...readTools, 'Edit', 'Write', 'WebFetch', 'WebSearch'] as const;
+export const buildTimeoutMinutes = 60;
 
 export const buildSkills = [
   'engineering-principles',

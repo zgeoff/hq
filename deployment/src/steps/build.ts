@@ -16,6 +16,10 @@ const input = z.object({
   design: z.string().nullable(),
   findings: lines,
   notes: lines,
+
+  // the branch every build of the item works on, so a retry finds what an earlier attempt pushed
+  branch: z.string(),
+  timeLimitMinutes: z.number().int(),
 });
 
 const built = z.object({

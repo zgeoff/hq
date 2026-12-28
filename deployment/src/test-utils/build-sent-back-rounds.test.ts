@@ -33,6 +33,8 @@ test('it builds rounds that carry the chore flow to the build after the last one
         design: null,
         findings: ['Escape the titles, round 2.'],
         notes: [],
+        branch: 'boxxy/idea__note-export__chore',
+        timeLimitMinutes: 60,
         repo: 'example/notes',
         title: 'Export notes',
       },

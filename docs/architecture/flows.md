@@ -156,6 +156,13 @@ recipe's timeout. A CI run longer than both attempts' waits holds the item on th
 `attempts used up`. Once the checks finish, the owner retries that key with `boxxy run retry`, which
 runs the merge again.
 
+## A build that runs out of time
+
+boxxy resumes no session after a timeout, so the retry of a build starts in a fresh clone. The flow
+gives every build of an item the recipe's time limit and the same branch, named from the item's key.
+The builder pushes to that branch as it works, and a retry looks for the branch and its open pull
+request before it starts, then carries on from them.
+
 ## The unresolved end
 
 The red-main source files its bugs with `endsUnresolved: true`, and no other source or flow does.
