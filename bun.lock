@@ -57,7 +57,7 @@
     },
     "plugins/atc": {
       "name": "@zgeoff/boxxy-atc",
-      "version": "5.2.0",
+      "version": "6.0.0",
       "dependencies": {
         "@atcx/client": "catalog:",
         "@boxxy/kit": "catalog:",
@@ -129,7 +129,7 @@
     },
     "plugins/pepys": {
       "name": "@zgeoff/boxxy-pepys",
-      "version": "1.1.0",
+      "version": "2.0.0",
       "dependencies": {
         "@boxxy/kit": "catalog:",
         "@boxxy/model": "catalog:",
