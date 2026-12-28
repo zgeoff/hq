@@ -66,6 +66,32 @@ const noslopCheckSchema = z.object({
   open: z.array(openFindingSchema),
 });
 
+export interface ParsedNoslopReview {
+  // `owner/name`
+  readonly repo: string;
+  readonly number: number;
+  readonly head: string;
+  readonly usage: ReviewUsage;
+}
+
+// what a caller checks of a result before it posts it, or null when the output holds no result
+export function parseNoslopReview(stdout: string): ParsedNoslopReview | null {
+  const parsed = noslopResultSchema.safeParse(parseJSONText(stdout));
+
+  if (!parsed.success) {
+    return null;
+  }
+
+  const result = parsed.data;
+
+  return {
+    repo: `${result.pullRequest.owner}/${result.pullRequest.repo}`,
+    number: result.pullRequest.number,
+    head: result.head,
+    usage: buildUsage(result.calls),
+  };
+}
+
 // Each finding still open asks for changes, an earlier round's too, because it keeps the pull
 // request's noslop check red. A failed model call leaves the review partial, so the review fails and
 // runs again.
@@ -85,7 +111,7 @@ export async function readNoslopResult(
   }
 
   const result = parsed.data;
-  const usage = { kind: 'reported', models: collectModelUsage(result.calls), cost: null } as const;
+  const usage = buildUsage(result.calls);
 
   // noslop prints its result before its reporters run, and exits 1 when one fails, so a readable
   // result with a failed exit is a review that noslop didn't post.
@@ -164,6 +190,12 @@ function getLastErrorLine(exit: ProcessExit): string {
 }
 
 type NoslopResult = z.output<typeof noslopResultSchema>;
+
+type ReviewUsage = NonNullable<ReviewOutcome['usage']>;
+
+function buildUsage(calls: NoslopResult['calls']): ReviewUsage {
+  return { kind: 'reported', models: collectModelUsage(calls), cost: null };
+}
 
 type ModelUsage = Extract<
   NonNullable<ReviewOutcome['usage']>,

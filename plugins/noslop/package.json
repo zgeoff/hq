@@ -26,8 +26,17 @@
   "dependencies": {
     "@boxxy/github": "catalog:",
     "@boxxy/kit": "catalog:",
+    "@boxxy/model": "catalog:",
     "@boxxy/worker-process": "catalog:",
+    "@impz/client": "catalog:",
+    "@zgeoff/std": "catalog:",
+    "tiny-invariant": "catalog:",
+    "ts-pattern": "catalog:",
     "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@impz/testing": "catalog:",
+    "@zgeoff/testing": "catalog:"
   },
   "engines": {
     "bun": ">=1.3"

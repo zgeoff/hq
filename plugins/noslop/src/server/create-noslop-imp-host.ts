@@ -1,0 +1,360 @@
+import type { Reading, StartOutcome, StartRequest, Usage, WorkerPort } from '@boxxy/model';
+import type { WorkerProcessDependencies } from '@boxxy/worker-process/server';
+import { ignoreRejection } from '@zgeoff/std';
+import type { Clock } from '@zgeoff/std';
+import { match } from 'ts-pattern';
+import type { z } from 'zod';
+import { review } from '../review.ts';
+import { buildImpGrants } from './build-imp-grants.ts';
+import type { NoslopModel } from './build-imp-grants.ts';
+import { buildImpName } from './build-imp-name.ts';
+import { buildImpReviewCommand } from './build-imp-review-command.ts';
+import { collectStrayImps } from './collect-stray-imps.ts';
+import { finishNoslopImpReview } from './finish-noslop-imp-review.ts';
+import { readImpOutput } from './read-imp-output.ts';
+import type { ImpCall, ImpGrant, ImpHost, ImpProcess } from './types.ts';
+
+export interface NoslopImpHostConfig {
+  readonly image: string;
+
+  // the `owner/name` repos the worker may review
+  readonly repos: readonly string[];
+
+  // the repos noslop's config comes from, which a review reads beside its own
+  readonly configRepos: readonly string[];
+
+  // both are granted, so a change of adapter in noslop's config needs no deploy
+  readonly models: { readonly codex: NoslopModel; readonly claude: NoslopModel };
+
+  // the environment of `noslop post` and `noslop check`, and of nothing else: `PATH` and the App's
+  // three `NOSLOP_GITHUB_APP_` keys
+  readonly appEnv: Readonly<Record<string, string>>;
+}
+
+export interface NoslopImpHostDependencies {
+  readonly clock: Pick<Clock, 'now' | 'schedule'>;
+  readonly spawn: WorkerProcessDependencies['spawn'];
+}
+
+// what the worker keeps of an attempt, from before its imp exists
+interface Attempt {
+  readonly imp: string;
+  stopped: boolean;
+  command: ImpProcess | null;
+  reading: Reading;
+}
+
+// the impd project that holds the reviews' imps, and nothing else
+const project = 'reviews';
+const memoryMib = 2048;
+const maxMemoryMib = 6144;
+const sweepIntervalMs = 10 * 60 * 1000;
+const unavailable: Usage = { kind: 'unavailable' };
+const stoppedReason = 'the attempt was stopped';
+
+// The `noslop-imp` worker's port. Each attempt is one imp that runs one review. The worker keeps its
+// attempts in memory, so after a restart every attempt reads `gone`, and the sweep that runs at
+// start removes the imps an earlier process left.
+export function createNoslopImpHost(
+  impHost: ImpHost,
+  config: NoslopImpHostConfig,
+  dependencies: NoslopImpHostDependencies,
+): WorkerPort {
+  const starts = new Map<string, Promise<StartOutcome>>();
+  const attempts = new Map<string, Attempt>();
+
+  // A removal that fails leaves the imp to the next sweep.
+  const removeImp = async (name: string): Promise<void> => {
+    await impHost.removeImp(`${project}/${name}`);
+  };
+
+  const collectLiveImps = (): ReadonlySet<string> =>
+    new Set(
+      [...attempts.values()]
+        .filter((attempt) => attempt.reading.kind === 'going')
+        .map((attempt) => attempt.imp),
+    );
+
+  const removeStrayImps = async (): Promise<void> => {
+    const listed = await impHost.listImps();
+
+    if (listed.kind !== 'done') {
+      return;
+    }
+
+    // read after the list, because an attempt is live from before its imp exists
+    for (const name of collectStrayImps(listed.value, project, collectLiveImps())) {
+      await removeImp(name);
+    }
+  };
+
+  const runSweep = async (): Promise<void> => {
+    try {
+      await removeStrayImps();
+    } finally {
+      // the next pass starts one interval after this one ends, so passes never overlap
+      dependencies.clock.schedule(startSweep, sweepIntervalMs);
+    }
+  };
+
+  const startSweep = (): void => {
+    ignoreRejection(runSweep(), 'a failed sweep leaves the imps to the next one');
+  };
+
+  startSweep();
+
+  const writeEnd = (attempt: Attempt, reading: Reading): void => {
+    // the first end stays, so a stopped attempt never turns `done`
+    if (attempt.reading.kind === 'going') {
+      attempt.reading = reading;
+    }
+  };
+
+  const runReview = async (
+    attempt: Attempt,
+    command: ImpProcess,
+    input: z.output<typeof review.input>,
+  ): Promise<void> => {
+    try {
+      const output = await readImpOutput(command, () => {
+        if (attempt.reading.kind === 'going') {
+          attempt.reading = { ...attempt.reading, lastActivityAt: dependencies.clock.now() };
+        }
+      });
+
+      // the imp's work is over, whatever it printed
+      await removeImp(attempt.imp);
+
+      if (output.kind !== 'exit') {
+        const reason = match(output)
+          .with(
+            { kind: 'signal' },
+            (ended) => `noslop's review ended on the signal ${ended.signal}`,
+          )
+          .with(
+            { kind: 'too-long' },
+            (ended) => `noslop's review printed more than ${ended.maxBytes} bytes`,
+          )
+          .with({ kind: 'lost' }, (lost) => `the worker lost noslop's review: ${lost.reason}`)
+          .exhaustive();
+
+        writeEnd(attempt, {
+          kind: 'done',
+          outcome: 'failed',
+          value: { reason },
+          usage: unavailable,
+        });
+
+        return;
+      }
+
+      const finished = await finishNoslopImpReview(output.exit, {
+        input,
+        env: config.appEnv,
+        spawn: dependencies.spawn,
+        isStopped: () => attempt.stopped,
+      });
+
+      if (finished.kind === 'done') {
+        writeEnd(attempt, {
+          kind: 'done',
+          outcome: finished.result.outcome,
+          value: finished.result.value,
+          usage: finished.usage ?? unavailable,
+        });
+      }
+    } catch (error) {
+      writeEnd(attempt, {
+        kind: 'failed',
+        reason: error instanceof Error ? error.message : String(error),
+        usage: unavailable,
+      });
+
+      await removeImp(attempt.imp);
+    }
+  };
+
+  // Creates the attempt's imp, grants it its secrets and starts its review. Answers the refusal
+  // of the first step that fails.
+  const startImp = async (
+    attempt: Attempt,
+    input: z.output<typeof review.input>,
+    grants: readonly ImpGrant[],
+  ): Promise<StartOutcome | null> => {
+    const imp = `${project}/${attempt.imp}`;
+
+    const account = await impHost.readCodexAccount(config.models.codex.secret);
+
+    // a secret impd won't list leaves the review to report its own failed call
+    if (account.kind === 'unavailable') {
+      return buildRefusal(account);
+    }
+
+    const steps: (() => Promise<ImpCall<null>>)[] = [
+      () =>
+        impHost.createImp({
+          project,
+          name: attempt.imp,
+          image: config.image,
+          memoryMib,
+          maxMemoryMib,
+          backup: false,
+          egress: 'none',
+        }),
+      ...grants.map((grant) => () => impHost.grantSecret(imp, grant)),
+    ];
+
+    for (const step of steps) {
+      if (attempt.stopped) {
+        return { kind: 'refused', cause: 'other', reason: stoppedReason };
+      }
+
+      const answer = await step();
+
+      if (answer.kind !== 'done') {
+        return buildRefusal(answer);
+      }
+    }
+
+    if (attempt.stopped) {
+      return { kind: 'refused', cause: 'other', reason: stoppedReason };
+    }
+
+    const accountID = account.kind === 'done' ? account.value : null;
+    const command = buildImpReviewCommand(input, accountID);
+
+    const started = await impHost.startCommand(imp, command);
+
+    if (started.kind !== 'done') {
+      return buildRefusal(started);
+    }
+
+    attempt.command = started.value;
+
+    if (attempt.stopped) {
+      started.value.close();
+
+      return { kind: 'refused', cause: 'other', reason: stoppedReason };
+    }
+
+    ignoreRejection(
+      runReview(attempt, started.value, input),
+      "a failure becomes the attempt's failed reading",
+    );
+
+    return null;
+  };
+
+  const runStart = async (request: StartRequest): Promise<StartOutcome> => {
+    const parsed = review.input.safeParse(request.input);
+
+    if (!parsed.success) {
+      return { kind: 'refused', cause: 'other', reason: 'the run is not a review' };
+    }
+
+    const input = parsed.data;
+    const repo = input.pullRequest.repo;
+
+    if (!config.repos.includes(repo)) {
+      return { kind: 'refused', cause: 'other', reason: `the worker reviews no repo ${repo}` };
+    }
+
+    const grants = buildImpGrants({ repo, configRepos: config.configRepos, models: config.models });
+
+    if (grants.kind === 'refused') {
+      return { kind: 'refused', cause: 'other', reason: grants.reason };
+    }
+
+    const attempt: Attempt = {
+      imp: buildImpName(request.attemptId),
+      stopped: false,
+      command: null,
+      reading: { kind: 'going', lastActivityAt: dependencies.clock.now(), usage: unavailable },
+    };
+
+    attempts.set(request.attemptId, attempt);
+
+    const refusal = await startImp(attempt, input, grants.grants);
+
+    if (refusal !== null) {
+      attempts.delete(request.attemptId);
+
+      await removeImp(attempt.imp);
+
+      return refusal;
+    }
+
+    return {
+      kind: 'started',
+      session: request.attemptId,
+      recorded: { repo, imp: attempt.imp },
+    };
+  };
+
+  const stopAttempt = async (attempt: Attempt): Promise<void> => {
+    attempt.stopped = true;
+
+    writeEnd(attempt, { kind: 'failed', reason: stoppedReason, usage: unavailable });
+    attempt.command?.close();
+
+    await removeImp(attempt.imp);
+  };
+
+  return {
+    start: (request) => {
+      const known = starts.get(request.attemptId);
+
+      if (known !== undefined) {
+        return known;
+      }
+
+      const started = runStart(request);
+
+      starts.set(request.attemptId, started);
+
+      return started;
+    },
+
+    read: (attempt) =>
+      Promise.resolve(attempts.get(attempt.attemptId)?.reading ?? { kind: 'gone' }),
+
+    stop: async (hosted) => {
+      const attempt = attempts.get(hosted.attemptId);
+
+      if (attempt === undefined) {
+        return 'absent';
+      }
+
+      await stopAttempt(attempt);
+
+      return 'stopped';
+    },
+
+    forget: async (hosted) => {
+      const attempt = attempts.get(hosted.attemptId);
+
+      if (attempt !== undefined) {
+        await stopAttempt(attempt);
+      }
+
+      // a start still going could make the imp again after its removal
+      await starts.get(hosted.attemptId);
+
+      attempts.delete(hosted.attemptId);
+      starts.delete(hosted.attemptId);
+
+      return attempt === undefined ? 'absent' : 'forgotten';
+    },
+  };
+}
+
+type ImpFailure = Exclude<ImpCall<unknown>, { readonly kind: 'done' }>;
+
+// impd out of reach or out of room returns the attempt, which then spends nothing
+function buildRefusal(answer: ImpFailure): StartOutcome {
+  return {
+    kind: 'refused',
+    cause: answer.kind === 'unavailable' ? 'host-unavailable' : 'other',
+    reason: answer.reason,
+  };
+}

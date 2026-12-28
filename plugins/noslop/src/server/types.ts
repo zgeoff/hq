@@ -1,0 +1,66 @@
+// What a call to impd came to. `unavailable` is impd out of reach, out of capacity or silent, which
+// is no fault of the work.
+export type ImpCall<Value> =
+  | { readonly kind: 'done'; readonly value: Value }
+  | { readonly kind: 'unavailable'; readonly reason: string }
+  | { readonly kind: 'refused'; readonly reason: string };
+
+export interface ImpSpec {
+  readonly project: string;
+  readonly name: string;
+  readonly image: string;
+  readonly memoryMib: number;
+  readonly maxMemoryMib: number;
+  readonly backup: boolean;
+
+  // the imp reaches nothing but what its grants serve
+  readonly egress: 'none';
+}
+
+export interface ImpGrant {
+  readonly secret: string;
+
+  // the request paths the broker serves under the grant; left out, every path
+  readonly paths?: readonly string[];
+
+  // the repos a GitHub App secret reaches, all of one owner
+  readonly repos?: { readonly owner: string; readonly names: readonly string[] };
+}
+
+export interface ImpCommand {
+  readonly argv: readonly string[];
+  readonly env: Readonly<Record<string, string>>;
+}
+
+export interface ImpProcess {
+  readonly stdout: ReadableStream<Uint8Array>;
+  readonly stderr: ReadableStream<Uint8Array>;
+
+  // `code` is null when a signal ended the command; rejects when the connection to it is lost
+  readonly exit: Promise<{ readonly code: number | null; readonly signal: string | null }>;
+
+  // ends the command
+  readonly close: () => void;
+}
+
+export interface ListedImp {
+  readonly project: string | null;
+  readonly name: string;
+}
+
+// The calls the `noslop-imp` worker makes on impd. An `imp` is `<project>/<name>`.
+export interface ImpHost {
+  // the ChatGPT account ID of an OAuth secret's sign-in, or null when impd lists none
+  readonly readCodexAccount: (secret: string) => Promise<ImpCall<string | null>>;
+
+  // answers once the imp runs
+  readonly createImp: (spec: ImpSpec) => Promise<ImpCall<null>>;
+  readonly grantSecret: (imp: string, grant: ImpGrant) => Promise<ImpCall<null>>;
+
+  // starts the command only when the broker is set up for it
+  readonly startCommand: (imp: string, command: ImpCommand) => Promise<ImpCall<ImpProcess>>;
+  readonly listImps: () => Promise<ImpCall<readonly ListedImp[]>>;
+
+  // an imp that is already gone is removed
+  readonly removeImp: (imp: string) => Promise<ImpCall<null>>;
+}
