@@ -33,15 +33,17 @@ function setupTest() {
   seedGrafanaToken('grafana-viewer');
   seedBoxxyToken('boxxy-feed', 'service:alert-feed');
 
-  const feed = createAlertFeed({
-    grafana: { url: grafanaURL, token: 'grafana-viewer' },
-    boxxy: { url: boxxyURL, token: 'boxxy-feed' },
-    fetch,
-    clock,
-    log: (line) => {
-      logged.push(line);
-    },
-  });
+  // a new feed each call, so a second start is a restart that keeps nothing from the first
+  const createFeed = () =>
+    createAlertFeed({
+      grafana: { url: grafanaURL, token: 'grafana-viewer' },
+      boxxy: { url: boxxyURL, token: 'boxxy-feed' },
+      fetch,
+      clock,
+      log: (line) => {
+        logged.push(line);
+      },
+    });
 
   const deliver = async (payload: unknown): Promise<Delivered> => {
     const alert = alertFiring.payload.parse(payload);
@@ -64,7 +66,7 @@ function setupTest() {
     logged,
     delivered,
     startFeed: (answer: (payload: unknown) => Promise<Delivered> = deliver) => {
-      const running = feed.start(answer);
+      const running = createFeed().start(answer);
 
       onTestFinished(() => running.stop());
 
@@ -595,7 +597,7 @@ test('it delivers again on the next read an alert that boxxy asked to take later
   ]);
 });
 
-test('it logs once a refusal that boxxy gives on two reads', async () => {
+test('it offers a refused alert again on the next read, and logs the refusal once', async () => {
   const ctx = setupTest();
 
   await ctx.addFiringAlert(
@@ -604,7 +606,13 @@ test('it logs once a refusal that boxxy gives on two reads', async () => {
     '2026-12-20T04:00:00.000Z',
   );
 
-  ctx.startFeed(() => Promise.resolve({ kind: 'refused', reason: 'the payload is malformed' }));
+  const offered: unknown[] = [];
+
+  ctx.startFeed((payload) => {
+    offered.push(payload);
+
+    return Promise.resolve({ kind: 'refused', reason: 'the payload is malformed' });
+  });
 
   await ctx.waitForReads(1);
 
@@ -612,11 +620,14 @@ test('it logs once a refusal that boxxy gives on two reads', async () => {
 
   await ctx.waitForReads(2);
 
-  expect(ctx.logged).toStrictEqual([
-    'alert feed: read Grafana, 1 agent alerts firing',
-    'alert feed: boxxy refused alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:00:00.000Z: the payload is malformed',
-    'alert feed: read Grafana, 1 agent alerts firing',
-  ]);
+  expect({ offers: offered.length, logged: ctx.logged }).toStrictEqual({
+    offers: 2,
+    logged: [
+      'alert feed: read Grafana, 1 agent alerts firing',
+      'alert feed: boxxy refused alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:00:00.000Z: the payload is malformed',
+      'alert feed: read Grafana, 1 agent alerts firing',
+    ],
+  });
 });
 
 test('it leaves alone an item that is no bug, even under an alert key', async () => {

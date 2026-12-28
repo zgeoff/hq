@@ -76,10 +76,12 @@
         "msw": "catalog:",
       },
       "peerDependencies": {
+        "@msw/data": "catalog:",
         "@orpc/server": "catalog:",
         "msw": "catalog:",
       },
       "optionalPeers": [
+        "@msw/data",
         "@orpc/server",
         "msw",
       ],

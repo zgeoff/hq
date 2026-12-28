@@ -39,10 +39,14 @@
     "msw": "catalog:"
   },
   "peerDependencies": {
+    "@msw/data": "catalog:",
     "@orpc/server": "catalog:",
     "msw": "catalog:"
   },
   "peerDependenciesMeta": {
+    "@msw/data": {
+      "optional": true
+    },
     "@orpc/server": {
       "optional": true
     },
