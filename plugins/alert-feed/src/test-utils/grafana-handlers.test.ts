@@ -3,28 +3,13 @@ import { z } from 'zod';
 import {
   failGrafanaRead,
   grafanaURL,
+  hookGrafanaRead,
   seedGrafanaAlert,
   seedGrafanaToken,
 } from './grafana-handlers.ts';
 
 function setupTest() {
   seedGrafanaToken('viewer');
-
-  for (const [alertname, acts, silenced, inhibited] of [
-    ['AgentFiring', 'agent', false, false],
-    ['AgentSilenced', 'agent', true, false],
-    ['AgentInhibited', 'agent', false, true],
-    ['OwnerFiring', 'owner', false, false],
-  ] as const) {
-    seedGrafanaAlert({
-      labels: { alertname, acts },
-      annotations: { summary: alertname },
-      fingerprint: alertname,
-      startsAt: '2026-12-20T04:00:00.000Z',
-      silenced,
-      inhibited,
-    });
-  }
 
   const labels = z.object({ alertname: z.string() });
   const listedAlerts = z.array(z.object({ labels }));
@@ -61,6 +46,32 @@ test.each([
 ])('it lists the alerts that $query selects, as Grafana does', async (row) => {
   const ctx = setupTest();
 
+  await seedGrafanaAlert({
+    labels: { alertname: 'AgentFiring', acts: 'agent' },
+    fingerprint: 'AgentFiring',
+    startsAt: '2026-12-20T04:00:00.000Z',
+  });
+
+  await seedGrafanaAlert({
+    labels: { alertname: 'AgentSilenced', acts: 'agent' },
+    fingerprint: 'AgentSilenced',
+    startsAt: '2026-12-20T04:00:00.000Z',
+    silenced: true,
+  });
+
+  await seedGrafanaAlert({
+    labels: { alertname: 'AgentInhibited', acts: 'agent' },
+    fingerprint: 'AgentInhibited',
+    startsAt: '2026-12-20T04:00:00.000Z',
+    inhibited: true,
+  });
+
+  await seedGrafanaAlert({
+    labels: { alertname: 'OwnerFiring', acts: 'owner' },
+    fingerprint: 'OwnerFiring',
+    startsAt: '2026-12-20T04:00:00.000Z',
+  });
+
   const read = await ctx.readNames(row.query, 'viewer');
 
   expect(read).toStrictEqual({ status: 200, names: row.names });
@@ -80,6 +91,12 @@ test('it answers 401 to a token no test seeded', async () => {
 test('it answers a failed read with the status a test set, once', async () => {
   const ctx = setupTest();
 
+  await seedGrafanaAlert({
+    labels: { alertname: 'OwnerFiring', acts: 'owner' },
+    fingerprint: 'OwnerFiring',
+    startsAt: '2026-12-20T04:00:00.000Z',
+  });
+
   failGrafanaRead(503);
 
   const failed = await ctx.readNames('?filter=acts%3D%22owner%22', 'viewer');
@@ -89,4 +106,21 @@ test('it answers a failed read with the status a test set, once', async () => {
     { status: 503, names: { message: 'failed' } },
     { status: 200, names: ['OwnerFiring'] },
   ]);
+});
+
+test('it lists the alerts as they were when the read began, whatever a read hook seeds', async () => {
+  const ctx = setupTest();
+
+  hookGrafanaRead(() =>
+    seedGrafanaAlert({
+      labels: { alertname: 'LateFiring', acts: 'agent' },
+      fingerprint: 'LateFiring',
+      startsAt: '2026-12-20T04:00:00.000Z',
+    }),
+  );
+
+  const first = await ctx.readNames('', 'viewer');
+  const second = await ctx.readNames('', 'viewer');
+
+  expect([first.names, second.names]).toStrictEqual([[], ['LateFiring']]);
 });

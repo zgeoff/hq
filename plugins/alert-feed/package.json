@@ -33,6 +33,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@msw/data": "catalog:",
     "@orpc/server": "catalog:",
     "@zgeoff/testing": "catalog:",
     "msw": "catalog:"

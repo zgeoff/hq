@@ -16,6 +16,7 @@ import {
   countGrafanaReads,
   failGrafanaRead,
   grafanaURL,
+  hookGrafanaRead,
   seedGrafanaAlert,
   seedGrafanaToken,
 } from '../test-utils/grafana-handlers.ts';
@@ -62,8 +63,8 @@ function setupTest() {
     clock,
     logged,
     delivered,
-    startFeed: () => {
-      const running = feed.start(deliver);
+    startFeed: (answer: (payload: unknown) => Promise<Delivered> = deliver) => {
+      const running = feed.start(answer);
 
       onTestFinished(() => running.stop());
 
@@ -81,6 +82,22 @@ function setupTest() {
         }).toStrictEqual({ reads: count, pending: 1, nextDueMs: clock.now() + 60_000 });
       }),
 
+    // seeds a firing alert of the rule with every field its item needs, under the labels given
+    addFiringAlert: (labels: Record<string, string>, fingerprint: string, startsAt: string) =>
+      seedGrafanaAlert({
+        labels,
+        annotations: {
+          summary: 'backup/restic is 2h late',
+          impact: 'Backups have stopped landing.',
+          firstStep: "Read the logs of the CronJob's last failed job.",
+          dashboard: 'Cluster / CronJobs / Last success',
+          clears: 'A run of the CronJob succeeds.',
+          target: "each CronJob succeeds within 1.5 times its schedule's interval",
+        },
+        fingerprint,
+        startsAt,
+      }),
+
     // lets the minute until the next read pass
     passMinute: () => {
       clock.advance(60_000);
@@ -91,7 +108,7 @@ function setupTest() {
 test('it delivers a firing agent alert once it has fired 2 minutes past its start, and logs the item it filed', async () => {
   const ctx = setupTest();
 
-  seedGrafanaAlert({
+  await seedGrafanaAlert({
     labels: { alertname: 'CronJobStale', acts: 'agent', repo: 'zgeoff/cloud', namespace: 'backup' },
     annotations: {
       summary: 'backup/restic is 2h late',
@@ -148,7 +165,7 @@ test('it delivers a firing agent alert once it has fired 2 minutes past its star
 test('it delivers the same alert on every read, and logs a filed item only on the read that filed it', async () => {
   const ctx = setupTest();
 
-  seedGrafanaAlert({
+  await seedGrafanaAlert({
     labels: { alertname: 'PodCrashLooping', acts: 'agent', repo: 'zgeoff/cloud' },
     annotations: {
       summary: 'nixie/web restarted 6 times in 10m',
@@ -192,7 +209,7 @@ test('it delivers nothing for an alert that a silence hides, and keeps its item 
     fields: { repo: 'zgeoff/cloud' },
   });
 
-  seedGrafanaAlert({
+  await seedGrafanaAlert({
     labels: { alertname: 'PodCrashLooping', acts: 'agent', repo: 'zgeoff/cloud' },
     annotations: {
       summary: 'nixie/web restarted 6 times in 10m',
@@ -225,7 +242,7 @@ test('it delivers nothing for an alert that a silence hides, and keeps its item 
 test("it logs once an alert it can't file because its rule left out a field, and delivers nothing", async () => {
   const ctx = setupTest();
 
-  seedGrafanaAlert({
+  await seedGrafanaAlert({
     labels: { alertname: 'DiskFilling', acts: 'agent' },
     annotations: {
       summary: '/var is 91% full',
@@ -359,7 +376,7 @@ test.each([
 test('it leaves alone an item whose alert still fires, and a live item the alert source never filed', async () => {
   const ctx = setupTest();
 
-  seedGrafanaAlert({
+  await seedGrafanaAlert({
     labels: { alertname: 'CronJobStale', acts: 'agent', repo: 'zgeoff/cloud' },
     annotations: {
       summary: 'backup/restic is 2h late',
@@ -482,7 +499,7 @@ test('it ends no item after a read that holds an alert with no valid start', asy
     fields: { repo: 'zgeoff/cloud' },
   });
 
-  seedGrafanaAlert({
+  await seedGrafanaAlert({
     labels: { alertname: 'CronJobStale', acts: 'agent', repo: 'zgeoff/cloud' },
     annotations: {},
     fingerprint: '6f2c0a1b2c3d4e5f',
@@ -496,4 +513,178 @@ test('it ends no item after a read that holds an alert with no valid start', asy
   expect(
     readBoxxyItem('alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T03:50:00.000Z'),
   ).toStrictEqual({ live: true, closeReason: null, messages: [] });
+});
+
+test('it leaves open an item that another feed files while its read of Grafana is under way', async () => {
+  const ctx = setupTest();
+  const key = 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:05:00.000Z';
+
+  // the alert fires once this feed's read has taken Grafana's snapshot, and another feed files it
+  hookGrafanaRead(() => {
+    fileBoxxyItem({
+      key,
+      type: 'bug',
+      title: 'CronJobStale: backup/restic is 2h late',
+      body: '',
+      fields: { repo: 'zgeoff/cloud' },
+    });
+
+    return Promise.resolve();
+  });
+
+  ctx.startFeed();
+
+  await ctx.waitForReads(1);
+
+  expect(readBoxxyItem(key)).toStrictEqual({ live: true, closeReason: null, messages: [] });
+});
+
+test('it leaves alone the item of a firing alert that it can not file, as its key still fires', async () => {
+  const ctx = setupTest();
+  const key = 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T03:50:00.000Z';
+
+  await ctx.addFiringAlert(
+    { alertname: 'CronJobStale', acts: 'agent' },
+    '6f2c0a1b2c3d4e5f',
+    '2026-12-20T03:50:00.000Z',
+  );
+
+  fileBoxxyItem({
+    key,
+    type: 'bug',
+    title: 'CronJobStale: backup/restic is 2h late',
+    body: '',
+    fields: { repo: 'zgeoff/cloud' },
+  });
+
+  startBoxxyRun(key, 'build/1');
+
+  ctx.startFeed();
+
+  await ctx.waitForReads(1);
+
+  expect(readBoxxyItem(key)).toStrictEqual({ live: true, closeReason: null, messages: [] });
+});
+
+test('it delivers again on the next read an alert that boxxy asked to take later', async () => {
+  const ctx = setupTest();
+
+  const answers: Delivered[] = [
+    { kind: 'retry', reason: 'the store is busy' },
+    { kind: 'filed', items: ['alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:00:00.000Z'] },
+  ];
+
+  await ctx.addFiringAlert(
+    { alertname: 'CronJobStale', acts: 'agent', repo: 'zgeoff/cloud' },
+    '6f2c0a1b2c3d4e5f',
+    '2026-12-20T04:00:00.000Z',
+  );
+
+  ctx.startFeed(() => Promise.resolve(answers.shift() ?? { kind: 'filed', items: [] }));
+
+  await ctx.waitForReads(1);
+
+  ctx.passMinute();
+
+  await ctx.waitForReads(2);
+
+  expect(ctx.logged).toStrictEqual([
+    'alert feed: read Grafana, 1 agent alerts firing',
+    'alert feed: boxxy takes alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:00:00.000Z on a later read: the store is busy',
+    'alert feed: read Grafana, 1 agent alerts firing',
+    'alert feed: filed an item for CronJobStale: alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:00:00.000Z',
+  ]);
+});
+
+test('it logs once a refusal that boxxy gives on two reads', async () => {
+  const ctx = setupTest();
+
+  await ctx.addFiringAlert(
+    { alertname: 'CronJobStale', acts: 'agent', repo: 'zgeoff/cloud' },
+    '6f2c0a1b2c3d4e5f',
+    '2026-12-20T04:00:00.000Z',
+  );
+
+  ctx.startFeed(() => Promise.resolve({ kind: 'refused', reason: 'the payload is malformed' }));
+
+  await ctx.waitForReads(1);
+
+  ctx.passMinute();
+
+  await ctx.waitForReads(2);
+
+  expect(ctx.logged).toStrictEqual([
+    'alert feed: read Grafana, 1 agent alerts firing',
+    'alert feed: boxxy refused alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:00:00.000Z: the payload is malformed',
+    'alert feed: read Grafana, 1 agent alerts firing',
+  ]);
+});
+
+test('it leaves alone an item that is no bug, even under an alert key', async () => {
+  const ctx = setupTest();
+  const key = 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T03:50:00.000Z';
+
+  fileBoxxyItem({
+    key,
+    type: 'feature',
+    title: 'CronJobStale: backup/restic is 2h late',
+    body: '',
+    fields: { repo: 'zgeoff/cloud' },
+  });
+
+  ctx.startFeed();
+
+  await ctx.waitForReads(1);
+
+  expect(readBoxxyItem(key)).toStrictEqual({ live: true, closeReason: null, messages: [] });
+});
+
+test('it sends alert-cleared no second time after the feed restarts', async () => {
+  const ctx = setupTest();
+  const key = 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T03:50:00.000Z';
+
+  fileBoxxyItem({
+    key,
+    type: 'bug',
+    title: 'CronJobStale: backup/restic is 2h late',
+    body: '',
+    fields: { repo: 'zgeoff/cloud' },
+  });
+
+  startBoxxyRun(key, 'build/1');
+
+  const first = ctx.startFeed();
+
+  await ctx.waitForReads(1);
+  await first.stop();
+
+  ctx.startFeed();
+
+  await ctx.waitForReads(2);
+
+  expect(readBoxxyItem(key).messages.map((message) => message.name)).toStrictEqual([
+    'alertCleared',
+  ]);
+});
+
+test('it delivers only the agent alert when an owner alert fires beside it', async () => {
+  const ctx = setupTest();
+
+  await ctx.addFiringAlert(
+    { alertname: 'CronJobStale', acts: 'agent', repo: 'zgeoff/cloud' },
+    '6f2c0a1b2c3d4e5f',
+    '2026-12-20T04:00:00.000Z',
+  );
+
+  await ctx.addFiringAlert(
+    { alertname: 'NodeDown', acts: 'owner', repo: 'zgeoff/cloud' },
+    '0f1e2d3c4b5a6978',
+    '2026-12-20T04:00:00.000Z',
+  );
+
+  ctx.startFeed();
+
+  await ctx.waitForReads(1);
+
+  expect(ctx.delivered.map((alert) => alert.alertname)).toStrictEqual(['CronJobStale']);
 });
