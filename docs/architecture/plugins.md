@@ -1,15 +1,15 @@
 # Plug-ins
 
 hq's plug-ins serve two of the steps that need no agent, and `@boxxy/github` serves the third,
-`merge`. `@zgeoff/boxxy-noslop` serves `review` with a process that runs noslop on the pull request,
-and `@zgeoff/boxxy-paths` serves `changed-paths` with a function that asks GitHub which paths the
-pull request changed. Each plug-in that serves a step declares that step, the way `@boxxy/github`
-declares `merge`, so the step's schemas live in the plug-in. List each plug-in that serves a step in
-the deployment. Keep those schemas to the contract rules in [Steps](./steps.md).
+`merge`. `@zgeoff/boxxy-noslop` serves `review` with a process or a worker that runs noslop on the
+pull request, and `@zgeoff/boxxy-paths` serves `changed-paths` with a function that asks GitHub
+which paths the pull request changed. Each plug-in that serves a step declares that step, the way
+`@boxxy/github` declares `merge`, so the step's schemas live in the plug-in. List each plug-in that
+serves a step in the deployment. Keep those schemas to the contract rules in [Steps](./steps.md).
 
 `@zgeoff/boxxy-noslop`, `@zgeoff/boxxy-paths` and `@zgeoff/boxxy-atc` each have two entries. The
-main entry declares the step, the process or function, and the plug-in, and does no I/O, so the
-deployment's bundle can import it. The `/server` entry holds every command, network call and
+main entry declares the step, the process, worker or function, and the plug-in, and does no I/O, so
+the deployment's bundle can import it. The `/server` entry holds every command, network call and
 credential, and only the owner's server install imports it. Two more plug-ins, with a `/server`
 entry only, are [the doors](#the-doors), which name the caller of each server call.
 
@@ -27,6 +27,8 @@ flowchart LR
   install --> pathsServer["@zgeoff/boxxy-paths/server"]
   install --> atcServer["@zgeoff/boxxy-atc/server"]
   noslopServer -->|"noslop review, then noslop check"| noslop
+  noslopServer -->|"create, exec, remove"| impd --> reviewImp[noslop review in an imp]
+  noslopServer -->|"noslop post, then noslop check"| noslop
   pathsServer -->|"REST, read-only token"| github[GitHub]
   atcServer -->|"spawn, submit, get, kill, forget, message"| gateway[atc's gateway]
   gateway --> imp[Claude Code in an imp]
@@ -99,6 +101,59 @@ noslop can post its review of a head newer than the build's before the flow refu
 review is of real code on the pull request, so it reaches the owner as one extra review comment, and
 the next round reviews the head again.
 
+## The review in an imp
+
+The `noslop-imp` worker serves the same step with the same outcomes, and runs each attempt's review
+in an imp of its own. The pull request's content is untrusted, so the imp holds no credential: impd
+keeps the model and GitHub secrets on its host, and its broker adds them to the requests each grant
+allows. The GitHub secret can only read. The imp has no egress of its own.
+
+```mermaid
+flowchart LR
+  server[boxxy server] -->|"create, exec, remove"| imp[review imp]
+  imp -->|placeholders| broker[impd's broker]
+  broker -->|read only| github[GitHub]
+  broker --> model[the model's API]
+  imp -->|result on stdout| server
+  server -->|"noslop post, with the App's keys"| pr[pull request and check]
+```
+
+A grant is the worker's permission for one imp to use one secret. A GitHub grant answers 404 for any
+repo its list leaves out, a public one too, so it names the reviewed repo and every repo noslop's
+config comes from. One grant covers one owner, so those repos must share an owner. Both models'
+secrets are granted, so a change of adapter in noslop's config needs no new server configuration.
+
+### What the install provides
+
+The server reaches impd with a token that manages the `reviews` project and can grant a read-only
+GitHub App secret named `gh-read` and a secret for each model. The imp's image holds `git`, `noslop`
+and both model adapters' CLIs. Codex's grant holds these paths, all under `/backend-api`:
+`codex/**`, `wham/accounts/check`, `wham/settings/user`, `wham/statsig/bootstrap`, `ps/mcp`,
+`ps/plugins/installed` and `ps/plugins/suggested/codex`. Claude's grant holds `/v1/messages` and
+`/v1/messages/count_tokens`.
+
+### The result
+
+The review in the imp reports only JSON, and the server posts it, because posting needs the App's
+keys. A pull request can take over the model or the imp, so the server treats the result as
+untrusted. It posts only a result that names the step's own pull request and head, and `noslop post`
+verifies the head and config against GitHub. Among the worker's child processes, only `noslop post`
+and `noslop check` get the App's keys, and neither runs a model or code from the pull request. A
+result that names no finding can still be false, so the merge keeps its required checks. A review
+that starts and then goes wrong ends `failed`, which a recipe can run again with a fresh imp. A stop
+takes effect until the post starts, and a review already being posted still posts.
+
+### The imps
+
+The worker keeps its attempts in memory, so after a restart each one reads `gone` and boxxy runs it
+again. The reviews' impd project holds nothing but these imps, so the worker removes every imp there
+that no live attempt names, when it starts and then at intervals. That sweep is what ends an imp
+that a restart or a late create left behind, because impd never expires one. The worker logs a
+removal that impd doesn't take, and a later sweep tries it again. When that removal was part of a
+forget, the forget fails, so boxxy sends it again. While the server is down, a taken-over imp can
+keep spending on the model accounts, up to their limits. An impd that is out of reach or out of room
+returns the attempt, which spends none of the recipe's attempts, so reviews wait for impd.
+
 ## The changed-paths function
 
 The function reads the pull request, and ends `failed` at once when its head is not the requested
@@ -118,8 +173,11 @@ reporter, which sends boxxy's reports to an atc session.
 ## The server install
 
 Pass the review body from `buildNoslopReviewBody({ env }, { spawn })` to the process worker's
-`workerProcess`, with the other process bodies. Give both the same `spawn`. Add
-`paths({ token, fetch })` to the install's plug-ins the way you add `@boxxy/github`'s server
+`workerProcess`, with the other process bodies. Give both the same `spawn`. To review in an imp, add
+`noslop(config, { clock, fetch, spawn, log })` to the install's plug-ins too. Its config takes what
+[the install provides](#what-the-install-provides), and `appEnv` holds `PATH` and the App's keys.
+
+Add `paths({ token, fetch })` to the install's plug-ins the way you add `@boxxy/github`'s server
 plug-in. Give it a token that reads the pull requests and the contents of every repo a flow names,
 and writes nothing. Add `atc({ url, token, skillsRoot, githubToken, repos, fetch })`. Set `url` to
 atc's gateway URL and `token` to a bearer token whose atc grant holds the `spawn`, `read`, `kill`
@@ -301,11 +359,13 @@ fails on stale glue.
 
 ## Tests
 
-The tests fake noslop with the JSON it prints, and GitHub at the HTTP boundary. `mocks/network.ts`
-is the test process's one mock network, from the bun test preload, with the fake GitHub that
-`createFakeGitHub` from `@zgeoff/testing/github` builds. In each test, seed the repos, commits and
-pull requests that the fake answers with. Seed each token the test sends too, because the fake
-answers 401 to a token it doesn't know.
+The tests fake noslop with the JSON it prints, and GitHub at the HTTP boundary. The `noslop-imp`
+worker's tests run it on a fake of its impd port, and the tests of its `/server` entry drive a real
+impd on stand-ins from `@impz/testing`. `mocks/network.ts` is the test process's one mock network,
+from the bun test preload, with the fake GitHub that `createFakeGitHub` from
+`@zgeoff/testing/github` builds. In each test, seed the repos, commits and pull requests that the
+fake answers with. Seed each token the test sends too, because the fake answers 401 to a token it
+doesn't know.
 
 The atc plug-in's tests run the real gateway client against a stand-in gateway that
 `@zgeoff/boxxy-atc/test-utils/atc-gateway-handlers` exports. The stand-in serves the headless

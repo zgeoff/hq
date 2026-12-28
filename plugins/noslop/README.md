@@ -20,31 +20,46 @@ reading its result.
 bun add @zgeoff/boxxy-noslop
 ```
 
-Give the server install the `noslop` CLI, its GitHub App's keys and its model adapter's sign-in.
+Give the server install the `noslop` CLI and its GitHub App's keys. To review on the server, add
+noslop's model adapter's sign-in. To review in an imp, add an impd set up as
+[the plug-ins doc](https://github.com/zgeoff/hq/blob/main/docs/architecture/plugins.md#the-review-in-an-imp)
+says.
 
 ## Usage
 
-List the plug-in in the deployment, and run the review with a recipe on `proc(noslopReview)`:
+List the plug-in in the deployment, and run the review with a recipe on `noslopImp` or
+`proc(noslopReview)`:
 
 ```ts
-import { noslopPlugin, noslopReview, review } from '@zgeoff/boxxy-noslop';
+import { noslopImp, noslopPlugin, noslopReview, review } from '@zgeoff/boxxy-noslop';
 ```
 
-Give the process worker the review's body in the server install:
+Add each one's server side to the plug-ins your server install already has. For the process, add its
+body to the processes your process worker already runs:
 
 ```ts
+import { startServer } from '@boxxy/server';
 import { workerProcess } from '@boxxy/worker-process/server';
-import { buildNoslopReviewBody } from '@zgeoff/boxxy-noslop/server';
+import { buildNoslopReviewBody, noslop } from '@zgeoff/boxxy-noslop/server';
 
-// `noslopEnv` holds `PATH`, the App's keys and the adapter's sign-in
+// for `noslopImp`; `models` names each model's secret and paths, and `appEnv` holds `PATH` and
+// the App's keys
+const imps = noslop(
+  { impd, image: 'agent', repos: ['acme/kettle'], configRepos, models, appEnv },
+  { clock, fetch, spawn, log: console.log },
+);
+
+// for `proc(noslopReview)`; `noslopEnv` also holds the adapter's sign-in
 const noslopReviewBody = buildNoslopReviewBody({ env: noslopEnv }, { spawn });
 const proc = workerProcess(
-  { root: processRoot, processes: [noslopReviewBody] },
+  { root: processRoot, processes: [...processes, noslopReviewBody] },
   { clock, spawn, gitEnv },
 );
+
+const server = await startServer({ ...parts, plugins: [...plugins, imps, proc] });
 ```
 
 ## Documentation
 
 Read [the plug-ins doc](https://github.com/zgeoff/hq/blob/main/docs/architecture/plugins.md) for the
-review's outcomes and its usage.
+review's outcomes, its usage, and how a review runs in an imp.
