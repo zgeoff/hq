@@ -4,8 +4,8 @@ import { runBuild } from './run-build.ts';
 import type { BuildProgress, BuildRun, BuildSteps, BuildTools } from './types.ts';
 
 // Runs a build that ends `unresolved` at each point where it would otherwise wait for the owner:
-// a report that asks him something, a hold, or a run with no attempts left. The build gets no
-// message, so it never goes ahead on an answer.
+// a report that asks him something, a hold, or a run with its budget used up. The build gets
+// no message, so it never goes ahead on an answer.
 export async function runBuildToEnd(target: BuildRun): Promise<Verdict> {
   const ended = Promise.withResolvers<Verdict>();
 
@@ -20,7 +20,7 @@ export async function runBuildToEnd(target: BuildRun): Promise<Verdict> {
 
       // a run in either state never resolves, so the item would hold on it
       if (state === 'used-up') {
-        endItem(`attempts used up: ${key}`);
+        endItem(`budget used up: ${key}`);
       } else if (state === 'cancelled') {
         endItem(`run cancelled: ${key}`);
       }

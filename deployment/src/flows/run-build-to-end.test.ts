@@ -517,7 +517,7 @@ test('it ends the item when the build has no attempts left', async () => {
     verdict: {
       kind: 'end',
       reason: 'unresolved',
-      value: { cause: 'attempts used up: build/1', reason: null, pullRequest: null, findings: [] },
+      value: { cause: 'budget used up: build/1', reason: null, pullRequest: null, findings: [] },
     },
     awaits: [],
   });
@@ -588,7 +588,7 @@ test('it ends the item with the findings not yet re-checked when the review has 
       kind: 'end',
       reason: 'unresolved',
       value: {
-        cause: 'attempts used up: review/2',
+        cause: 'budget used up: review/2',
         reason: null,
         pullRequest: { repo: 'example/notes', number: 31 },
         findings: ['Escape the titles.'],
@@ -652,7 +652,7 @@ test('it ends the item with the findings of the review when changed-paths has no
       reason: 'unresolved',
       value: {
         cause:
-          'attempts used up: changed-paths/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
+          'budget used up: changed-paths/example/notes/31/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1',
         reason: null,
         pullRequest: { repo: 'example/notes', number: 31 },
         findings: ['Escape the titles.'],
@@ -738,7 +738,7 @@ test('it ends the item with no findings when a merge after a repair has no attem
       kind: 'end',
       reason: 'unresolved',
       value: {
-        cause: 'attempts used up: merge/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2/2',
+        cause: 'budget used up: merge/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2/2',
         reason: null,
         pullRequest: { repo: 'example/notes', number: 31 },
         findings: [],

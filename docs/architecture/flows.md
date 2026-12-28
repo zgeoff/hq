@@ -168,7 +168,8 @@ that asks the owner something, or would hold:
 - a change that needs [the go-ahead](#the-go-ahead), so nothing the owner would have to approve
   merges without him;
 - a merge that ends with an outcome other than `merged`, `repair` or `stale`;
-- a step whose attempts run out, or whose run someone cancels.
+- a step whose attempts, or whose returns from a host or a usage limit, run out, or whose run
+  someone cancels.
 
 The flow leaves the pull request open. The end's value, which `boxxy item get <item> --result`
 returns, holds the cause, the reason when there is one, the pull request and the findings still
