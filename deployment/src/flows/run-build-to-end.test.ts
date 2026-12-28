@@ -146,7 +146,7 @@ test('it ends the item when the build names a pull request in another repo', asy
 test('it still sends the build back while the cause has rounds left', async () => {
   const item = {
     key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
-    type: 'bug',
+    type: 'chore',
     title: 'Main is failing in example/notes',
     body: 'Main failed on push.',
     fields: { repo: 'example/notes', acceptance: [], endsUnresolved: true },
@@ -172,7 +172,7 @@ test('it still sends the build back while the cause has rounds left', async () =
 test('it ends the item with the findings still open when review runs out of rounds', async () => {
   const item = {
     key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
-    type: 'bug',
+    type: 'chore',
     title: 'Main is failing in example/notes',
     body: 'Main failed on push.',
     fields: { repo: 'example/notes', acceptance: [], endsUnresolved: true },

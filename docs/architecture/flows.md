@@ -158,7 +158,7 @@ runs the merge again.
 
 ## The unresolved end
 
-The red-main source files its bugs with `endsUnresolved: true`, and nothing else sets that field. A
+The red-main source files its bugs with `endsUnresolved: true`, and no other source or flow does. A
 bug with it merges a fix or ends, because a bug that waits would stop the source from filing another
 one for the same break. It ends `unresolved` at every point where another item would send a report
 that asks the owner something, or would hold:

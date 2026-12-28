@@ -72,7 +72,13 @@ export async function runBuildToEnd(target: BuildRun): Promise<Verdict> {
   const tools: BuildTools = {
     items: target.tools.items,
     reports: endingReports,
-    messages: { next: () => new Promise<never>(() => {}) },
+    messages: {
+      next: (name) => {
+        endItem(`message wanted: ${name}`);
+
+        return new Promise<never>(() => {});
+      },
+    },
   };
 
   const verdict = await Promise.race([ended.promise, runBuild({ ...target, steps, tools })]);
