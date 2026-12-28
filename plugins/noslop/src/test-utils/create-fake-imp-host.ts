@@ -38,6 +38,7 @@ export function createFakeImpHost() {
   const grants: { readonly imp: string; readonly grant: ImpGrant }[] = [];
   const commands: FakeImpCommand[] = [];
   const removed: string[] = [];
+  const removalsAsked: string[] = [];
   const secretsRead: string[] = [];
 
   const failures = new Map<FakeMethod, ImpCall<never>>();
@@ -61,13 +62,22 @@ export function createFakeImpHost() {
 
         return account;
       }),
-    createImp: (spec) =>
-      answerCall('createImp', () => {
+    createImp: (spec) => {
+      // impd refuses a second imp of a name, as its `CONFLICT` does
+      if (!failures.has('createImp') && imps.has(`${spec.project}/${spec.name}`)) {
+        return Promise.resolve({
+          kind: 'refused',
+          reason: `an imp named ${spec.name} already exists`,
+        });
+      }
+
+      return answerCall('createImp', () => {
         created.push(spec);
         imps.add(`${spec.project}/${spec.name}`);
 
         return null;
-      }),
+      });
+    },
     grantSecret: (imp, grant) =>
       answerCall('grantSecret', () => {
         grants.push({ imp, grant });
@@ -90,13 +100,17 @@ export function createFakeImpHost() {
           return { project, name };
         }),
       ),
-    removeImp: (imp) =>
-      answerCall('removeImp', () => {
-        removed.push(imp);
-        imps.delete(imp);
+    removeImp: (imp) => {
+      removalsAsked.push(imp);
+
+      return answerCall('removeImp', () => {
+        if (imps.delete(imp)) {
+          removed.push(imp);
+        }
 
         return null;
-      }),
+      });
+    },
   };
 
   return {
@@ -105,7 +119,12 @@ export function createFakeImpHost() {
     created,
     grants,
     commands,
+
+    // the imps it held and then removed
     removed,
+
+    // each removal as it is asked for, before a hold or a failure answers it
+    removalsAsked,
     secretsRead,
 
     addImp: (imp: string): void => {

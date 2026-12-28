@@ -30,6 +30,24 @@ test('it answers each call of a failed method with the failure', async () => {
   });
 });
 
+test('it refuses to create an imp of a name it holds', async () => {
+  const fake = createFakeImpHost();
+
+  fake.addImp('reviews/rv-1');
+
+  const created = await fake.host.createImp({
+    project: 'reviews',
+    name: 'rv-1',
+    image: 'reviewer',
+    memoryMib: 2048,
+    maxMemoryMib: 6144,
+    backup: false,
+    egress: 'none',
+  });
+
+  expect(created).toStrictEqual({ kind: 'refused', reason: 'an imp named rv-1 already exists' });
+});
+
 test('it answers a method again once it is restored', async () => {
   const fake = createFakeImpHost();
 

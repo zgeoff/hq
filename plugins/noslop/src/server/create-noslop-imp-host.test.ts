@@ -252,7 +252,7 @@ test('it posts nothing for an attempt stopped before the post', async () => {
   const answer = await stopped;
 
   await waitFor(() => {
-    invariant(ctx.impd.removed.length === 2, 'the stop and the run both removed the imp');
+    invariant(ctx.impd.removalsAsked.length === 3, 'the start, the stop and the run each asked');
   });
 
   const reading = await ctx.waitForEnd();
@@ -638,4 +638,51 @@ test('it logs a sweep that cannot list the imps', async () => {
   });
 
   expect(ctx.logs).toStrictEqual(['noslop-imp: could not list the imps to sweep: impd is away']);
+});
+
+test('it starts an attempt whose imp an earlier process left', async () => {
+  const ctx = setupTest();
+
+  // held before the first sweep reads the list, so the sweep meets the new attempt
+  ctx.impd.addImp(ctx.imp);
+
+  const outcome = await ctx.port.start(buildMockReviewStart());
+
+  expect({ outcome: outcome.kind, imps: [...ctx.impd.imps] }).toStrictEqual({
+    outcome: 'started',
+    imps: [ctx.imp],
+  });
+});
+
+test('it spares an imp whose attempt starts while a sweep is removing another', async () => {
+  const ctx = setupTest();
+
+  // the first sweep has ended once it schedules the next
+  await waitFor(() => {
+    invariant(ctx.clock.countPending() === 1, 'the next sweep is not scheduled');
+  });
+
+  ctx.impd.addImp('reviews/rv-left-behind');
+  ctx.impd.addImp(ctx.imp);
+
+  const release = ctx.impd.holdCalls('removeImp');
+
+  ctx.clock.advance(10 * 60 * 1000);
+
+  await waitFor(() => {
+    invariant(ctx.impd.removalsAsked.length === 1, 'the sweep has not asked for a removal');
+  });
+
+  // later removals answer at once, while the sweep's first one still waits
+  ctx.impd.holdCalls('removeImp')();
+
+  await ctx.startReview(buildMockReviewStart());
+
+  release();
+
+  await waitFor(() => {
+    invariant(ctx.clock.countPending() === 1, 'the sweep has not ended');
+  });
+
+  expect([...ctx.impd.imps]).toStrictEqual([ctx.imp]);
 });

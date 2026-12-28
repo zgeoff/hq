@@ -107,7 +107,10 @@ export function createNoslopImpHost(
 
     // read after the list, because an attempt is live from before its imp exists
     for (const name of collectStrayImps(listed.value, project, collectLiveImps())) {
-      await removeImp(name);
+      // an attempt of this name can start while an earlier removal waits
+      if (!collectLiveImps().has(name)) {
+        await removeImp(name);
+      }
     }
   };
 
@@ -215,6 +218,8 @@ export function createNoslopImpHost(
     }
 
     const steps: (() => Promise<ImpCall<null>>)[] = [
+      // an earlier process can have left this attempt's imp, and impd refuses a second of its name
+      () => removeImp(attempt.imp),
       () =>
         impHost.createImp({
           project,
