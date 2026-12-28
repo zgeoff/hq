@@ -453,7 +453,7 @@ test('it creates the imp with its limits, its grants and its command', async () 
         name: buildImpName('attempt-1'),
         image: 'reviewer',
         memoryMib: 2048,
-        maxMemoryMib: 6144,
+        maxMemoryMib: 3072,
         backup: false,
         egress: 'none',
       },

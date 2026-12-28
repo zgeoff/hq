@@ -54,7 +54,7 @@ test('it refuses to create an imp of a name it holds', async () => {
     name: 'rv-1',
     image: 'reviewer',
     memoryMib: 2048,
-    maxMemoryMib: 6144,
+    maxMemoryMib: 3072,
     backup: false,
     egress: 'none',
   });

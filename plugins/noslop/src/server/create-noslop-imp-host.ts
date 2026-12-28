@@ -49,7 +49,10 @@ interface Attempt {
 // the impd project that holds the reviews' imps, and nothing else
 const project = 'reviews';
 const memoryMib = 2048;
-const maxMemoryMib = 6144;
+
+// the RAM impd keeps outside its huge page pool; with a higher limit, impd refuses the imp while the
+// pool is in use, and the review waits
+const maxMemoryMib = 3072;
 const sweepIntervalMs = 10 * 60 * 1000;
 const unavailable: Usage = { kind: 'unavailable' };
 const stoppedReason = 'the attempt was stopped';
