@@ -6,7 +6,7 @@ import { changedPathsStep } from '@zgeoff/boxxy-paths';
 import { changedPathsV1 } from '../recipes/changed-paths-v1.ts';
 import { designV3 } from '../recipes/design-v3.ts';
 import { mergeSquashV1 } from '../recipes/merge-squash-v1.ts';
-import { reviewNoslopV1 } from '../recipes/review-noslop-v1.ts';
+import { reviewNoslopV2 } from '../recipes/review-noslop-v2.ts';
 import { build } from '../steps/build.ts';
 import { design } from '../steps/design.ts';
 import { buildInput } from './build-input.ts';
@@ -25,7 +25,7 @@ export function makeBuildFlow(type: string, buildRecipe: Recipe<typeof build, An
     recipes: {
       design: designV3,
       build: buildRecipe,
-      review: reviewNoslopV1,
+      review: reviewNoslopV2,
       changedPaths: changedPathsV1,
       merge: mergeSquashV1,
     },

@@ -94,7 +94,7 @@ Each agent recipe runs on [the atc worker](../../architecture/atc.md#the-atc-wor
 | `investigation-v3` | `design`        | atc    | opus, medium | 2        | 60 min  |
 | `build-<type>-v2`  | `build`         | atc    | opus, medium | 2        | 60 min  |
 | `audit-v1`         | `audit`         | atc    | opus, medium | 2        | 90 min  |
-| `review-noslop-v1` | `review`        | `proc` | none         | 2        | 45 min  |
+| `review-noslop-v2` | `review`        | `noslop-imp` | none         | 2        | 45 min  |
 | `changed-paths-v1` | `changed-paths` | `fn`   | none         | 2        | 5 min   |
 | `merge-squash-v1`  | `merge`         | `fn`   | none         | 2        | 30 min  |
 
@@ -135,7 +135,7 @@ End with the step's outcome as structured output in place of the close-out. Drop
 | the six `build-<type>-v1` prompts           | `build`, `build-<type>-v2`   | `evidence`, `openItems` and `friction` are fields of `built`. `findings` arrive as an input field on a send-back.    |
 | `design-attended-v1` and `plan-attended-v1` | none                         | The owner runs them in his own session, outside boxxy. boxxy sends `designWanted` with the prompt and awaits `attendedDesign`. |
 | `merge-v1`                                  | none                         | `@boxxy/github`'s `merge` step merges, and its recipe and the flow hold the merge rules.                             |
-| `review-run`                                | none                         | The noslop review process replaces it.                                                                               |
+| `review-run`                                | none                         | The `noslop-imp` worker replaces it.                                                                                |
 | none                                        | `audit`, `audit-v1`          | A new prompt, after the first build. It loads the audit skill that the input names.                                  |
 
 `build-feature-v1` splits in two: `build-feature-v2` builds a feature from the design its flow's
@@ -223,9 +223,9 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
   No prompt tells an agent to call boxxy to finish or to record evidence.
 - Triage's `accepted` names an item type that builds only from this list: bug, feature,
   improvement, chore, refactor, perf, hillclimb, design and investigation.
-- A review counts only for the head it names, and the review process can't compare that head with
-  the requested one. The flow never sends a build the findings of another head, and puts the head a
-  pass names in the merge's `heads`, where the merge refuses one that isn't current.
+- A review counts only for the head it names, which a push can make newer than the requested one.
+  The flow never sends a build the findings of another head, and puts the head a pass names in the
+  merge's `heads`, where the merge refuses one that isn't current.
 - The first review of a pull request is a full review. Each later round checks only the answers to
   the open findings, except a round that builds changes the owner asked for, which gets a review of
   what changed since the last review that wasn't a re-check.
@@ -236,8 +236,9 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
 
 - **A typed outcome replaces the close-out.** The agent's structured output is checked by the step's
   schema, and the SDK re-prompts on a mismatch.
-- **Review runs the review tool as a command,** as a process through `proc`. The review agent in
-  `rules.yaml` ran one command and judged nothing, and a command needs no session.
+- **Review runs the review tool as a command,** in an imp of its own, through the `noslop-imp`
+  worker. The review agent in `rules.yaml` ran one command and judged nothing, and a command needs no
+  session.
 - **The changed paths come from GitHub,** through the `changed-paths` step.
 
 ## Designer's calls and assumptions
