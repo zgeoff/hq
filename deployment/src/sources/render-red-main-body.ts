@@ -5,8 +5,8 @@ type WorkflowFailing = z.output<(typeof workflowFailing)['payload']>;
 
 const shortSHALength = 7;
 
-export function renderRedMainBody(payload: WorkflowFailing): string {
-  const lines = [`Main failed on ${payload.event}: ${payload.runURL}`];
+export function renderRedMainBody(workflow: string, payload: WorkflowFailing): string {
+  const lines = [`${workflow} failed on ${payload.event}: ${payload.runURL}`];
 
   if (payload.lastPassingSHA !== null) {
     const from = payload.lastPassingSHA.slice(0, shortSHALength);

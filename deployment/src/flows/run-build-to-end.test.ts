@@ -8,7 +8,7 @@ import { buildFeatureFlow } from './build-feature-flow.ts';
 
 test("it ends the item with the builder's reason when the first build ends blocked", async () => {
   const item = {
-    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    key: 'red-main/example/notes/Main/push/2026-12-19T08:30:00.000Z/501/1',
     type: 'bug',
     title: 'Main is failing in example/notes',
     body: 'Main failed on push.',
@@ -45,7 +45,7 @@ test("it ends the item with the builder's reason when the first build ends block
 
 test('it names the pull request and the open findings when a later build ends blocked', async () => {
   const item = {
-    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    key: 'red-main/example/notes/Main/push/2026-12-19T08:30:00.000Z/501/1',
     type: 'bug',
     title: 'Main is failing in example/notes',
     body: 'Main failed on push.',
@@ -105,7 +105,7 @@ test('it names the pull request and the open findings when a later build ends bl
 
 test('it ends the item when the build names a pull request in another repo', async () => {
   const item = {
-    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    key: 'red-main/example/notes/Main/push/2026-12-19T08:30:00.000Z/501/1',
     type: 'bug',
     title: 'Main is failing in example/notes',
     body: 'Main failed on push.',
@@ -145,7 +145,7 @@ test('it ends the item when the build names a pull request in another repo', asy
 
 test('it still sends the build back while the cause has rounds left', async () => {
   const item = {
-    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    key: 'red-main/example/notes/Main/push/2026-12-19T08:30:00.000Z/501/1',
     type: 'chore',
     title: 'Main is failing in example/notes',
     body: 'Main failed on push.',
@@ -171,7 +171,7 @@ test('it still sends the build back while the cause has rounds left', async () =
 
 test('it ends the item with the findings still open when review runs out of rounds', async () => {
   const item = {
-    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    key: 'red-main/example/notes/Main/push/2026-12-19T08:30:00.000Z/501/1',
     type: 'chore',
     title: 'Main is failing in example/notes',
     body: 'Main failed on push.',
@@ -204,7 +204,7 @@ test('it ends the item with the findings still open when review runs out of roun
 
 test('it ends the item when the merge runs out of rounds', async () => {
   const item = {
-    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    key: 'red-main/example/notes/Main/push/2026-12-19T08:30:00.000Z/501/1',
     type: 'bug',
     title: 'Main is failing in example/notes',
     body: 'Main failed on push.',
@@ -272,7 +272,7 @@ test.each([
   },
 ])('it ends the item without a merge or a report when $name', async (row) => {
   const item = {
-    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    key: 'red-main/example/notes/Main/push/2026-12-19T08:30:00.000Z/501/1',
     type: 'bug',
     title: 'Main is failing in example/notes',
     body: 'Main failed on push.',
@@ -324,7 +324,7 @@ test.each([
 
 test('it never merges on a go-ahead that someone sent', async () => {
   const item = {
-    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    key: 'red-main/example/notes/Main/push/2026-12-19T08:30:00.000Z/501/1',
     type: 'bug',
     title: 'Main is failing in example/notes',
     body: 'Main failed on push.',
@@ -385,7 +385,7 @@ test('it never merges on a go-ahead that someone sent', async () => {
 
 test('it ends the item with the reason the merge was refused', async () => {
   const item = {
-    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    key: 'red-main/example/notes/Main/push/2026-12-19T08:30:00.000Z/501/1',
     type: 'bug',
     title: 'Main is failing in example/notes',
     body: 'Main failed on push.',
@@ -440,7 +440,7 @@ test('it ends the item with the reason the merge was refused', async () => {
 
 test('it ends the item when review read a head the build did not push', async () => {
   const item = {
-    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    key: 'red-main/example/notes/Main/push/2026-12-19T08:30:00.000Z/501/1',
     type: 'bug',
     title: 'Main is failing in example/notes',
     body: 'Main failed on push.',
@@ -495,7 +495,7 @@ test('it ends the item when review read a head the build did not push', async ()
 
 test('it ends the item when the build has no attempts left', async () => {
   const item = {
-    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    key: 'red-main/example/notes/Main/push/2026-12-19T08:30:00.000Z/501/1',
     type: 'bug',
     title: 'Main is failing in example/notes',
     body: 'Main failed on push.',
@@ -525,7 +525,7 @@ test('it ends the item when the build has no attempts left', async () => {
 
 test('it ends the item with the findings not yet re-checked when the review has no attempts left', async () => {
   const item = {
-    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    key: 'red-main/example/notes/Main/push/2026-12-19T08:30:00.000Z/501/1',
     type: 'bug',
     title: 'Main is failing in example/notes',
     body: 'Main failed on push.',
@@ -600,7 +600,7 @@ test('it ends the item with the findings not yet re-checked when the review has 
 
 test('it ends the item with the findings of the review when changed-paths has no attempts left', async () => {
   const item = {
-    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    key: 'red-main/example/notes/Main/push/2026-12-19T08:30:00.000Z/501/1',
     type: 'bug',
     title: 'Main is failing in example/notes',
     body: 'Main failed on push.',
@@ -664,7 +664,7 @@ test('it ends the item with the findings of the review when changed-paths has no
 
 test('it ends the item with no findings when a merge after a repair has no attempts left', async () => {
   const item = {
-    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    key: 'red-main/example/notes/Main/push/2026-12-19T08:30:00.000Z/501/1',
     type: 'bug',
     title: 'Main is failing in example/notes',
     body: 'Main failed on push.',
@@ -750,7 +750,7 @@ test('it ends the item with no findings when a merge after a repair has no attem
 
 test('it ends the item when a person cancels its run', async () => {
   const item = {
-    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    key: 'red-main/example/notes/Main/push/2026-12-19T08:30:00.000Z/501/1',
     type: 'bug',
     title: 'Main is failing in example/notes',
     body: 'Main failed on push.',
@@ -778,7 +778,7 @@ test('it ends the item when a person cancels its run', async () => {
 
 test('it merges a fix that needs nobody', async () => {
   const item = {
-    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    key: 'red-main/example/notes/Main/push/2026-12-19T08:30:00.000Z/501/1',
     type: 'bug',
     title: 'Main is failing in example/notes',
     body: 'Main failed on push.',
@@ -820,7 +820,7 @@ test('it merges a fix that needs nobody', async () => {
 
 test('it ends the item in place of a request for an attended design', async () => {
   const item = {
-    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    key: 'red-main/example/notes/Main/push/2026-12-19T08:30:00.000Z/501/1',
     type: 'bug',
     title: 'Main is failing in example/notes',
     body: 'Main failed on push.',
@@ -848,7 +848,7 @@ test('it ends the item in place of a request for an attended design', async () =
 
 test('it ends the item when its design ends blocked', async () => {
   const item = {
-    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    key: 'red-main/example/notes/Main/push/2026-12-19T08:30:00.000Z/501/1',
     type: 'bug',
     title: 'Main is failing in example/notes',
     body: 'Main failed on push.',
@@ -879,7 +879,7 @@ test('it ends the item when its design ends blocked', async () => {
 
 test('it names the pull request that a blocked first build worked on', async () => {
   const item = {
-    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    key: 'red-main/example/notes/Main/push/2026-12-19T08:30:00.000Z/501/1',
     type: 'bug',
     title: 'Main is failing in example/notes',
     body: 'Main failed on push.',
@@ -917,7 +917,7 @@ test('it names the pull request that a blocked first build worked on', async () 
 
 test('it leaves out the findings of the earlier pull request when a blocked build names another one', async () => {
   const item = {
-    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    key: 'red-main/example/notes/Main/push/2026-12-19T08:30:00.000Z/501/1',
     type: 'bug',
     title: 'Main is failing in example/notes',
     body: 'Main failed on push.',
@@ -978,7 +978,7 @@ test('it leaves out the findings of the earlier pull request when a blocked buil
 
 test('it leaves out the findings of the earlier pull request when the review of its replacement has no attempts left', async () => {
   const item = {
-    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    key: 'red-main/example/notes/Main/push/2026-12-19T08:30:00.000Z/501/1',
     type: 'bug',
     title: 'Main is failing in example/notes',
     body: 'Main failed on push.',
@@ -1053,7 +1053,7 @@ test('it leaves out the findings of the earlier pull request when the review of 
 
 test('it leaves out the findings of the earlier pull request when the next build names one in another repo', async () => {
   const item = {
-    key: 'red-main/example/notes/push/2026-12-19T08:30:00.000Z/501/1',
+    key: 'red-main/example/notes/Main/push/2026-12-19T08:30:00.000Z/501/1',
     type: 'bug',
     title: 'Main is failing in example/notes',
     body: 'Main failed on push.',

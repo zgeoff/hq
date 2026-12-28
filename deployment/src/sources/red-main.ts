@@ -2,26 +2,29 @@ import { defineSource } from '@boxxy/kit';
 import { workflowFailing } from '@zgeoff/boxxy-pepys-feed';
 import { renderRedMainBody } from './render-red-main-body.ts';
 
-const mainWorkflow = '.github/workflows/main.yml';
+// the workflows whose failure on main files a bug, with the name each one's bug gives it
+const watchedWorkflows: Readonly<Record<string, string>> = {
+  '.github/workflows/main.yml': 'Main',
+  '.github/workflows/host.yml': 'Host',
+};
 
 const redMainAcceptance =
   'The cause of each failed job is fixed or reverted, and the pull request shows the proof or says why only main can show it.';
 
 // Files an urgent bug for a break of a repo's main, unless a bug of that break is open. A break
-// starts at the first failed run after a passing one, and push and scheduled runs break apart.
+// starts at the first failed run after a passing one. Each workflow breaks apart from the others, and
+// so do its push and scheduled runs.
 export const redMain = defineSource({
   name: 'red-main',
   on: workflowFailing,
   file: (fired) => {
     const payload = fired.payload;
+    const workflow = watchedWorkflows[payload.workflowPath];
 
-    // every failure of one break shares this start
-    const breakKey = `red-main/${payload.repository}/${payload.event}/${payload.failingSince}/`;
+    // every failure of one break shares this start; two workflows of one push can fail at one time
+    const breakKey = `red-main/${payload.repository}/${workflow}/${payload.event}/${payload.failingSince}/`;
 
-    if (
-      payload.workflowPath !== mainWorkflow ||
-      fired.live.some((key) => key.startsWith(breakKey))
-    ) {
+    if (workflow === undefined || fired.live.some((key) => key.startsWith(breakKey))) {
       return [];
     }
 
@@ -29,8 +32,8 @@ export const redMain = defineSource({
       {
         key: `${breakKey}${payload.runID}/${payload.runAttempt}`,
         type: 'bug',
-        title: `Main is failing in ${payload.repository}`,
-        body: renderRedMainBody(payload),
+        title: `${workflow} is failing in ${payload.repository}`,
+        body: renderRedMainBody(workflow, payload),
         fields: {
           repo: payload.repository,
           urgent: true,
