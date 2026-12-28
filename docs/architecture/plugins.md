@@ -437,7 +437,7 @@ A sink test points the sink at the stand-in through the mock network.
 
 The alert feed's tests read a Grafana stand-in from
 `@zgeoff/boxxy-alert-feed/test-utils/grafana-handlers`, which honours the list's filters and answers
-401 to a token it doesn't know, and a boxxy stand-in from
+401 to a token it doesn't know. They read a boxxy stand-in from
 `@zgeoff/boxxy-alert-feed/test-utils/boxxy-server-handlers`, which serves boxxy's own RPC contract.
 The alert-firing source's tests run the real feed against both, and pass a fake clock.
 

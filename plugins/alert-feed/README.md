@@ -13,7 +13,8 @@
 
 **@zgeoff/boxxy-alert-feed** hands boxxy each Grafana alert that an agent acts on. Its feed reads
 Grafana's firing `acts="agent"` alerts every minute, delivers one `alert-firing` event for each
-alert that has fired for 2 minutes, and closes or tells the item of an alert that cleared.
+alert that has fired for 2 minutes. When an alert clears, the feed closes the alert's item, or sends
+it `alertCleared` once a run has started.
 
 ## Install
 
