@@ -123,10 +123,11 @@ changes nothing. The review ends this way:
 | a failed model call, which leaves the review partial                       | `failed`, which a recipe can run again                     |
 | a finding, a fix that noslop judged not fixed, or a fix it could not judge | `changes-requested`, with one line for each                |
 | a finding that noslop's check holds open                                   | `changes-requested`, with one line for each and its reason |
+| a check that fails and holds no finding open                               | `changes-requested`, with the check's title                |
 | a check that printed no result                                             | `failed`, with the exit code and the last line of stderr   |
 | none of these                                                              | `passed`                                                   |
 
-After a review it can read and post, the server runs
+After it posts a review with no failed model call, the server runs
 `noslop check --pr <number> --repo <repo> --read-only --json` with the environment of `noslop post`.
 The check lists each finding still open on the pull request, an earlier round's too, with the reason
 noslop refused its answer. When the check also gives a finding's latest answer, the finding's line

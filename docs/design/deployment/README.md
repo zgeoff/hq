@@ -53,7 +53,7 @@ deployment/            the bundle that `boxxy build` builds and the deploy job p
   test/                flow tests on `@boxxy/testing`, with pulled histories as fixtures
 plugins/
   atc/                 @zgeoff/boxxy-atc: the atc worker and the atc reporter
-  noslop/              @zgeoff/boxxy-noslop: the review worker and process
+  noslop/              @zgeoff/boxxy-noslop: the review worker
   paths/               @zgeoff/boxxy-paths: the changed-paths function
   imp-auth/            @zgeoff/boxxy-imp-auth: the imp caller proof
   passkey/             @zgeoff/boxxy-passkey: the passkey door

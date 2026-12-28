@@ -17,7 +17,7 @@ reading its result.
 ## Install
 
 ```bash
-bun add @zgeoff/boxxy-noslop
+bun add @zgeoff/boxxy-noslop @boxxy/spawn-subprocess
 ```
 
 Give the server install the `noslop` CLI, its GitHub App's keys and an impd set up as
