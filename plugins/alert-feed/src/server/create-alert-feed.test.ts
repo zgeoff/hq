@@ -3,7 +3,7 @@ import type { Delivered } from '@boxxy/kit/server';
 import { waitFor } from '@zgeoff/testing';
 import { createFakeClock } from '@zgeoff/testing/clock';
 import { alertFiring } from '../alert-firing.ts';
-import { buildAlertKey } from '../build-alert-key.ts';
+import { alertKey } from '../alert-key.ts';
 import {
   boxxyURL,
   fileBoxxyItem,
@@ -48,7 +48,7 @@ function setupTest() {
     delivered.push(alert);
 
     const items = fileBoxxyItem({
-      key: buildAlertKey(alert),
+      key: alertKey.build(alert),
       type: 'bug',
       title: `${alert.alertname}: ${alert.summary}`,
       body: '',

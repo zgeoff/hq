@@ -13,8 +13,11 @@
 
 **@zgeoff/boxxy-alert-feed** hands boxxy each Grafana alert that an agent acts on. Its feed reads
 Grafana's firing `acts="agent"` alerts every minute. On each read, it delivers an `alert-firing`
-event for every alert that has fired for 2 minutes, and boxxy files one item per alert episode. When
-an alert clears, the feed closes the alert's item, or sends it `alertCleared` once a run has
+event for every alert that has fired for 2 minutes and that no silence or inhibition holds. A held
+alert gets no event while it is held, and its item stays open. The source on the event files at most
+one bug per alert episode, within
+[its filing limits](https://github.com/zgeoff/hq/blob/main/docs/architecture/flows.md#the-alert-firing-source).
+When an alert clears, the feed closes the alert's item, or sends it `alertCleared` once a run has
 started.
 
 ## Install
@@ -25,11 +28,12 @@ bun add @zgeoff/boxxy-alert-feed
 
 ## Usage
 
-Declare the plug-in in the deployment, and write a source on its event. Key each filing with
-`buildAlertKey`, so the feed finds the item when its alert clears:
+Declare the plug-in in the deployment, and write a source on its event. File each alert as a `bug`
+keyed with `alertKey.build`, because the feed ends or tells only live bugs under such a key when
+their alert clears:
 
 ```ts
-import { alertFeedPlugin, alertFiring, buildAlertKey } from '@zgeoff/boxxy-alert-feed';
+import { alertFeedPlugin, alertFiring, alertKey } from '@zgeoff/boxxy-alert-feed';
 ```
 
 Add the feed to the server install, with a Grafana Viewer service account token and a boxxy token

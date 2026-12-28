@@ -1,6 +1,6 @@
 import type { Delivered, Feed } from '@boxxy/kit/server';
 import { match } from 'ts-pattern';
-import { buildAlertKey } from '../build-alert-key.ts';
+import { alertKey } from '../alert-key.ts';
 import { collectClearedItems } from './collect-cleared-items.ts';
 import type { ClearedItem } from './collect-cleared-items.ts';
 import { collectDueAlerts } from './collect-due-alerts.ts';
@@ -118,7 +118,7 @@ async function runPoll(run: FeedRun): Promise<void> {
   }
 
   const firingKeys = new Set([
-    ...read.alerts.map((alert) => buildAlertKey(alert)),
+    ...read.alerts.map((alert) => alertKey.build(alert)),
     ...read.skipped.map((skipped) => skipped.key).filter((key) => key !== null),
     ...read.held,
   ]);
@@ -144,11 +144,11 @@ async function deliverAlert(run: FeedRun, alert: AlertFiringPayload): Promise<vo
     })
     .with({ kind: 'retry' }, (retry) => {
       run.config.log(
-        `alert feed: boxxy takes ${buildAlertKey(alert)} on a later read: ${retry.reason}`,
+        `alert feed: boxxy takes ${alertKey.build(alert)} on a later read: ${retry.reason}`,
       );
     })
     .with({ kind: 'refused' }, (refused) => {
-      logOnce(run, `alert feed: boxxy refused ${buildAlertKey(alert)}: ${refused.reason}`);
+      logOnce(run, `alert feed: boxxy refused ${alertKey.build(alert)}: ${refused.reason}`);
     })
     .exhaustive();
 }

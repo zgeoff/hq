@@ -402,10 +402,11 @@ delivers an alert once it has fired for a short wait. The source keys the bug
 `alert/<alertname>/<fingerprint>/<startsAt>`, with the name URI-encoded, so an alert that fires
 again with a new start gets a new bug. It titles the bug with the alert's name and summary, sets the
 `alert` field to the alert's name, and writes the alert's annotations, labels and links into the
-body.
+body in a code block. The agent checks that block against the repo before it acts on any line,
+because a workload can set the label values that a rule's annotations repeat.
 
-The source files nothing for an alert while a bug of the same fingerprint is open, and nothing for
-an alert name while 3 of its bugs are open. When the alert clears,
+The source files nothing for an alert while a live bug of the same alert name and fingerprint is
+open, and nothing for an alert name while 3 of its bugs are open. When the alert clears,
 [the alert feed](./plugins.md#the-alert-feed) ends or tells the bug.
 
 Build agents can't read Grafana, so the bug's acceptance is a merged fix that the repo's main run

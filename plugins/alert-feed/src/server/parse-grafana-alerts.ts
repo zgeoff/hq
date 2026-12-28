@@ -1,6 +1,6 @@
 import { toExactOptional } from '@zgeoff/std';
 import { z } from 'zod';
-import { buildAlertKey } from '../build-alert-key.ts';
+import { alertKey } from '../alert-key.ts';
 import type { AlertFiringPayload } from './types.ts';
 
 interface SkippedAlert {
@@ -55,7 +55,7 @@ export function parseGrafanaAlerts(body: unknown): ParsedAlertList {
 
       if (identity.success && alertname !== undefined && alertname !== '') {
         held.push(
-          buildAlertKey({
+          alertKey.build({
             alertname,
             fingerprint: identity.data.fingerprint,
             startsAt: identity.data.startsAt,
@@ -98,6 +98,9 @@ const alertRest = z.object({
 
 const filled = z.string().min(1);
 
+// the form of a repo the build worker starts a session in
+const repoPattern = /^(?!\.\.?\/)[\w.-]+\/(?!\.\.?$)[\w.-]+$/u;
+
 // an empty annotation counts as none, so the item's body leaves its line out
 const optional = z
   .string()
@@ -133,7 +136,7 @@ function parseAlert(raw: unknown): ParsedAlert {
   const key =
     alertname === undefined || alertname === ''
       ? null
-      : buildAlertKey({
+      : alertKey.build({
           alertname,
           fingerprint: identity.data.fingerprint,
           startsAt: identity.data.startsAt,
@@ -159,6 +162,18 @@ function parseAlert(raw: unknown): ParsedAlert {
     ];
 
     return { kind: 'skipped', skipped: { key, reason: `it has no ${missing.join(', ')}` } };
+  }
+
+  // the build worker starts a session only in an `owner/name` repo, so a bug for any other would
+  // hold one of its alert name's open slots and never run
+  if (!repoPattern.test(labels.data.repo)) {
+    return {
+      kind: 'skipped',
+      skipped: {
+        key,
+        reason: `the rule ${labels.data.alertname} needs a repo label of the form owner/name, and has ${JSON.stringify(labels.data.repo)}`,
+      },
+    };
   }
 
   return {

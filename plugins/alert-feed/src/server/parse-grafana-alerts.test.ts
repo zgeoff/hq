@@ -180,3 +180,37 @@ test('it keeps a silenced alert under its key, files none of it, and skips none 
     held: ['alert/CronJobStale/426fd96492376a0c/2026-12-28T15:47:30.000Z'],
   });
 });
+
+test.each(['cloud', 'zgeoff/cloud/main', '../cloud', 'zgeoff/..'])(
+  'it skips an alert whose repo label %s is no owner/name pair, and names its rule',
+  (repo) => {
+    expect(
+      parseGrafanaAlerts([
+        {
+          labels: { alertname: 'CronJobStale', repo },
+          annotations: {
+            summary: 'backup/restic is 2h late',
+            impact: 'Backups have stopped landing.',
+            firstStep: "Read the logs of the CronJob's last failed job.",
+            dashboard: 'Cluster / CronJobs / Last success',
+            clears: 'A run of the CronJob succeeds.',
+            target: 'each CronJob succeeds on time',
+          },
+          fingerprint: '6f2c',
+          startsAt: '2026-12-20T04:10:00Z',
+          generatorURL: '',
+        },
+      ]),
+    ).toStrictEqual({
+      kind: 'parsed',
+      held: [],
+      alerts: [],
+      skipped: [
+        {
+          key: 'alert/CronJobStale/6f2c/2026-12-20T04:10:00Z',
+          reason: `the rule CronJobStale needs a repo label of the form owner/name, and has ${JSON.stringify(repo)}`,
+        },
+      ],
+    });
+  },
+);

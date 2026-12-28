@@ -1,5 +1,5 @@
 import { defineSource } from '@boxxy/kit';
-import { alertFiring, buildAlertKey, buildAlertNamePrefix } from '@zgeoff/boxxy-alert-feed';
+import { alertFiring, alertKey } from '@zgeoff/boxxy-alert-feed';
 import { renderAlertBody } from './render-alert-body.ts';
 
 // how many open items one alert name may hold, so a rule that fires on noise spends few runs
@@ -18,8 +18,8 @@ export const alertFiringSource = defineSource({
   on: alertFiring,
   file: (fired) => {
     const payload = fired.payload;
-    const namePrefix = buildAlertNamePrefix(payload.alertname);
-    const instancePrefix = `${namePrefix}${payload.fingerprint}/`;
+    const namePrefix = alertKey.namePrefix(payload.alertname);
+    const instancePrefix = alertKey.instancePrefix(payload);
     const openOfName = fired.live.filter((key) => key.startsWith(namePrefix));
 
     if (
@@ -31,7 +31,7 @@ export const alertFiringSource = defineSource({
 
     return [
       {
-        key: buildAlertKey(payload),
+        key: alertKey.build(payload),
         type: 'bug',
         title: `${payload.alertname}: ${payload.summary}`,
         body: renderAlertBody(payload),
