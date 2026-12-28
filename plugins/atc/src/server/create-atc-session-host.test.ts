@@ -378,7 +378,7 @@ test.each<[string, number, Record<string, string>, StartOutcome]>([
   [
     'a rate limit',
     403,
-    { 'x-ratelimit-remaining': '0' },
+    {},
     {
       kind: 'refused',
       cause: 'not-now',
@@ -388,7 +388,7 @@ test.each<[string, number, Record<string, string>, StartOutcome]>([
   [
     'a denial of the repo',
     403,
-    { 'x-ratelimit-remaining': '4999' },
+    { 'x-github-sso': 'required' },
     {
       kind: 'refused',
       cause: 'other',

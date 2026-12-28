@@ -19,7 +19,7 @@ export async function readDefaultBranch(
     },
   });
 
-  if (response.status === 404 || (response.status === 403 && !isRateLimited(response.headers))) {
+  if (response.status === 404 || isAccessDenied(response)) {
     return null;
   }
 
@@ -32,7 +32,8 @@ export async function readDefaultBranch(
   return repoSchema.parse(body).default_branch;
 }
 
-// GitHub answers 403 for a rate limit too, and marks it with one of these headers.
-function isRateLimited(headers: Headers): boolean {
-  return headers.has('retry-after') || headers.get('x-ratelimit-remaining') === '0';
+// GitHub answers 403 for a rate limit too, which can carry no header of its own. This header marks
+// the 403 of an organisation that hasn't authorised the token.
+function isAccessDenied(response: Response): boolean {
+  return response.status === 403 && response.headers.has('x-github-sso');
 }
