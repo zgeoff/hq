@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.1](https://github.com/zgeoff/hq/compare/boxxy-noslop@2.2.0...boxxy-noslop@2.2.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **noslop:** let the flow judge a review of a moved head ([#222](https://github.com/zgeoff/hq/issues/222)) ([c65a8d6](https://github.com/zgeoff/hq/commit/c65a8d64057580d7cf1bd808ca23f7bfd2c5f6a7))
+
 ## [2.2.0](https://github.com/zgeoff/hq/compare/boxxy-noslop@2.1.2...boxxy-noslop@2.2.0) (2026-12-28)
 
 ### Features
