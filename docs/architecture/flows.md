@@ -317,9 +317,10 @@ child that holds keeps the rollout waiting, and its own hold reaches the owner.
 The `red-main` source files an urgent `bug` when a repo's `main.yml` or `host.yml` workflow fails on
 its default branch, and the bug flow builds, reviews and merges the fix. It fires on the event
 `workflow-failing` of [the pepys feed](./plugins.md#the-pepys-feed), which delivers the failing rows
-of every workflow, and it files only for those two. cloud checks and switches its servers in
-`host.yml`. pepys's change feed supplies the failures, so no repo needs a workflow that reports its
-failures, and nothing polls GitHub. A change to the rule for what to file is a merge here.
+of every workflow, and it files only for those two. It watches `host.yml` because zgeoff/cloud
+checks and switches its servers there. pepys's change feed supplies the failures, so no repo needs a
+workflow that reports its failures, and nothing polls GitHub. A change to the rule for what to file
+is a merge here.
 
 A break starts at the first failed run after a passing one. Each workflow of a repo has breaks of
 its own, and a push break and a scheduled break are two breaks. The source files one bug for each
