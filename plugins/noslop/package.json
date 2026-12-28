@@ -27,7 +27,6 @@
     "@boxxy/github": "catalog:",
     "@boxxy/kit": "catalog:",
     "@boxxy/model": "catalog:",
-    "@boxxy/worker-process": "catalog:",
     "@impz/client": "catalog:",
     "@zgeoff/std": "catalog:",
     "ts-pattern": "catalog:",

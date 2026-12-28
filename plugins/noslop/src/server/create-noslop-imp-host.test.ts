@@ -140,6 +140,32 @@ test('it asks for changes, with the usage the review spent', async () => {
   });
 });
 
+test('it asks for changes when a clean review leaves an earlier finding open', async () => {
+  const ctx = setupTest();
+
+  ctx.noslop.setExit('check', {
+    code: 1,
+    stdout: JSON.stringify({
+      conclusion: 'failure',
+      title: '1 findings are open.',
+      open: [{ id: 'aaaaaaaaaaaaaaaa', title: 'The lid opens early', reason: 'no disposition' }],
+    }),
+  });
+
+  const command = await ctx.startReview(buildMockReviewStart());
+
+  command.end({ stdout: buildMockNoslopResult() });
+
+  const reading = await ctx.waitForEnd();
+
+  expect(reading).toMatchObject({
+    outcome: 'changes-requested',
+    value: {
+      findings: [expect.stringContaining('noslop still holds the finding aaaaaaaaaaaaaaaa open')],
+    },
+  });
+});
+
 test('it passes the head a review names when a push moved the pull request', async () => {
   const ctx = setupTest();
 

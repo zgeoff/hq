@@ -2,20 +2,20 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { ProcessExit, ProcessOutcome } from '@boxxy/kit/server';
-import type { WorkerProcessDependencies } from '@boxxy/worker-process/server';
 import type { z } from 'zod';
 import type { review } from '../review.ts';
 import { buildNoslopCheckCommand } from './build-noslop-check-command.ts';
-import { parseNoslopReview, readNoslopOutcome } from './read-noslop-result.ts';
-import type { ParsedNoslopReview } from './read-noslop-result.ts';
+import { parseNoslopReview, readNoslopOutcome } from './read-noslop-outcome.ts';
+import type { ParsedNoslopReview } from './read-noslop-outcome.ts';
 import { runNoslopCommand } from './run-noslop-command.ts';
+import type { Spawn } from './types.ts';
 
 export interface FinishScope {
   readonly input: z.output<typeof review.input>;
 
   // the environment of `noslop post` and `noslop check`: `PATH` and the App's keys
   readonly env: Readonly<Record<string, string>>;
-  readonly spawn: WorkerProcessDependencies['spawn'];
+  readonly spawn: Spawn;
   readonly isStopped: () => boolean;
 }
 
@@ -28,7 +28,7 @@ const replacedPattern =
   /^noslop post: skipped .*, because a review of a newer push to .* replaced it$/mu;
 
 // Posts the result of the imp's review from here, where the App's keys are, then reads the outcome
-// as the `proc` path does. A result the imp printed is untrusted: it must name the step's own pull
+// with noslop's check. A result the imp printed is untrusted: it must name the step's own pull
 // request, and `noslop post` refuses a head that isn't the pull request's current one.
 export async function finishNoslopImpReview(
   exit: ProcessExit,

@@ -24,8 +24,6 @@ minimumReleaseAgeExcludes = [
   "@boxxy/store-sqlite",
   "@boxxy/testing",
   "@boxxy/versions",
-  "@boxxy/worker-agent-sdk",
-  "@boxxy/worker-process",
   "@impz/client",
   "@impz/testing",
   "@pepys/api",

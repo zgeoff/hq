@@ -67,3 +67,22 @@ export interface ImpHost {
   // that has since taken its name stays.
   readonly removeImp: (imp: string, id?: string) => Promise<ImpCall<null>>;
 }
+
+// what the worker reads of a subprocess it started
+interface SpawnedProcess {
+  readonly stdout: { readonly text: () => Promise<string> };
+  readonly stderr: { readonly text: () => Promise<string> };
+  readonly exited: Promise<unknown>;
+
+  // null when a signal ended the process
+  readonly exitCode: number | null;
+}
+
+interface SpawnOptions {
+  readonly cwd: string;
+  readonly env: Readonly<Record<string, string | undefined>>;
+}
+
+// Starts a subprocess with its output piped. The server install passes its own, such as
+// `startSpawn` of `@boxxy/spawn-subprocess`.
+export type Spawn = (argv: readonly string[], options: SpawnOptions) => SpawnedProcess;

@@ -1,5 +1,4 @@
 import type { Reading, StartOutcome, StartRequest, Usage, WorkerPort } from '@boxxy/model';
-import type { WorkerProcessDependencies } from '@boxxy/worker-process/server';
 import { ignoreRejection } from '@zgeoff/std';
 import type { Clock } from '@zgeoff/std';
 import { match } from 'ts-pattern';
@@ -12,7 +11,7 @@ import { buildImpReviewCommand } from './build-imp-review-command.ts';
 import { collectStrayImps } from './collect-stray-imps.ts';
 import { finishNoslopImpReview } from './finish-noslop-imp-review.ts';
 import { readImpOutput } from './read-imp-output.ts';
-import type { ImpCall, ImpGrant, ImpHost, ImpProcess } from './types.ts';
+import type { ImpCall, ImpGrant, ImpHost, ImpProcess, Spawn } from './types.ts';
 
 export interface NoslopImpHostConfig {
   readonly image: string;
@@ -33,7 +32,7 @@ export interface NoslopImpHostConfig {
 
 export interface NoslopImpHostDependencies {
   readonly clock: Pick<Clock, 'now' | 'schedule'>;
-  readonly spawn: WorkerProcessDependencies['spawn'];
+  readonly spawn: Spawn;
 
   // takes each line about an imp the worker could not list or remove
   readonly log: (message: string) => void;

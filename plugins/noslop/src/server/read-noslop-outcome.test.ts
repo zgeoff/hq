@@ -4,9 +4,9 @@ import { buildMockNoslopCall } from '../test-utils/build-mock-noslop-call.ts';
 import { buildMockNoslopCheckExit } from '../test-utils/build-mock-noslop-check-exit.ts';
 import { buildMockNoslopFinding } from '../test-utils/build-mock-noslop-finding.ts';
 import { buildMockNoslopResult } from '../test-utils/build-mock-noslop-result.ts';
-import { readNoslopResult } from './read-noslop-result.ts';
+import { parseNoslopReview, readNoslopOutcome } from './read-noslop-outcome.ts';
 
-test.each<[string, ProcessExit, Awaited<ReturnType<typeof readNoslopResult>>]>([
+test.each<[string, ProcessExit, Awaited<ReturnType<typeof readNoslopOutcome>>]>([
   [
     'a review with no finding as passed, with each model its calls summed',
     {
@@ -137,18 +137,17 @@ test.each<[string, ProcessExit, Awaited<ReturnType<typeof readNoslopResult>>]>([
     },
   ],
 ])('it reads %s', async (_case, exit, expected) => {
-  const outcome = await readNoslopResult(exit, () => Promise.resolve(buildMockNoslopCheckExit()));
+  const outcome = await readNoslopOutcome(parseNoslopReview(exit.stdout), exit, () =>
+    Promise.resolve(buildMockNoslopCheckExit()),
+  );
 
   expect(outcome).toStrictEqual(expected);
 });
 
 test('it fails a run that printed no result, with its last error line and no usage', async () => {
-  const outcome = await readNoslopResult(
-    {
-      code: 1,
-      stdout: '',
-      stderr: 'reading the config\nerror: the App key is missing\n',
-    },
+  const outcome = await readNoslopOutcome(
+    parseNoslopReview(''),
+    { code: 1, stdout: '', stderr: 'reading the config\nerror: the App key is missing\n' },
     () => Promise.resolve(buildMockNoslopCheckExit()),
   );
 
@@ -201,8 +200,10 @@ test('it asks for changes on each finding the check holds open, with the reason,
     },
   ]);
 
-  const outcome = await readNoslopResult({ code: 0, stdout, stderr: '' }, () =>
-    Promise.resolve(check),
+  const outcome = await readNoslopOutcome(
+    parseNoslopReview(stdout),
+    { code: 0, stdout, stderr: '' },
+    () => Promise.resolve(check),
   );
 
   expect(outcome).toStrictEqual({
@@ -263,8 +264,10 @@ test("it ends each finding's line with the latest answer the check gives it", as
     },
   ]);
 
-  const outcome = await readNoslopResult({ code: 0, stdout, stderr: '' }, () =>
-    Promise.resolve(check),
+  const outcome = await readNoslopOutcome(
+    parseNoslopReview(stdout),
+    { code: 0, stdout, stderr: '' },
+    () => Promise.resolve(check),
   );
 
   expect(outcome).toStrictEqual({
@@ -312,8 +315,10 @@ test('it keeps each finding on one line when noslop gives text of several lines'
     },
   ]);
 
-  const outcome = await readNoslopResult({ code: 0, stdout, stderr: '' }, () =>
-    Promise.resolve(check),
+  const outcome = await readNoslopOutcome(
+    parseNoslopReview(stdout),
+    { code: 0, stdout, stderr: '' },
+    () => Promise.resolve(check),
   );
 
   expect(outcome).toStrictEqual({
@@ -344,7 +349,8 @@ test.each([
     stderr: '',
   };
 
-  const outcome = await readNoslopResult(
+  const outcome = await readNoslopOutcome(
+    parseNoslopReview(buildMockNoslopResult()),
     { code: 0, stdout: buildMockNoslopResult(), stderr: '' },
     () => Promise.resolve(check),
   );
@@ -386,8 +392,10 @@ test('it names a refused or unjudged reason as a reason, not as a fix', async ()
     ],
   });
 
-  const outcome = await readNoslopResult({ code: 0, stdout, stderr: '' }, () =>
-    Promise.resolve(buildMockNoslopCheckExit()),
+  const outcome = await readNoslopOutcome(
+    parseNoslopReview(stdout),
+    { code: 0, stdout, stderr: '' },
+    () => Promise.resolve(buildMockNoslopCheckExit()),
   );
 
   expect(outcome).toStrictEqual({
@@ -408,8 +416,10 @@ test('it names a refused or unjudged reason as a reason, not as a fix', async ()
 test('it passes a fixes-only run that had no answer to check, at the head it read', async () => {
   const stdout = buildMockNoslopResult({ fixesOnly: true, fixChecks: [] });
 
-  const outcome = await readNoslopResult({ code: 0, stdout, stderr: '' }, () =>
-    Promise.resolve(buildMockNoslopCheckExit()),
+  const outcome = await readNoslopOutcome(
+    parseNoslopReview(stdout),
+    { code: 0, stdout, stderr: '' },
+    () => Promise.resolve(buildMockNoslopCheckExit()),
   );
 
   expect(outcome).toStrictEqual({
@@ -439,7 +449,8 @@ test('it asks for changes with the title of a check that fails with no open find
     stderr: '',
   };
 
-  const outcome = await readNoslopResult(
+  const outcome = await readNoslopOutcome(
+    parseNoslopReview(buildMockNoslopResult()),
     { code: 0, stdout: buildMockNoslopResult(), stderr: '' },
     () => Promise.resolve(check),
   );
@@ -457,7 +468,8 @@ test('it asks for changes with the title of a check that fails with no open find
 });
 
 test('it fails a review whose check printed no result, with the last error line', async () => {
-  const outcome = await readNoslopResult(
+  const outcome = await readNoslopOutcome(
+    parseNoslopReview(buildMockNoslopResult()),
     { code: 0, stdout: buildMockNoslopResult(), stderr: '' },
     () => Promise.resolve({ code: 1, stdout: '', stderr: 'error: GitHub answered 502\n' }),
   );
