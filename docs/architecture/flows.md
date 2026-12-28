@@ -346,9 +346,9 @@ Keep these three choices:
   secret to the code of the branch they run on. An agent can't run a job that only main runs before
   the merge, so the run on main is the test.
 
-Only `main.yml` counts. A repo with no such workflow gets no bug, and no other workflow, such as a
-release check or a repo sync, files one. The source never closes a bug when main passes again, and
-nothing stops a merge while main is broken.
+Only `main.yml` and `host.yml` count. A repo with neither gets no bug, and no other workflow, such
+as a release check or a repo sync, files one. The source never closes a bug when main passes again,
+and nothing stops a merge while main is broken.
 
 The accepted risks, each with how the owner notices:
 
