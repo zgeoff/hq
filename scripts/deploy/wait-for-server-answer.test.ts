@@ -17,7 +17,11 @@ test('it reports no answer, with the refused connection, when nothing listens on
     pauseMs: 0,
   });
 
-  expect(outcome).toStrictEqual({ answered: false, lastFailure: 'ECONNREFUSED' });
+  expect(outcome).toStrictEqual({
+    answered: false,
+    lastFailure: 'ECONNREFUSED',
+    waitedMs: expect.any(Number),
+  });
 });
 
 test('it reports an answer when the server answers with a redirect to a port nothing listens on', async () => {
@@ -50,10 +54,15 @@ test('it reports no answer, with the timeout, when the server takes longer than 
   const outcome = await waitForServerAnswer(server.url.origin, {
     tries: 2,
     timeoutMs: 50,
-    pauseMs: 0,
+    pauseMs: 20,
   });
 
-  expect(outcome).toStrictEqual({ answered: false, lastFailure: 'TimeoutError' });
+  // two tries of at least 50 ms each, and the pause between them
+  expect(outcome).toStrictEqual({
+    answered: false,
+    lastFailure: 'TimeoutError',
+    waitedMs: expect.toBeWithin(115, 2000),
+  });
 });
 
 test('it rejects a negative limit on each try', async () => {

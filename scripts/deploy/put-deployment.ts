@@ -58,7 +58,7 @@ async function runDeploymentPut(): Promise<number> {
   });
 
   if (!probe.answered) {
-    process.stderr.write(formatNoAnswerMessage(serverURL, probe.lastFailure));
+    process.stderr.write(formatNoAnswerMessage(serverURL, probe.lastFailure, probe.waitedMs));
 
     return 1;
   }

@@ -17,12 +17,16 @@ export type ProbeOutcome =
       // the error code of the last try, such as ECONNREFUSED, or the error's name, such as
       // TimeoutError, when it has no code
       readonly lastFailure: string;
+
+      // from the first try to the end of the last, pauses included
+      readonly waitedMs: number;
     };
 
 // A runner that has just joined the tailnet reaches the server only once the tailnet has spread its
 // key, so the first tries can fail. Any HTTP status shows the route is open, a redirect too, so the
 // probe never follows one.
 export async function waitForServerAnswer(url: string, bounds: ProbeBounds): Promise<ProbeOutcome> {
+  const startedAt = performance.now();
   let lastFailure = 'no try ran';
 
   for (let attempt = 1; attempt <= bounds.tries; attempt += 1) {
@@ -41,7 +45,7 @@ export async function waitForServerAnswer(url: string, bounds: ProbeBounds): Pro
     }
   }
 
-  return { answered: false, lastFailure };
+  return { answered: false, lastFailure, waitedMs: performance.now() - startedAt };
 }
 
 // answers the response, or the failure's code when the try got none
