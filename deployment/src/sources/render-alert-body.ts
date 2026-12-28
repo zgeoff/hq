@@ -51,8 +51,18 @@ from the rule's text above, the repo's code and its history.
 `;
 }
 
+// Grafana's root URL, from the rule's link `<root>/alerting/grafana/<uid>/view`, so a Grafana
+// served under a subpath keeps it
 function findOrigin(generatorURL: string): string | null {
-  return URL.canParse(generatorURL) ? new URL(generatorURL).origin : null;
+  if (!URL.canParse(generatorURL)) {
+    return null;
+  }
+
+  const url = new URL(generatorURL);
+
+  const rootPath = url.pathname.split('/alerting/')[0] ?? '';
+
+  return `${url.origin}${rootPath.replace(/\/$/u, '')}`;
 }
 
 // a dashboard is named as folder / dashboard / panel, and Grafana's search finds the dashboard

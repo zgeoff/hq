@@ -79,3 +79,24 @@ Clears when: The disk is under 85% full.
 Target: every disk stays under 85% full
 Labels: alertname="DiskFilling"`);
 });
+
+test('it links the dashboard under the subpath that Grafana is served under', () => {
+  const payload = alertFiring.payload.parse({
+    alertname: 'DiskFilling',
+    fingerprint: '0f1e2d3c4b5a6978',
+    startsAt: '2026-12-20T04:00:00.000Z',
+    repo: 'zgeoff/cloud',
+    summary: '/var is 91% full',
+    impact: 'Writes fail once the disk is full.',
+    firstStep: 'Find what grew.',
+    dashboard: 'Host / Disks / Use',
+    clears: 'The disk is under 85% full.',
+    target: 'every disk stays under 85% full',
+    labels: { alertname: 'DiskFilling' },
+    generatorURL: 'https://ops.example.test/grafana/alerting/grafana/diskfilling/view',
+  });
+
+  expect(renderAlertBody(payload)).toContain(
+    'Evidence: [Host / Disks / Use](https://ops.example.test/grafana/dashboards?query=Disks)',
+  );
+});

@@ -45,13 +45,24 @@ type ParsedAlert =
   | { readonly kind: 'alert'; readonly payload: AlertFiringPayload }
   | { readonly kind: 'skipped'; readonly skipped: SkippedAlert };
 
-// the fields of one alert of Grafana's Alertmanager v2 alert list that the feed reads
-const grafanaAlert = z.object({
+// the fields that name an alert's episode, which the feed reads first, so an alert that can't be
+// filed still keeps its item from clearing
+const alertIdentity = z.object({
   labels: z.record(z.string(), z.string()),
-  annotations: z.record(z.string(), z.string()),
   fingerprint: z.string().min(1),
-  startsAt: z.string().min(1),
-  generatorURL: z.string(),
+  startsAt: z.string().refine((value) => !Number.isNaN(Date.parse(value))),
+});
+
+// the rest of the fields of one alert of Grafana's Alertmanager v2 alert list that the feed reads
+const alertRest = z.object({
+  annotations: z
+    .record(z.string(), z.string())
+    .nullish()
+    .transform((value) => value ?? {}),
+  generatorURL: z
+    .string()
+    .nullish()
+    .transform((value) => value ?? ''),
 });
 
 const filled = z.string().min(1);
@@ -77,26 +88,36 @@ const ruleAnnotations = z.object({
 });
 
 function parseAlert(raw: unknown): ParsedAlert {
-  const alert = grafanaAlert.safeParse(raw);
+  const identity = alertIdentity.safeParse(raw);
 
-  if (!alert.success) {
+  if (!identity.success) {
     return {
       kind: 'skipped',
-      skipped: { key: null, reason: 'it has no labels, annotations, fingerprint or start' },
+      skipped: { key: null, reason: 'it has no labels, fingerprint or valid start' },
     };
   }
 
-  const alertname = alert.data.labels['alertname'];
+  const alertname = identity.data.labels['alertname'];
 
   const key =
     alertname === undefined || alertname === ''
       ? null
       : buildAlertKey({
           alertname,
-          fingerprint: alert.data.fingerprint,
-          startsAt: alert.data.startsAt,
+          fingerprint: identity.data.fingerprint,
+          startsAt: identity.data.startsAt,
         });
 
+  const rest = alertRest.safeParse(raw);
+
+  if (!rest.success) {
+    return {
+      kind: 'skipped',
+      skipped: { key, reason: 'its annotations or rule link are malformed' },
+    };
+  }
+
+  const alert = { data: { ...identity.data, ...rest.data } };
   const labels = ruleLabels.safeParse(alert.data.labels);
   const annotations = ruleAnnotations.safeParse(alert.data.annotations);
 

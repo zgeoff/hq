@@ -1,7 +1,7 @@
 import type { FlowTools } from '@boxxy/kit';
 import type { alertCleared } from '@zgeoff/boxxy-alert-feed';
 import type { z } from 'zod';
-import { alertFeedSender, steeringSenders } from '../policy/constants.ts';
+import { steeringSenders } from '../policy/constants.ts';
 import type { build } from '../steps/build.ts';
 import type { buildBlockedReport, unblockMessage } from './constants.ts';
 
@@ -15,11 +15,12 @@ export type UnblockOrCleared =
   | { readonly kind: 'cleared'; readonly cleared: z.output<typeof alertCleared> };
 
 // Asks the owner what a blocked build of an alert's item does next, and waits for his answer to that
-// build or for the alert feed's word that the alert cleared. When the history holds both, his answer
-// wins, so a later message never undoes what an earlier evaluation went ahead with.
+// build or for the alert's clear. When the history holds both, his answer wins, so a later message
+// never undoes what an earlier evaluation went ahead with.
 export async function readUnblockOrCleared(
   key: string,
   blocked: z.output<typeof build.outcomes.blocked>,
+  cleared: Promise<z.output<typeof alertCleared>>,
   tools: Pick<UnblockTools, 'reports' | 'messages'>,
 ): Promise<UnblockOrCleared> {
   tools.reports.buildBlocked.send(`blocked/${key}`, {
@@ -29,29 +30,19 @@ export async function readUnblockOrCleared(
     reply: 'unblock',
   });
 
-  let nextAnswer = tools.messages.next('unblock');
-  let nextCleared = tools.messages.next('alertCleared');
-
   for (;;) {
     // a race of two messages the history already holds settles with the first one listed
     const received = await Promise.race([
-      nextAnswer.then((message) => ({ name: 'unblock' as const, message })),
-      nextCleared.then((message) => ({ name: 'alertCleared' as const, message })),
+      tools.messages.next('unblock').then((message) => ({ kind: 'answer' as const, message })),
+      cleared.then((value) => ({ kind: 'cleared' as const, cleared: value })),
     ]);
 
-    if (received.name === 'unblock') {
-      if (steeringSenders.includes(received.message.by) && received.message.value.build === key) {
-        return { kind: 'answered', answer: received.message.value };
-      }
-
-      nextAnswer = tools.messages.next('unblock');
-      continue;
+    if (received.kind === 'cleared') {
+      return received;
     }
 
-    if (received.message.by === alertFeedSender || steeringSenders.includes(received.message.by)) {
-      return { kind: 'cleared', cleared: received.message.value };
+    if (steeringSenders.includes(received.message.by) && received.message.value.build === key) {
+      return { kind: 'answered', answer: received.message.value };
     }
-
-    nextCleared = tools.messages.next('alertCleared');
   }
 }

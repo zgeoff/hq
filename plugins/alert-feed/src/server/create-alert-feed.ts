@@ -179,22 +179,24 @@ async function runClear(run: FeedRun, cleared: ClearedItem): Promise<void> {
     return;
   }
 
-  const action = pickClearAction(progress.value);
+  await match(pickClearAction(progress.value))
+    .with('close', async () => {
+      const closed = await run.boxxy.close(item, closeReason);
 
-  if (action === 'close') {
-    const closed = await run.boxxy.close(item, closeReason);
+      logOutcome(run, item, closed, 'closed it, because its alert cleared before a run started');
+    })
+    .with('tell', async () => {
+      const told = await run.boxxy.tellCleared(item, {
+        alertname: cleared.alertname,
+        fingerprint: cleared.fingerprint,
+        startsAt: cleared.startsAt,
+        clearedAt: new Date(run.config.clock.now()).toISOString(),
+      });
 
-    logOutcome(run, item, closed, 'closed it, because its alert cleared before a run started');
-  } else if (action === 'tell') {
-    const told = await run.boxxy.tellCleared(item, {
-      alertname: cleared.alertname,
-      fingerprint: cleared.fingerprint,
-      startsAt: cleared.startsAt,
-      clearedAt: new Date(run.config.clock.now()).toISOString(),
-    });
-
-    logOutcome(run, item, told, 'told it that its alert cleared');
-  }
+      logOutcome(run, item, told, 'told it that its alert cleared');
+    })
+    .with('none', async () => {})
+    .exhaustive();
 }
 
 function logFailure(run: FeedRun, item: string, call: ItemCall<unknown>): void {

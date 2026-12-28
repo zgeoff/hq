@@ -399,18 +399,20 @@ The accepted risks, each with how the owner notices:
 The `alert-firing` source files a `bug` for each episode of a Grafana alert that an agent acts on.
 It fires on the event `alert-firing` of [the alert feed](./plugins.md#the-alert-feed), which
 delivers an alert once it has fired for a short wait. The source keys the bug
-`alert/<alertname>/<fingerprint>/<startsAt>`, so an alert that fires again with a new start gets a
-new bug. It titles the bug with the alert's name and summary, sets the `alert` field to the alert's
-name, and writes the alert's annotations, labels and links into the body.
+`alert/<alertname>/<fingerprint>/<startsAt>`, with the name URI-encoded, so an alert that fires
+again with a new start gets a new bug. It titles the bug with the alert's name and summary, sets the
+`alert` field to the alert's name, and writes the alert's annotations, labels and links into the
+body.
 
 The source files nothing for an alert while a bug of the same fingerprint is open, and nothing for
-an alert name while 3 of its bugs are open. The feed closes a bug whose alert clears before a run
-starts, and sends a started one `alertCleared`.
+an alert name while 3 of its bugs are open. When the alert clears,
+[the alert feed](./plugins.md#the-alert-feed) ends or tells the bug.
 
 Build agents can't read Grafana, so the bug's acceptance is a merged fix that the repo's main run
 deploys. The body tells the agent to end `blocked`, naming the action, when the fix is a runtime
-action such as a restart, which Stu's ops agent takes. An alert that still fires after the fix
-merges files a new bug after the old one ends.
+action such as a restart, which Stu's ops agent takes. boxxy never files a key twice, so an episode
+that still fires after its bug ends gets no second bug. The stu watcher sends Stu each agent alert
+that has fired for hours.
 
 ## Recipes
 

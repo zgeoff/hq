@@ -93,7 +93,13 @@ test('it skips an alert that lacks a field its item needs, under the key its ite
 test('it skips an alert with no alert name under no key', () => {
   expect(
     parseGrafanaAlerts([
-      { labels: {}, annotations: {}, fingerprint: 'f', startsAt: 's', generatorURL: '' },
+      {
+        labels: {},
+        annotations: {},
+        fingerprint: 'f',
+        startsAt: '2026-12-20T04:10:00Z',
+        generatorURL: '',
+      },
     ]),
   ).toStrictEqual({
     kind: 'parsed',
@@ -101,6 +107,47 @@ test('it skips an alert with no alert name under no key', () => {
     skipped: [
       { key: null, reason: expect.stringMatching(/^it has no label alertname, label repo, /u) },
     ],
+  });
+});
+
+test('it skips an alert with no annotations under its key', () => {
+  expect(
+    parseGrafanaAlerts([
+      {
+        labels: { alertname: 'Backup/Restic', repo: 'zgeoff/cloud' },
+        annotations: null,
+        fingerprint: '6f2c',
+        startsAt: '2026-12-20T04:10:00Z',
+        generatorURL: '',
+      },
+    ]),
+  ).toStrictEqual({
+    kind: 'parsed',
+    alerts: [],
+    skipped: [
+      {
+        key: 'alert/Backup%2FRestic/6f2c/2026-12-20T04:10:00Z',
+        reason: expect.stringMatching(/^it has no annotation summary, /u),
+      },
+    ],
+  });
+});
+
+test('it skips an alert whose start is no time under no key', () => {
+  expect(
+    parseGrafanaAlerts([
+      {
+        labels: { alertname: 'CronJobStale', repo: 'zgeoff/cloud' },
+        annotations: {},
+        fingerprint: '6f2c',
+        startsAt: 'soon',
+        generatorURL: '',
+      },
+    ]),
+  ).toStrictEqual({
+    kind: 'parsed',
+    alerts: [],
+    skipped: [{ key: null, reason: 'it has no labels, fingerprint or valid start' }],
   });
 });
 

@@ -29,6 +29,9 @@ export interface BoxxyItems {
   ) => Promise<ItemCall<null>>;
 }
 
+// how long one call to boxxy may take before the feed gives up on it until the next read
+const boxxyTimeoutMs = 30_000;
+
 // the path boxxy's server serves its RPC handler under
 const rpcPath = '/rpc';
 
@@ -37,7 +40,14 @@ export function createBoxxyItems(config: AlertFeedConfig): BoxxyItems {
     url: rpcPath,
     origin: config.boxxy.url,
     headers: { authorization: `Bearer ${config.boxxy.token}` },
-    fetch: (request, init) => config.fetch(request, init),
+    fetch: (request, init) =>
+      config.fetch(request, {
+        ...init,
+        signal: AbortSignal.any([
+          ...(init.signal ? [init.signal] : []),
+          AbortSignal.timeout(boxxyTimeoutMs),
+        ]),
+      }),
   });
 
   const client: BoxxyClient = createORPCClient(link);
@@ -51,10 +61,10 @@ export function createBoxxyItems(config: AlertFeedConfig): BoxxyItems {
       }),
     readProgress: (item) =>
       callBoxxy(async () => {
-        const [history, why] = await Promise.all([
-          client.history.pull({ item }),
-          client.item.why({ item }),
-        ]);
+        // why before history: a run that settles between the two reads is going in the first, or
+        // settled in the second, so a started run never reads as unstarted
+        const why = await client.item.why({ item });
+        const history = await client.history.pull({ item });
 
         return { entries: history.entries, wanted: why.wanted };
       }),

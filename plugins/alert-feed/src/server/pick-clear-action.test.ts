@@ -24,9 +24,21 @@ test.each([
   },
   {
     case: 'an item already told',
-    entries: [{ kind: 'attempt' }, { kind: 'message', name: 'alertCleared' }],
+    entries: [
+      { kind: 'attempt' },
+      { kind: 'message', name: 'alertCleared', by: 'service:alert-feed' },
+    ],
     wanted: [],
     action: 'none',
+  },
+  {
+    case: 'an item that only another caller told',
+    entries: [
+      { kind: 'attempt' },
+      { kind: 'message', name: 'alertCleared', by: 'service:somebody' },
+    ],
+    wanted: [],
+    action: 'tell',
   },
 ])('it picks $action for $case', (row) => {
   expect(pickClearAction({ entries: row.entries, wanted: row.wanted })).toBe(row.action);

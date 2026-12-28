@@ -2219,7 +2219,7 @@ test('it asks the owner about a blocked build of an alert item, and waits for hi
       },
     ],
     verdict: { kind: 'waiting' },
-    awaits: ['unblock', 'alertCleared'],
+    awaits: ['alertCleared', 'unblock'],
   });
 });
 
@@ -2301,9 +2301,63 @@ test("it builds on with the owner's answer to a blocked alert item when the aler
 
   const evaluation = await evaluate({ flow: buildBugFlow, item, history });
 
-  expect(evaluation.intents.filter((intent) => intent.kind === 'start')).toMatchObject([
-    { kind: 'start', key: 'build/2' },
+  const started = evaluation.intents.filter((intent) => intent.kind === 'start');
+
+  expect(started.map((intent) => intent.key)).toStrictEqual(['build/2']);
+});
+
+test("it ends an alert item cleared at its second blocked build when the alert cleared after the owner's answer to the first", async () => {
+  const item = {
+    key: 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:10:00.000Z',
+    type: 'bug',
+    title: 'CronJobStale: backup/restic is 2h late',
+    body: 'backup/restic is 2h late',
+    fields: { repo: 'example/notes', acceptance: [], alert: 'CronJobStale' },
+  };
+
+  const sent = await loadHistoryWithSenders(buildBugFlow, item, [
+    {
+      name: 'unblock',
+      value: { build: 'build/1', decision: 'continue', findings: ['Fix the job so it can run.'] },
+      by: 'owner',
+    },
+    {
+      name: 'alertCleared',
+      value: {
+        alertname: 'CronJobStale',
+        fingerprint: '6f2c0a1b2c3d4e5f',
+        startsAt: '2026-12-20T04:10:00.000Z',
+        clearedAt: '2026-12-20T05:00:00.000Z',
+      },
+      by: 'service:alert-feed',
+    },
   ]);
+
+  const history = sent
+    .done('build', 'build/1', 'blocked', {
+      cause: 'missing-input',
+      reason: 'Only deleting the dead job fixes this.',
+      friction: [],
+    })
+    .done('build', 'build/2', 'blocked', {
+      cause: 'missing-input',
+      reason: 'The job still needs deleting.',
+      friction: [],
+    });
+
+  const evaluation = await evaluate({ flow: buildBugFlow, item, history });
+
+  expect(evaluation.verdict).toStrictEqual({
+    kind: 'end',
+    reason: 'cleared',
+    value: {
+      alertname: 'CronJobStale',
+      fingerprint: '6f2c0a1b2c3d4e5f',
+      startsAt: '2026-12-20T04:10:00.000Z',
+      clearedAt: '2026-12-20T05:00:00.000Z',
+      pullRequest: null,
+    },
+  });
 });
 
 test('it skips an alert-cleared message from a caller that is neither the alert feed nor a steering sender', async () => {

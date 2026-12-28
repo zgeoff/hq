@@ -144,10 +144,18 @@ test("it files fields that fit the bug item type's input", () => {
 
   const filings = ctx.file({ at: '2026-12-20T04:12:00.000Z', live: [], payload });
 
-  expect(bug.schema.parse(filings[0]?.fields)).toMatchObject({
+  expect(bug.schema.parse(filings[0]?.fields)).toStrictEqual({
     repo: 'zgeoff/cloud',
+    acceptance: [
+      "The cause of the alert is fixed in a merged pull request, which the repo's main run deploys.",
+    ],
     alert: 'CronJobStale',
+    designMode: 'agent',
     endsUnresolved: false,
+    rollout: null,
+    tell: false,
+    urgent: false,
+    waitsFor: [],
   });
 });
 
@@ -155,7 +163,7 @@ test.each([
   {
     case: 'an open item of the same instance from an earlier start',
     live: ['alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T03:00:00.000Z'],
-    filed: 0,
+    filed: [],
   },
   {
     case: '3 open items of the alert name',
@@ -164,7 +172,7 @@ test.each([
       'alert/CronJobStale/bbbb/2026-12-20T03:00:00.000Z',
       'alert/CronJobStale/cccc/2026-12-20T03:00:00.000Z',
     ],
-    filed: 0,
+    filed: [],
   },
   {
     case: '2 open items of the alert name',
@@ -172,7 +180,7 @@ test.each([
       'alert/CronJobStale/aaaa/2026-12-20T03:00:00.000Z',
       'alert/CronJobStale/bbbb/2026-12-20T03:00:00.000Z',
     ],
-    filed: 1,
+    filed: ['alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:10:00.000Z'],
   },
   {
     case: '3 open items of another alert name',
@@ -181,14 +189,23 @@ test.each([
       'alert/PodCrashLooping/bbbb/2026-12-20T03:00:00.000Z',
       'alert/PodCrashLooping/cccc/2026-12-20T03:00:00.000Z',
     ],
-    filed: 1,
+    filed: ['alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:10:00.000Z'],
+  },
+  {
+    case: '3 open items of an alert name with a slash that starts with this one',
+    live: [
+      'alert/CronJobStale%2Fdaily/aaaa/2026-12-20T03:00:00.000Z',
+      'alert/CronJobStale%2Fdaily/bbbb/2026-12-20T03:00:00.000Z',
+      'alert/CronJobStale%2Fdaily/cccc/2026-12-20T03:00:00.000Z',
+    ],
+    filed: ['alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:10:00.000Z'],
   },
   {
     case: 'an open item of an alert name that starts with this one',
     live: ['alert/CronJobStaleLong/6f2c0a1b2c3d4e5f/2026-12-20T03:00:00.000Z'],
-    filed: 1,
+    filed: ['alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:10:00.000Z'],
   },
-])('it files $filed items while the source holds $case', (row) => {
+])('it files $filed while the source holds $case', (row) => {
   const ctx = setupTest();
 
   const payload = alertFiring.payload.parse({
@@ -206,9 +223,9 @@ test.each([
     generatorURL: 'https://grafana.example.test/alerting/grafana/cronjobstale/view',
   });
 
-  expect(ctx.file({ at: '2026-12-20T04:12:00.000Z', live: row.live, payload })).toHaveLength(
-    row.filed,
-  );
+  const filings = ctx.file({ at: '2026-12-20T04:12:00.000Z', live: row.live, payload });
+
+  expect(filings.map((filing) => filing.key)).toStrictEqual([...row.filed]);
 });
 
 test('it files one item for an alert that fired 2 minutes past its start, and none on the reads after', async () => {

@@ -22,6 +22,8 @@ import { readUnblockOrCleared } from './read-unblock-or-cleared.ts';
 import type { UnblockOrCleared } from './read-unblock-or-cleared.ts';
 import { readUnblock } from './read-unblock.ts';
 import type { BuildItem, BuildProgress, BuildRun, BuildTools, PullRequest } from './types.ts';
+import type { AlertClearedValue } from './watch-alert-cleared.ts';
+import { watchAlertCleared } from './watch-alert-cleared.ts';
 
 // the design the build reads, as its text or its location, and the acceptance lines that replace
 // the item's
@@ -61,6 +63,7 @@ export async function runBuild(target: BuildRun): Promise<Verdict> {
   const steps = target.steps;
   const tools = target.tools;
   const progress = target.progress;
+  const alertCleared = watchAlertCleared(tools);
 
   for (const waited of item.fields.waitsFor) {
     await tools.items.file(waited.type, waited.key, buildWaitedFiling(waited.filing));
@@ -135,7 +138,10 @@ export async function runBuild(target: BuildRun): Promise<Verdict> {
         updateProgress(progress, built.value.pullRequest);
       }
 
-      const waited = await readBlockedAnswer(item, `build/${round}`, built.value, tools);
+      const waited = await readBlockedAnswer(item, `build/${round}`, built.value, {
+        tools,
+        alertCleared,
+      });
 
       if (waited.kind === 'cleared') {
         return end('cleared', { ...waited.cleared, pullRequest: progress.pullRequest });
@@ -385,19 +391,24 @@ function updateProgress(progress: BuildProgress, named: PullRequest): void {
   progress.pullRequest = named;
 }
 
+interface BlockedWaits {
+  readonly tools: BuildTools;
+  readonly alertCleared: () => Promise<AlertClearedValue>;
+}
+
 // The owner's answer to a blocked build. An item that the alert-firing source filed also ends on the
 // alert feed's word that its alert cleared.
 async function readBlockedAnswer(
   item: BuildItem,
   key: string,
   blocked: z.output<typeof build.outcomes.blocked>,
-  tools: BuildTools,
+  waits: BlockedWaits,
 ): Promise<UnblockOrCleared> {
   if (item.fields.alert !== null) {
-    return readUnblockOrCleared(key, blocked, tools);
+    return readUnblockOrCleared(key, blocked, waits.alertCleared(), waits.tools);
   }
 
-  return { kind: 'answered', answer: await readUnblock(key, blocked, tools) };
+  return { kind: 'answered', answer: await readUnblock(key, blocked, waits.tools) };
 }
 
 // The findings open once a head's review ends: none after a pass, the ones it asks for, or the
