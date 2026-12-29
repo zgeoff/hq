@@ -398,7 +398,8 @@ of a Grafana alert that an agent acts on, from the event of
 of the same alert name and fingerprint is open, and nothing for an alert name while 3 of its bugs
 are open. The server refuses a deployment that imports a plug-in its install doesn't host, and the
 server install doesn't add the feed yet. Once it does, bring back the source, the bug's
-`alertCleared` wait and their tests as commit 350a7e7 added them.
+`alertCleared` wait and their tests as commit 350a7e7 added them, and drop the test that a bug with
+alert fields waits only for an `unblock`.
 
 ## Recipes
 
