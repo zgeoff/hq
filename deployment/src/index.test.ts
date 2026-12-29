@@ -33,6 +33,9 @@ test("it declares the steps of the owner's engine beside the steps its plug-ins 
   ]);
 });
 
-test('it declares the red-main source', () => {
-  expect(deployment.sources?.map((source) => source.name)).toStrictEqual(['red-main']);
+test('it declares the red-main and alert-firing sources', () => {
+  expect(deployment.sources?.map((source) => source.name)).toStrictEqual([
+    'red-main',
+    'alert-firing',
+  ]);
 });

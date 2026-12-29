@@ -24,6 +24,7 @@ It unifies my whole ecosystem:
 
 ## Packages
 
+- [`@zgeoff/boxxy-alert-feed`](./plugins/alert-feed/README.md) — files each agent alert from Grafana
 - [`@zgeoff/boxxy-atc`](./plugins/atc/README.md) — runs agent sessions and delivers reports
 - [`@zgeoff/boxxy-imp-auth`](./plugins/imp-auth/README.md) — identifies agents by their imp
 - [`@zgeoff/boxxy-noslop`](./plugins/noslop/README.md) — reviews pull requests

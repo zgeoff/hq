@@ -1,0 +1,60 @@
+{
+  "name": "@zgeoff/boxxy-alert-feed",
+  "version": "0.0.1",
+  "description": "A boxxy plug-in whose feed reports each firing agent alert in Grafana, and ends or tells its item once the alert clears",
+  "homepage": "https://github.com/zgeoff/hq/tree/main/plugins/alert-feed#readme",
+  "bugs": "https://github.com/zgeoff/hq/issues",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zgeoff/hq.git",
+    "directory": "plugins/alert-feed"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.ts"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/server/index.ts",
+    "./test-utils/*": "./src/test-utils/*.ts"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@boxxy/contract": "catalog:",
+    "@boxxy/kit": "catalog:",
+    "@orpc/client": "catalog:",
+    "@orpc/contract": "catalog:",
+    "@zgeoff/std": "catalog:",
+    "ts-pattern": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@msw/data": "catalog:",
+    "@orpc/server": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "msw": "catalog:"
+  },
+  "peerDependencies": {
+    "@msw/data": "catalog:",
+    "@orpc/server": "catalog:",
+    "msw": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "@msw/data": {
+      "optional": true
+    },
+    "@orpc/server": {
+      "optional": true
+    },
+    "msw": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "bun": ">=1.3"
+  }
+}
