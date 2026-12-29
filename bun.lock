@@ -58,7 +58,7 @@
     },
     "plugins/alert-feed": {
       "name": "@zgeoff/boxxy-alert-feed",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "@boxxy/contract": "catalog:",
         "@boxxy/kit": "catalog:",
