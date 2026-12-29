@@ -50,7 +50,9 @@ only `@boxxy/kit` and `zod`, so the deployment's bundle can import it. Read
 
 `@zgeoff/boxxy-alert-feed` serves no step. Its server entry adds a feed that reports each firing
 Grafana alert that an agent acts on. Its main entry declares the event `alert-firing` and the
-`alertCleared` message, so the deployment's bundle can import it. Read
+`alertCleared` message, so the deployment's bundle can import it. The deployment doesn't import it
+yet, because the server refuses a deployment that imports a plug-in its install doesn't host. It can
+once the owner publishes the plug-in's first version and the server install adds the feed. Read
 [the alert feed](#the-alert-feed).
 
 Read [Overview](./overview.md) for how a plug-in reaches npm and the server.
@@ -455,7 +457,6 @@ The alert feed's tests read a Grafana stand-in from
 `@zgeoff/boxxy-alert-feed/test-utils/grafana-handlers`, which honours the list's filters and answers
 401 to a token it doesn't know. They read a boxxy stand-in from
 `@zgeoff/boxxy-alert-feed/test-utils/boxxy-server-handlers`, which serves boxxy's own RPC contract.
-The alert-firing source's tests run the real feed against both, and pass a fake clock.
 
 The pepys feed's tests read a local stand-in of pepys's change feed, which speaks its redirect,
 pages, server-sent events, keep-alive and closed streams. The feed's rows and its choice of what to
