@@ -413,7 +413,6 @@ test('it files a part that waits on the feature with a filing that binds to the 
                   waitsFor: [],
                   rollout: null,
                   endsUnresolved: false,
-                  alert: null,
                 },
               },
             },
