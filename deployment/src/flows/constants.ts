@@ -1,5 +1,6 @@
 import type { ReporterBinding } from '@boxxy/kit';
 import { jsonlFile } from '@boxxy/reporter-jsonl';
+import { alertCleared } from '@zgeoff/boxxy-alert-feed';
 import { z } from 'zod';
 import { build } from '../steps/build.ts';
 import { design } from '../steps/design.ts';
@@ -111,4 +112,7 @@ export const buildReceives = {
   // the owner's answer once the rounds run out, with the same parts as a go-ahead
   ruling: goAheadMessage,
   unblock: unblockMessage,
+
+  // the alert feed's word that the alert of an item that the alert-firing source filed has cleared
+  alertCleared,
 };

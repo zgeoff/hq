@@ -18,4 +18,7 @@ export const buildInput = z.object({
 
   // the item merges or ends, and never waits for the owner; only the red-main source sets it
   endsUnresolved: z.boolean().default(false),
+
+  // the alert name on a bug that can finish when the feed says its alert cleared
+  alert: z.string().nullable().default(null),
 });

@@ -7,6 +7,7 @@ import designAttendedPrompt from '../../prompts/design-attended-v2.md' with { ty
 import { noslopCheck } from '../policy/constants.ts';
 import { isOwnerHeld } from '../policy/is-owner-held.ts';
 import { buildTimeoutMinutes } from '../recipes/constants.ts';
+import type { build } from '../steps/build.ts';
 import type { design } from '../steps/design.ts';
 import { buildBranchName } from './build-branch-name.ts';
 import { buildWaitedFiling } from './build-waited-filing.ts';
@@ -17,8 +18,13 @@ import { fileOpenItems } from './file-open-items.ts';
 import { fillAttendedPrompt } from './fill-attended-prompt.ts';
 import { getItemText } from './get-item-text.ts';
 import { readSteeringMessage } from './read-steering-message.ts';
+import { readUnblockOrCleared } from './read-unblock-or-cleared.ts';
+import type { UnblockOrCleared } from './read-unblock-or-cleared.ts';
 import { readUnblock } from './read-unblock.ts';
+import { sendBuildBlocked } from './send-build-blocked.ts';
 import type { BuildItem, BuildProgress, BuildRun, BuildTools, PullRequest } from './types.ts';
+import type { AlertClearedValue } from './watch-alert-cleared.ts';
+import { watchAlertCleared } from './watch-alert-cleared.ts';
 
 // the design the build reads, as its text or its location, and the acceptance lines that replace
 // the item's
@@ -58,6 +64,7 @@ export async function runBuild(target: BuildRun): Promise<Verdict> {
   const steps = target.steps;
   const tools = target.tools;
   const progress = target.progress;
+  const alertCleared = watchAlertCleared(tools);
 
   for (const waited of item.fields.waitsFor) {
     await tools.items.file(waited.type, waited.key, buildWaitedFiling(waited.filing));
@@ -132,7 +139,16 @@ export async function runBuild(target: BuildRun): Promise<Verdict> {
         updateProgress(progress, built.value.pullRequest);
       }
 
-      const answer = await readUnblock(`build/${round}`, built.value, tools);
+      const waited = await readBlockedAnswer(item, `build/${round}`, built.value, {
+        tools,
+        alertCleared,
+      });
+
+      if (waited.kind === 'cleared') {
+        return end('cleared', { ...waited.cleared, pullRequest: progress.pullRequest });
+      }
+
+      const answer = waited.answer;
 
       if (answer.decision === 'stop') {
         return end('stopped');
@@ -374,6 +390,32 @@ function updateProgress(progress: BuildProgress, named: PullRequest): void {
   }
 
   progress.pullRequest = named;
+}
+
+interface BlockedWaits {
+  readonly tools: BuildTools;
+  readonly alertCleared: () => Promise<AlertClearedValue>;
+}
+
+// The owner's answer to a blocked build. An item that the alert-firing source filed also ends on the
+// alert feed's word that its alert cleared.
+async function readBlockedAnswer(
+  item: BuildItem,
+  key: string,
+  blocked: z.output<typeof build.outcomes.blocked>,
+  waits: BlockedWaits,
+): Promise<UnblockOrCleared> {
+  if (item.fields.alert !== null && blocked.cause === 'waiting-for-alert-clear') {
+    return { kind: 'cleared', cleared: await waits.alertCleared() };
+  }
+
+  sendBuildBlocked(key, blocked, waits.tools);
+
+  if (item.fields.alert !== null) {
+    return readUnblockOrCleared(key, waits.alertCleared(), waits.tools);
+  }
+
+  return { kind: 'answered', answer: await readUnblock(key, waits.tools) };
 }
 
 // The findings open once a head's review ends: none after a pass, the ones it asks for, or the

@@ -131,14 +131,14 @@ lists. `boxxy-read` reads every repo the App is installed on. `repos: 'session'`
 grant's repos, so `boxxy-build` writes only to that repo, over git, REST and GraphQL. `boxxy-build`
 reads another repo only when the repo is public. `gh-build` can write under `.github/workflows`.
 
-A bug build reads metrics, logs and alert history through the `grafana` MCP server, which only
-reads. The impz broker adds the server's token to each request, so the token never enters the imp.
-cloud's
+A bug build, including one from [the alert-firing source](./flows.md#the-alert-firing-source), reads
+metrics, logs and alert history through the read-only `grafana` MCP server. The impz broker adds the
+server's token to each request, so the token never enters the imp. cloud's
 [identity and credentials doc](https://github.com/zgeoff/cloud/blob/main/docs/architecture/network/identity-and-credentials.md)
-describes the server and its token. A log line can hold text that an outsider wrote, and the agent
-can push code. The bug prompt tells the agent to read that text as data and to publish none of it.
-Nothing but the prompt stops an agent that a log line misleads from publishing what it read, and the
-owner accepts that risk.
+describes the server and its token. A log line, label or annotation can hold text that an outsider
+wrote, and the agent can push code. The bug prompt requires the agent to treat that text as data and
+leave it out of anything it publishes. Nothing but the prompt stops an agent that a log line
+misleads from publishing what it read, and the owner accepts that risk.
 
 A daemon restart loses each headless turn in flight. The attempt reads `gone`, dispatch returns it
 as `lost`, and it runs again. The record shows each attempt. A stopped turn's tokens count on the

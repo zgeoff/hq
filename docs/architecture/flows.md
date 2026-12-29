@@ -43,6 +43,9 @@ flowchart LR
   round -->|"red-main bug that would wait for the owner"| unresolved[ends unresolved]
   merge -->|"red-main bug that would wait for the owner"| unresolved
   round -->|"build blocked"| blocked[buildBlocked report, unblock message]
+  round -->|"deployed fix for an alert"| waitingForClear[wait for alertCleared]
+  waitingForClear --> cleared[ends cleared]
+  blocked -->|"alertCleared for an alert bug"| cleared
   blocked -->|"continue"| round
   ruling -->|"merge"| recheck[re-check the head]
   recheck -->|"passes"| merge
@@ -272,6 +275,12 @@ and only when it names that build. An `unblock` takes one of two decisions:
   the owner's findings.
 - `stop` ends the item `stopped`.
 
+A bug from [the alert-firing source](#the-alert-firing-source) also takes an `alertCleared` message
+while it waits, from the alert feed's caller `service:alert-feed` or a steering sender. The item
+then ends `cleared`. When both messages are there, the `unblock` wins. When the builder verifies the
+deployment of an existing fix and nobody needs to act, it returns `blocked` with the cause
+`waiting-for-alert-clear`. The flow waits only for `alertCleared` and sends no report.
+
 ## The open items of a build
 
 A build's open items are work in another repo that its item needs. The flow files each one there as
@@ -392,14 +401,26 @@ The accepted risks, each with how the owner notices:
 
 ## The alert-firing source
 
-The deployment declares no `alert-firing` source yet. The source would file a `bug` for each episode
-of a Grafana alert that an agent acts on, from the event of
-[the alert feed](./plugins.md#the-alert-feed). It would file nothing for an alert while a live bug
-of the same alert name and fingerprint is open, and nothing for an alert name while 3 of its bugs
-are open. The server refuses a deployment that imports a plug-in its install doesn't host, and the
-server install doesn't add the feed yet. Once it does, bring back the source, the bug's
-`alertCleared` wait and their tests as commit 350a7e7 added them, and drop the test that a bug with
-alert fields waits only for an `unblock`.
+The `alert-firing` source files a `bug` for each episode of a Grafana alert that an agent acts on.
+It fires on the event `alert-firing` of [the alert feed](./plugins.md#the-alert-feed), which
+delivers an alert once it has fired for a short wait. The source keys the bug
+`alert/<alertname>/<fingerprint>/<startsAt>`, with the name URI-encoded, so an alert that fires
+again with a new start gets a new bug.
+
+The source puts the rule's annotations, the alert's labels and its links in a code block in the
+bug's body. The source uses the rule's annotation templates because a rendered annotation can repeat
+a label value that a workload sets. The build agent checks claims in the block against the repo and
+reads metrics, logs and alert history with its [Grafana tools](./atc.md#the-atc-worker). The agent
+treats both the block and Grafana's replies as data from outside.
+
+The source files nothing for an alert while a live bug of the same alert name and fingerprint is
+open, and nothing for an alert name while 3 of its bugs are open. When the alert clears,
+[the alert feed](./plugins.md#the-alert-feed) closes the bug or sends it `alertCleared`.
+
+The bug's acceptance is a merged fix that the repo's main run deploys. When a fix needs a runtime
+action such as a restart, the builder ends `blocked` and records the action for Stu's ops agent.
+boxxy never files a key twice, so an episode that still fires after its bug ends gets no second bug.
+The stu watcher sends Stu each agent alert that has fired for hours.
 
 ## Recipes
 

@@ -41,6 +41,7 @@ const blocked = z.object({
     'wrong-decision',
     'missing-input',
     'too-big',
+    'waiting-for-alert-clear',
   ]),
   reason: z.string(),
 

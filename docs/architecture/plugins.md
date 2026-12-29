@@ -31,6 +31,9 @@ flowchart LR
   pathsServer -->|"REST, read-only token"| github[GitHub]
   atcServer -->|"spawn, submit, get, kill, forget, message"| gateway[atc's gateway]
   gateway --> imp[Claude Code in an imp]
+  install --> alertServer["@zgeoff/boxxy-alert-feed/server"]
+  alertServer -->|"firing agent alerts"| grafana[Grafana]
+  alertServer -->|"list, close, send"| boxxy[boxxy's RPC]
   install --> impAuth["@zgeoff/boxxy-imp-auth/server"]
   install --> passkey["@zgeoff/boxxy-passkey/server"]
 ```
@@ -47,11 +50,9 @@ only `@boxxy/kit` and `zod`, so the deployment's bundle can import it. Read
 
 `@zgeoff/boxxy-alert-feed` serves no step. Its server entry adds a feed that reports each firing
 Grafana alert that an agent acts on. Its main entry declares the event `alert-firing` and the
-`alertCleared` message, so the deployment's bundle can import it. The deployment doesn't import it
-yet, because the server refuses a deployment that imports a plug-in its install doesn't host. It can
-once the server install adds the feed, as
-[the alert-firing source](./flows.md#the-alert-firing-source) says. Read
-[the alert feed](#the-alert-feed).
+`alertCleared` message. The deployment imports both for
+[the alert-firing source and its bug flow](./flows.md#the-alert-firing-source). Bug build agents
+read Grafana through their [atc agent entry](./atc.md#the-atc-worker).
 
 Read [Overview](./overview.md) for how a plug-in reaches npm and the server.
 
@@ -454,6 +455,7 @@ The alert feed's tests read a Grafana stand-in from
 `@zgeoff/boxxy-alert-feed/test-utils/grafana-handlers`, which honours the list's filters and answers
 401 to a token it doesn't know. They read a boxxy stand-in from
 `@zgeoff/boxxy-alert-feed/test-utils/boxxy-server-handlers`, which serves boxxy's own RPC contract.
+The alert-firing source's tests run the real feed against both, and pass a fake clock.
 
 The pepys feed's tests read a local stand-in of pepys's change feed, which speaks its redirect,
 pages, server-sent events, keep-alive and closed streams. The feed's rows and its choice of what to
