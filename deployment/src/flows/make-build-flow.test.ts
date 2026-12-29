@@ -2,8 +2,10 @@ import { expect, test } from 'bun:test';
 import { buildHistory, evaluate } from '@boxxy/testing';
 import { buildSentBackRounds } from '../test-utils/build-sent-back-rounds.ts';
 import { loadHistoryWithSenders } from '../test-utils/load-history-with-senders.ts';
+import { buildBugFlow } from './build-bug-flow.ts';
 import { buildChoreFlow } from './build-chore-flow.ts';
 import { buildDesignedFeatureFlow } from './build-designed-feature-flow.ts';
+import { buildFeatureFlow } from './build-feature-flow.ts';
 import { buildHillclimbFlow } from './build-hillclimb-flow.ts';
 import { buildImprovementFlow } from './build-improvement-flow.ts';
 import { buildPerfFlow } from './build-perf-flow.ts';
@@ -1826,4 +1828,23 @@ test('it gives another pull request from a repair round a review of its own', as
     verdict: { kind: 'waiting' },
     awaits: [],
   });
+});
+
+test.each([
+  ['bug', buildBugFlow],
+  ['feature', buildFeatureFlow],
+  ['designed-feature', buildDesignedFeatureFlow],
+  ['improvement', buildImprovementFlow],
+  ['chore', buildChoreFlow],
+  ['refactor', buildRefactorFlow],
+  ['perf', buildPerfFlow],
+  ['hillclimb', buildHillclimbFlow],
+])('it lets a %s build receive only the messages a build reads', (_type, flow) => {
+  expect(Object.keys(flow.receives ?? {})).toStrictEqual([
+    'attendedDesign',
+    'designed',
+    'goAhead',
+    'ruling',
+    'unblock',
+  ]);
 });
