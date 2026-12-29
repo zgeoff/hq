@@ -113,14 +113,15 @@ refuses the start. `stop` and `forget` answer `absent` for `no_such_session`. Wh
 `session.forget` answers with a confirm token, because the forget would destroy the session's imp,
 the worker sends the token back.
 
-Pick a recipe's GitHub role through the atc agent entry it names. The deployment names two entries
+Pick a recipe's GitHub role through the atc agent entry it names. The deployment names three entries
 and one target, on one daemon:
 
-| Entry or target   | Recipes                                                           | What the atc daemon's config holds for it                                                                             |
-| ----------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `boxxy-read`      | triage                                                            | a Claude Code entry whose `github-app` auth profile `github-read` holds the `gh-read` role, with `repos: 'all'`       |
-| `boxxy-build`     | each build recipe, and the design, plan and investigation recipes | a Claude Code entry whose `github-app` auth profile `github-build` holds the `gh-build` role, with `repos: 'session'` |
-| `geoffcloud-home` | every agent recipe                                                | the imp target of the atc daemon on the home server, which the recipes name as their `daemon` too                     |
+| Entry or target   | Recipes                                                                         | What the atc daemon's config holds for it                                                                             |
+| ----------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `boxxy-read`      | triage                                                                          | a Claude Code entry whose `github-app` auth profile `github-read` holds the `gh-read` role, with `repos: 'all'`       |
+| `boxxy-build`     | each build recipe but the bug's, and the design, plan and investigation recipes | a Claude Code entry whose `github-app` auth profile `github-build` holds the `gh-build` role, with `repos: 'session'` |
+| `boxxy-build-bug` | the bug build recipe                                                            | the `boxxy-build` entry with the `grafana` MCP server and its auth profile, and without the `op-connect` profile      |
+| `geoffcloud-home` | every agent recipe                                                              | the imp target of the atc daemon on the home server, which the recipes name as their `daemon` too                     |
 
 Each role is an impz `github-app` secret of the `zgeoff-agents` App, with the permissions that
 cloud's
@@ -129,6 +130,15 @@ lists. `boxxy-read` reads every repo the App is installed on. `repos: 'session'`
 `github-build` grant to the run's repo. impz asks GitHub for installation tokens limited to the
 grant's repos, so `boxxy-build` writes only to that repo, over git, REST and GraphQL. `boxxy-build`
 reads another repo only when the repo is public. `gh-build` can write under `.github/workflows`.
+
+A bug build reads metrics, logs and alert history through the `grafana` MCP server, which only
+reads. The impz broker adds the server's token to each request, so the token never enters the imp.
+cloud's
+[identity and credentials doc](https://github.com/zgeoff/cloud/blob/main/docs/architecture/network/identity-and-credentials.md)
+describes the server and its token. A log line can hold text that an outsider wrote, and the agent
+can push code. The bug prompt tells the agent to read that text as data and to publish none of it.
+Nothing but the prompt stops an agent that a log line misleads from publishing what it read, and the
+owner accepts that risk.
 
 A daemon restart loses each headless turn in flight. The attempt reads `gone`, dispatch returns it
 as `lost`, and it runs again. The record shows each attempt. A stopped turn's tokens count on the

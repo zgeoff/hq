@@ -2,7 +2,7 @@ import { defineRecipe } from '@boxxy/kit';
 import { atcSession } from '@zgeoff/boxxy-atc';
 import { build } from '../steps/build.ts';
 import {
-  buildAgent,
+  bugBuildAgent,
   buildSkills,
   buildTimeoutMinutes,
   daemon,
@@ -15,7 +15,7 @@ export const buildBugV2 = defineRecipe(build, {
   name: 'build-bug-v2',
   worker: atcSession,
   settings: {
-    agent: buildAgent,
+    agent: bugBuildAgent,
     daemon,
     target,
     model: opus,

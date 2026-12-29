@@ -411,12 +411,13 @@ its own playbook, except `improvement`, which shares the feature's. The `design`
 
 Each agent recipe runs on [the atc worker](./atc.md#the-atc-worker), on the imp target that
 [`constants.ts`](../../deployment/src/recipes/constants.ts) sets. Triage runs as the atc agent entry
-`boxxy-read`, and every other agent recipe as `boxxy-build`, so add both entries to the atc daemon's
-configuration. Each is a Claude Code entry, and sets the permission mode its agents run under; the
-recipe's `tools` set each session's tool inventory. Keep each recipe's prompt as a file in
-`deployment/prompts/`, because a version holds only the files under `deployment/`. The worker
-renders the step's input into the prompt as JSON, through `{{ input }}`. The skills come from the
-skills source and commit that the deployment's settings pin for the `boxxy-atc` plug-in.
+`boxxy-read`, a bug build as `boxxy-build-bug`, and every other agent recipe as `boxxy-build`, so
+add all three entries to the atc daemon's configuration. Each is a Claude Code entry, and sets the
+permission mode its agents run under; the recipe's `tools` set each session's built-in tools, and
+the entry's MCP servers add theirs. Keep each recipe's prompt as a file in `deployment/prompts/`,
+because a version holds only the files under `deployment/`. The worker renders the step's input into
+the prompt as JSON, through `{{ input }}`. The skills come from the skills source and commit that
+the deployment's settings pin for the `boxxy-atc` plug-in.
 
 The review runs on the `noslop-imp` worker, in
 [an imp of its own](./plugins.md#the-review-in-an-imp). The changed paths run on `fn(changedPaths)`,

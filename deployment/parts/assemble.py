@@ -23,7 +23,8 @@ OPENINGS = {
 }
 
 # Each version's head and tail, and the playbook part each kind of that version reads. A v2 playbook
-# drops the v1 wording that called boxxy to close out.
+# drops the v1 wording that called boxxy to close out, and the bug's has the agent read Grafana, which
+# only the v2 recipe's agent can.
 VERSIONS = {
     "v1": (
         "build-head.md",
@@ -41,7 +42,7 @@ VERSIONS = {
         "build-head-v2.md",
         "build-tail-v2.md",
         {
-            "bug": "playbook-bug.md",
+            "bug": "playbook-bug-v2.md",
             "feature": "playbook-feature-v2.md",
             "designed-feature": "playbook-designed-feature-v2.md",
             "improvement": "playbook-feature-v2.md",
