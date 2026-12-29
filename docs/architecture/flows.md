@@ -393,11 +393,12 @@ The accepted risks, each with how the owner notices:
 ## The alert-firing source
 
 The deployment declares no `alert-firing` source yet. The source would file a `bug` for each episode
-of a Grafana alert that an agent acts on, at most one bug per episode, from the event of
-[the alert feed](./plugins.md#the-alert-feed). The server refuses a deployment that imports a
-plug-in its install doesn't host, and the server install doesn't add the feed yet. Once it does,
-revert the commit that unwired the source to declare it again, with its filing limits and the bug's
-`alertCleared` wait.
+of a Grafana alert that an agent acts on, from the event of
+[the alert feed](./plugins.md#the-alert-feed). It would file nothing for an alert while a live bug
+of the same alert name and fingerprint is open, and nothing for an alert name while 3 of its bugs
+are open. The server refuses a deployment that imports a plug-in its install doesn't host, and the
+server install doesn't add the feed yet. Once it does, bring back the source, the bug's
+`alertCleared` wait and their tests as commit 350a7e7 added them.
 
 ## Recipes
 
