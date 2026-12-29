@@ -304,7 +304,7 @@ whose rules it could read. It also skips an alert whose `repo` label is no `owne
 because the build worker would refuse the bug. Before each read, the feed lists boxxy's live bugs
 through boxxy's RPC with `boxxy.token`, so a bug filed after the read began is never one it ends.
 
-The feed waits until an alert has been absent for 5 minutes before it acts on the bug, so a
+The feed waits until an alert has been absent for a set time before it acts on the bug, so a
 temporarily empty or partial list during a Grafana restart leaves the bug open. It counts time
 between consecutive reads that can confirm the alert is missing. It pauses the wait when it can't
 list bugs, can't read Grafana or a rule, or sees a firing alert with no key. The feed treats a rule

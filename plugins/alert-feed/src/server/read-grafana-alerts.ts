@@ -89,8 +89,12 @@ function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-// a rule as Grafana's ruler API returns it, with its annotations as written
-const rulerRule = z.object({ annotations: z.record(z.string(), z.string()).default({}) });
+// a rule as Grafana's ruler API returns it, with its annotations as written; an error body that a
+// proxy sends with a 200 has no `grafana_alert`
+const rulerRule = z.object({
+  annotations: z.record(z.string(), z.string()).default({}),
+  grafana_alert: z.object({ uid: z.string() }),
+});
 
 interface RuleRead {
   readonly templates: RuleTemplates;
@@ -170,17 +174,26 @@ async function readRuleTemplates(
   return { templates, lookups };
 }
 
-const alertLabels = z.object({ labels: z.record(z.string(), z.string()) });
+const alertRow = z.object({
+  labels: z.record(z.string(), z.string()),
+  status: z.object({ state: z.string() }).optional(),
+});
 
-// the UID of each rule an alert in the list comes from
+// The UID of each rule an alert in the list comes from, without the rules of suppressed alerts,
+// which the feed never files, so a failed lookup of one holds nothing up.
 function collectRuleUIDs(body: unknown): string[] {
   if (!Array.isArray(body)) {
     return [];
   }
 
   const uids = body.flatMap((row: unknown) => {
-    const ruled = alertLabels.safeParse(row);
-    const ruleUID = ruled.success ? ruled.data.labels['__alert_rule_uid__'] : undefined;
+    const ruled = alertRow.safeParse(row);
+
+    if (!ruled.success || ruled.data.status?.state === 'suppressed') {
+      return [];
+    }
+
+    const ruleUID = ruled.data.labels['__alert_rule_uid__'];
 
     return ruleUID === undefined || ruleUID === '' ? [] : [ruleUID];
   });

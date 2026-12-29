@@ -86,6 +86,9 @@ async function runFeedLoop(run: FeedRun): Promise<void> {
     }
 
     if (polled.status === 'rejected') {
+      // the time across a read that broke off proves no absence
+      run.clearWait = { ...run.clearWait, readAtMs: null };
+
       run.config.log(
         `alert feed: a read failed, which the next read tries again: ${describeError(polled.reason)}`,
       );

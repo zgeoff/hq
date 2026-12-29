@@ -312,6 +312,7 @@ test.each([
   { status: 403, reason: 'Grafana answered 403' },
   { status: 429, reason: 'Grafana answered 429' },
   { status: 503, reason: 'Grafana answered 503' },
+  { status: 200, reason: "Grafana's answer is not a rule" },
   { status: 0, reason: 'Failed to fetch' },
 ])(
   'it reports a rule lookup failure with status $status once and still delivers other alerts',
@@ -333,7 +334,9 @@ test.each([
     const ruleURL = `${grafanaURL}/api/ruler/grafana/api/v1/rule/diskfilling`;
 
     const response =
-      row.status === 0 ? HttpResponse.error() : new HttpResponse(null, { status: row.status });
+      row.status === 0
+        ? HttpResponse.error()
+        : HttpResponse.json({ message: 'upstream error' }, { status: row.status });
 
     network.use(
       http.get(ruleURL, () => response.clone(), { once: true }),
@@ -459,6 +462,15 @@ test.each([
     },
   },
   {
+    name: 'a read breaks off on an alert name that no key can hold',
+    interrupt: () =>
+      seedGrafanaAlert({
+        labels: { alertname: '\u{D800}', acts: 'agent', repo: 'orchard/storage' },
+        fingerprint: 'aaa',
+        startsAt: '2026-12-20T04:00:00.000Z',
+      }),
+  },
+  {
     name: 'an alert has no key',
     interrupt: () =>
       seedGrafanaAlert({
@@ -533,6 +545,30 @@ test.each([
     liveAfterInterruption: true,
     liveAfterWaiting: false,
   });
+});
+
+test("it reads no rule of a silenced alert, so that rule's outage leaves the read good", async () => {
+  const ctx = setupTest();
+
+  await seedGrafanaAlert({
+    labels: { alertname: 'DiskFilling', acts: 'agent', repo: 'orchard/storage' },
+    fingerprint: 'aaa',
+    startsAt: '2026-12-20T04:00:00.000Z',
+    silenced: true,
+  });
+
+  network.use(
+    http.get(
+      `${grafanaURL}/api/ruler/grafana/api/v1/rule/diskfilling`,
+      () => new HttpResponse(null, { status: 503 }),
+    ),
+  );
+
+  ctx.startFeed();
+
+  await ctx.waitForReads(1);
+
+  expect(ctx.logged).toStrictEqual(['alert feed: read Grafana, 1 agent alerts firing']);
 });
 
 test('it closes an item whose alert cleared before a run of it started', async () => {
