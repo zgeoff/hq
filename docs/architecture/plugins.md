@@ -49,7 +49,8 @@ only `@boxxy/kit` and `zod`, so the deployment's bundle can import it. Read
 Grafana alert that an agent acts on. Its main entry declares the event `alert-firing` and the
 `alertCleared` message, so the deployment's bundle can import it. The deployment doesn't import it
 yet, because the server refuses a deployment that imports a plug-in its install doesn't host. It can
-once the owner publishes the plug-in's first version and the server install adds the feed. Read
+once the server install adds the feed, as
+[the alert-firing source](./flows.md#the-alert-firing-source) says. Read
 [the alert feed](#the-alert-feed).
 
 Read [Overview](./overview.md) for how a plug-in reaches npm and the server.

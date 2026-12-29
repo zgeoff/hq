@@ -390,6 +390,15 @@ The accepted risks, each with how the owner notices:
   private repo through its own credential. It works from the commits and from running the commands
   itself, and the owner sees that in the attempt's evidence.
 
+## The alert-firing source
+
+The deployment declares no `alert-firing` source yet. The source would file a `bug` for each episode
+of a Grafana alert that an agent acts on, at most one bug per episode, from the event of
+[the alert feed](./plugins.md#the-alert-feed). The server refuses a deployment that imports a
+plug-in its install doesn't host, and the server install doesn't add the feed yet. Once it does,
+revert the commit that unwired the source to declare it again, with its filing limits and the bug's
+`alertCleared` wait.
+
 ## Recipes
 
 Each item type that builds has its own build recipe, `build-<type>-v2`, whose prompt
