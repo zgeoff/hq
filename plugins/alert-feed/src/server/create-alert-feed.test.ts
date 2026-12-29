@@ -344,22 +344,28 @@ test('it closes the item of an alert that clears before a run starts, and delive
   ctx.passMinute();
 
   await ctx.waitForReads(2);
+
+  const afterClear = {
+    first: readBoxxyItem('alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:00:00.000Z'),
+    live: listLiveBoxxyItems(),
+  };
+
   await ctx.addFiringAlert(labels, '6f2c0a1b2c3d4e5f', '2026-12-20T04:05:00.000Z');
 
   ctx.passMinute();
 
   await ctx.waitForReads(3);
 
-  expect({
-    first: readBoxxyItem('alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:00:00.000Z'),
-    live: listLiveBoxxyItems(),
-  }).toStrictEqual({
-    first: {
-      live: false,
-      closeReason: 'Its alert stopped firing in Grafana before a run started.',
-      messages: [],
+  expect({ afterClear, afterRefire: listLiveBoxxyItems() }).toStrictEqual({
+    afterClear: {
+      first: {
+        live: false,
+        closeReason: 'Its alert stopped firing in Grafana before a run started.',
+        messages: [],
+      },
+      live: [],
     },
-    live: ['alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:05:00.000Z'],
+    afterRefire: ['alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:05:00.000Z'],
   });
 });
 
