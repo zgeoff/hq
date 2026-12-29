@@ -17,8 +17,8 @@ event for every alert that has fired for 2 minutes and that no silence or inhibi
 alert gets no event while it is held, and its item stays open. The source on the event files at most
 one bug per alert episode, within
 [its filing limits](https://github.com/zgeoff/hq/blob/main/docs/architecture/flows.md#the-alert-firing-source).
-When an alert clears, the feed closes the alert's item, or sends it `alertCleared` once a run has
-started.
+After 5 minutes of confirmed absence, the feed closes the alert's item or sends it `alertCleared` if
+a run has started.
 
 ## Install
 

@@ -293,20 +293,24 @@ alerts labelled `acts="agent"`, from `<grafana.url>/api/alertmanager/grafana/api
 gives a silenced or inhibited alert the state `suppressed`. The feed delivers no suppressed alert,
 and keeps its item open, so a silence never reads as a clear.
 
-The feed stores nothing. It keys each alert episode `alert/<alertname>/<fingerprint>/<startsAt>`,
-with the name URI-encoded, and delivers an alert only once it has fired for a short wait, so a blip
-files nothing. boxxy files nothing for a key it holds, so the feed delivers every due alert on every
-read. It takes each alert's annotations from its rule, through
-`<grafana.url>/api/ruler/grafana/api/v1/rule/<uid>` with the same token, by the alert's
-`__alert_rule_uid__` label. A rule's annotations are templates as its author wrote them, and a
-rendered one can repeat a label value that a workload sets, so the feed delivers no rendered text.
-It skips an alert whose rule it can't read, and an alert whose `repo` label is no `owner/name` pair,
+The feed keys each alert episode `alert/<alertname>/<fingerprint>/<startsAt>`, with the name
+URI-encoded, and delivers an alert only once it has fired for a short wait, so a blip files nothing.
+boxxy files nothing for a key it holds, so the feed delivers every due alert on every read. It takes
+each alert's annotations from its rule, through `<grafana.url>/api/ruler/grafana/api/v1/rule/<uid>`
+with the same token, by the alert's `__alert_rule_uid__` label. A rule's annotations are templates
+as its author wrote them, and a rendered one can repeat a label value that a workload sets, so the
+feed delivers no rendered text. It skips an alert whose rule it can't read and still delivers alerts
+whose rules it could read. It also skips an alert whose `repo` label is no `owner/name` pair,
 because the build worker would refuse the bug. Before each read, the feed lists boxxy's live bugs
 through boxxy's RPC with `boxxy.token`, so a bug filed after the read began is never one it ends.
-After the read, it acts on each of those live `alert/` bugs whose alert is no longer firing. A read
-that holds an alert with no alert name, fingerprint or valid start still delivers the alerts that
-can be filed, but the feed acts on no item after it, because that alert could be any item's. It logs
-when it stops acting on items, with the reason, and when it starts again. For each item it acts on:
+
+The feed waits until an alert has been absent for 5 minutes before it acts on the bug, so a
+temporarily empty or partial list during a Grafana restart leaves the bug open. It counts time
+between consecutive reads that can confirm the alert is missing. It pauses the wait when it can't
+list bugs, can't read Grafana or a rule, or sees a firing alert with no key. The feed treats a rule
+that returns 404 as deleted and can still confirm clears on that read. When it sees the same episode
+again, it resets the wait. It tracks the wait in memory for live bugs, so restarting the feed starts
+the wait again.
 
 | The item                                   | What the feed does                        |
 | ------------------------------------------ | ----------------------------------------- |
@@ -315,20 +319,24 @@ when it stops acting on items, with the reason, and when it starts again. For ea
 | already holds the feed's `alertCleared`    | nothing                                   |
 
 Name the token's caller `service:alert-feed`, because the feed counts only that caller's
-`alertCleared` messages as its own. It reads an item's wanted runs before its history, so a run that
+`alertCleared` messages as its own. The message's `clearedAt` records when the feed first confirmed
+the alert was missing. The feed reads an item's wanted runs before its history, so a run that
 settles between the two reads still counts as started. A wanted run that a worker returned counts as
 started too, because a worker can return an attempt after it ran, such as at a usage limit. The
 token needs `item.list`, `item.why`, `history.pull`, `item.close` and `item.send`. An item can close
 just as its first run starts, and the run then ends with it. An item whose worker is still starting
 counts as started, so its run starts on an alert that has cleared.
 
-The feed logs `alert feed: read Grafana, <n> agent alerts firing` on each read that succeeds, and
-`alert feed: filed an item for <alertname>: <key>` for each item boxxy files. It skips an alert that
-lacks a required label or annotation, and logs each distinct skip line once per run of the feed,
-with the episode's key when the alert has one. A restart, or a new reason for the same episode, logs
-the line again. A read that fails is logged, and the next read runs on time. While Grafana or boxxy
-stays out of reach, it logs the outage when it starts and again at a fixed interval, and logs again
-when the read succeeds. A log line holds the key and the alert name, and never a payload.
+The feed logs `alert feed: read Grafana, <n> agent alerts firing` on each read that succeeds,
+including its rule lookups, and `alert feed: filed an item for <alertname>: <key>` for each item
+boxxy files. It skips an alert that lacks a required label or annotation, and logs each distinct
+skip line once per run of the feed, with the episode's key when the alert has one. A restart, or a
+new reason for the same episode, logs the line again. A read that fails is logged, and the next read
+runs on time. While Grafana or boxxy stays out of reach, it logs the outage when it starts and again
+at a fixed interval, and logs again when the read succeeds. It logs a rule lookup outage once when
+it starts and once when rule lookups succeed again. It logs when a firing alert with no key pauses
+clears and when it can identify every firing alert again. Item logs identify the alert by its key.
+The feed keeps payloads out of logs.
 
 `stop` ends the read in hand and the timer, and delivers nothing after that.
 

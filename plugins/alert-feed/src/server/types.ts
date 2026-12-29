@@ -1,6 +1,7 @@
 import type { Clock } from '@zgeoff/std';
 import type { z } from 'zod';
 import type { alertFiring } from '../alert-firing.ts';
+import type { AlertEpisode } from '../types.ts';
 
 export interface AlertFeedConfig {
   readonly grafana: {
@@ -25,3 +26,24 @@ export interface AlertFeedConfig {
 }
 
 export type AlertFiringPayload = z.output<(typeof alertFiring)['payload']>;
+
+// Each rule's annotations as its author wrote them, by UID, or null when the lookup failed.
+export type RuleTemplates = ReadonlyMap<string, Readonly<Record<string, string>> | null>;
+
+export interface AlertAbsence {
+  readonly firstMissingAtMs: number;
+  readonly elapsedMs: number;
+}
+
+export interface ClearWait {
+  readonly readAtMs: number | null;
+  readonly missing: ReadonlyMap<string, AlertAbsence>;
+}
+
+export interface ClearedItem extends AlertEpisode {
+  readonly item: string;
+}
+
+export interface DueClear extends ClearedItem {
+  readonly firstMissingAtMs: number;
+}

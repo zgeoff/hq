@@ -69,6 +69,7 @@ function setupTest() {
   };
 
   return {
+    clock,
     file: alertFiringSource.file,
     logged,
     startFeed: () => {
@@ -82,8 +83,9 @@ function setupTest() {
       waitFor(() => {
         expect({
           reads: countGrafanaReads(),
-          sleeping: clock.readNextDueMs() !== null,
-        }).toStrictEqual({ reads: count, sleeping: true });
+          pending: clock.countPending(),
+          nextDueMs: clock.readNextDueMs(),
+        }).toStrictEqual({ reads: count, pending: 1, nextDueMs: clock.now() + 60_000 });
       }),
     passMinute: () => {
       clock.advance(60_000);
@@ -298,11 +300,15 @@ test('it closes the item of an alert that clears before a run starts, and files 
 
   await ctx.waitForReads(2);
 
+  ctx.clock.advance(300_000);
+
+  await ctx.waitForReads(3);
+
   await seedGrafanaAlert({ ...alert, startsAt: '2026-12-20T04:05:00.000Z' });
 
   ctx.passMinute();
 
-  await ctx.waitForReads(3);
+  await ctx.waitForReads(4);
 
   expect({
     first: readBoxxyItem('alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:00:00.000Z'),
@@ -345,6 +351,10 @@ test('it sends alert-cleared to the item of an alert that clears once its run ha
   ctx.passMinute();
 
   await ctx.waitForReads(2);
+
+  ctx.clock.advance(300_000);
+
+  await ctx.waitForReads(3);
 
   expect(
     readBoxxyItem('alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:00:00.000Z'),

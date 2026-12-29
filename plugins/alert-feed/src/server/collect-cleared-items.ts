@@ -1,9 +1,5 @@
 import { alertKey } from '../alert-key.ts';
-import type { AlertEpisode } from '../types.ts';
-
-export interface ClearedItem extends AlertEpisode {
-  readonly item: string;
-}
+import type { ClearedItem } from './types.ts';
 
 // The live items the alert source filed whose alert no longer fires. A live key that names no
 // alert episode is no alert's.
