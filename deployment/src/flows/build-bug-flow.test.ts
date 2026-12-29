@@ -1806,6 +1806,54 @@ test('it asks the owner what to do when the build ends blocked', async () => {
   });
 });
 
+test('it waits only for the owner when the build of a bug with alert fields ends blocked', async () => {
+  const item = {
+    key: 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:00:00.000Z',
+    type: 'bug',
+    title: 'Refuse empty note titles',
+    body: 'Saving a note with an empty title stores it with no title.',
+    fields: {
+      repo: 'example/notes',
+      tell: false,
+      designMode: 'agent',
+      acceptance: [],
+      waitsFor: [],
+      rollout: null,
+      alert: 'CronJobStale',
+    },
+  };
+
+  const history = buildHistory(buildBugFlow).done('build', 'build/1', 'blocked', {
+    cause: 'refused-action',
+    reason: 'The push to the branch was refused.',
+    friction: [],
+  });
+
+  const evaluation = await evaluate({ flow: buildBugFlow, item, history });
+
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
+    intents: [
+      {
+        kind: 'report',
+        key: 'blocked/build/1',
+        report: 'buildBlocked',
+        value: {
+          build: 'build/1',
+          cause: 'refused-action',
+          reason: 'The push to the branch was refused.',
+          reply: 'unblock',
+        },
+      },
+    ],
+    verdict: { kind: 'waiting' },
+    awaits: ['unblock'],
+  });
+});
+
 test('it ends the item when the owner stops a blocked build', async () => {
   const item = {
     key: 'idea/empty-titles/bug',
