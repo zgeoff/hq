@@ -1,6 +1,6 @@
 {
   "name": "@zgeoff/boxxy-alert-feed",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "A boxxy plug-in whose feed reports each firing agent alert in Grafana, and ends or tells its item once the alert clears",
   "homepage": "https://github.com/zgeoff/hq/tree/main/plugins/alert-feed#readme",
   "bugs": "https://github.com/zgeoff/hq/issues",
