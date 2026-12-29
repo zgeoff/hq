@@ -118,7 +118,7 @@ test('it files one bug for a firing alert, titled with the alert name, under the
       fields: {
         repo: 'zgeoff/cloud',
         acceptance: [
-          "The cause of the alert is fixed in a merged pull request, which the repo's main run deploys.",
+          'The pull request fixes the cause of the alert, and shows the proof that it does.',
         ],
         alert: 'CronJobStale',
       },
@@ -149,7 +149,7 @@ test("it files fields that fit the bug item type's input", () => {
   expect(bug.schema.parse(filings[0]?.fields)).toStrictEqual({
     repo: 'zgeoff/cloud',
     acceptance: [
-      "The cause of the alert is fixed in a merged pull request, which the repo's main run deploys.",
+      'The pull request fixes the cause of the alert, and shows the proof that it does.',
     ],
     alert: 'CronJobStale',
     designMode: 'agent',

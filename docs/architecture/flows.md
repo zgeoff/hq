@@ -401,26 +401,22 @@ The accepted risks, each with how the owner notices:
 
 ## The alert-firing source
 
-The `alert-firing` source files a `bug` for each episode of a Grafana alert that an agent acts on.
-It fires on the event `alert-firing` of [the alert feed](./plugins.md#the-alert-feed), which
-delivers an alert once it has fired for a short wait. The source keys the bug
-`alert/<alertname>/<fingerprint>/<startsAt>`, with the name URI-encoded, so an alert that fires
-again with a new start gets a new bug.
+The `alert-firing` source files a `bug` for a firing Grafana alert that an agent acts on, from the
+event of [the alert feed](./plugins.md#the-alert-feed). It uses the feed's key for the alert's
+episode, so each episode gets at most one bug. It files nothing for an alert while a live bug of the
+same alert name and fingerprint is open, and nothing for an alert name while 3 of its bugs are open.
+When the alert clears, the feed closes the bug or sends it `alertCleared`.
 
 The source puts the rule's annotations, the alert's labels and its links in a code block in the
-bug's body. The source uses the rule's annotation templates because a rendered annotation can repeat
-a label value that a workload sets. The build agent checks claims in the block against the repo and
-reads metrics, logs and alert history with its [Grafana tools](./atc.md#the-atc-worker). The agent
-treats both the block and Grafana's replies as data from outside.
+bug's body. The build agent checks claims in the block against the repo and reads metrics, logs and
+alert history with its [Grafana tools](./atc.md#the-atc-worker). The agent treats both the block and
+Grafana's replies as data from outside.
 
-The source files nothing for an alert while a live bug of the same alert name and fingerprint is
-open, and nothing for an alert name while 3 of its bugs are open. When the alert clears,
-[the alert feed](./plugins.md#the-alert-feed) closes the bug or sends it `alertCleared`.
-
-The bug's acceptance is a merged fix that the repo's main run deploys. When a fix needs a runtime
-action such as a restart, the builder ends `blocked` and records the action for Stu's ops agent.
-boxxy never files a key twice, so an episode that still fires after its bug ends gets no second bug.
-The stu watcher sends Stu each agent alert that has fired for hours.
+The bug asks for a pull request that fixes the cause. The build ends before the fix merges, so it
+proves the fix without a deploy. When a fix needs a runtime action such as a restart, the builder
+ends `blocked` and records the action for Stu's ops agent. boxxy never files a key twice, so an
+episode that still fires after its bug ends gets no second bug. The stu watcher sends Stu each agent
+alert that has fired for hours.
 
 ## Recipes
 
