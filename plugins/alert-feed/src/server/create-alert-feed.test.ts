@@ -24,7 +24,7 @@ import { createAlertFeed } from './create-alert-feed.ts';
 import type { AlertFiringPayload } from './types.ts';
 
 // A feed on a fake clock that reads the Grafana stand-in and calls the boxxy stand-in. Its deliver
-// files each payload under the alert's key, as the alert-firing source and boxxy's dispatch do.
+// files each payload under the alert's key, as a source on the event and boxxy's dispatch would.
 function setupTest() {
   const clock = createFakeClock({ startMs: Date.parse('2026-12-20T04:10:00.000Z') });
   const logged: string[] = [];

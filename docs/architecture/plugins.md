@@ -31,9 +31,6 @@ flowchart LR
   pathsServer -->|"REST, read-only token"| github[GitHub]
   atcServer -->|"spawn, submit, get, kill, forget, message"| gateway[atc's gateway]
   gateway --> imp[Claude Code in an imp]
-  install --> alertServer["@zgeoff/boxxy-alert-feed/server"]
-  alertServer -->|"firing agent alerts"| grafana[Grafana]
-  alertServer -->|"list, close, send"| boxxy[boxxy's RPC]
   install --> impAuth["@zgeoff/boxxy-imp-auth/server"]
   install --> passkey["@zgeoff/boxxy-passkey/server"]
 ```
@@ -315,14 +312,13 @@ when it stops acting on items, with the reason, and when it starts again. For ea
 | has a run that started, and no message yet | sends it `alertCleared`, with `clearedAt` |
 | already holds the feed's `alertCleared`    | nothing                                   |
 
-The token's caller must be named `service:alert-feed`, because the bug flow reads `alertCleared`
-only from that caller or a steering sender. The feed counts only its own `alertCleared` messages,
-and reads an item's wanted runs before its history, so a run that settles between the two reads
-still counts as started. A wanted run that a worker returned counts as started too, because a worker
-can return an attempt after it ran, such as at a usage limit. The token needs `item.list`,
-`item.why`, `history.pull`, `item.close` and `item.send`. An item can close just as its first run
-starts, and the run then ends with it. An item whose worker is still starting counts as started, so
-its run starts on an alert that has cleared.
+Name the token's caller `service:alert-feed`, because the feed counts only that caller's
+`alertCleared` messages as its own. It reads an item's wanted runs before its history, so a run that
+settles between the two reads still counts as started. A wanted run that a worker returned counts as
+started too, because a worker can return an attempt after it ran, such as at a usage limit. The
+token needs `item.list`, `item.why`, `history.pull`, `item.close` and `item.send`. An item can close
+just as its first run starts, and the run then ends with it. An item whose worker is still starting
+counts as started, so its run starts on an alert that has cleared.
 
 The feed logs `alert feed: read Grafana, <n> agent alerts firing` on each read that succeeds, and
 `alert feed: filed an item for <alertname>: <key>` for each item boxxy files. It skips an alert that
