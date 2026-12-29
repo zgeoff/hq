@@ -2131,7 +2131,8 @@ test("it runs a bug's build on the atc worker through dispatch, and wants the re
   expect({ spawns: spawnRequests, intents: reviewing.intents }).toStrictEqual({
     spawns: [
       expect.objectContaining({
-        agent: 'boxxy-build',
+        agent: 'boxxy-build-bug',
+        prompt: expect.toInclude('Your `grafana` tools read them'),
         daemon: 'geoffcloud-home',
         target: 'geoffcloud-home',
         workspace: { kind: 'git', url: 'https://github.com/example/notes.git', ref: 'master' },

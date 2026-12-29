@@ -1,7 +1,9 @@
 // The atc agent entries the agent recipes run as. Triage's entry holds a GitHub role that reads every
-// repo; the entry of every recipe that writes holds a role that builds on the run's repo.
+// repo; the entry of every recipe that writes holds a role that builds on the run's repo. A bug
+// build's entry also reads Grafana.
 export const readAgent = 'boxxy-read';
 export const buildAgent = 'boxxy-build';
+export const bugBuildAgent = 'boxxy-build-bug';
 
 // the atc daemon on the home server, and its imp target, which gives each session an imp of its own
 export const daemon = 'geoffcloud-home';
