@@ -7,12 +7,14 @@ import { alertKey } from '../alert-key.ts';
 import {
   boxxyURL,
   fileBoxxyItem,
+  listLiveBoxxyItems,
   readBoxxyItem,
   seedBoxxyToken,
   settleBoxxyRun,
   startBoxxyRun,
 } from '../test-utils/boxxy-server-handlers.ts';
 import {
+  clearGrafanaAlert,
   countGrafanaReads,
   failGrafanaRead,
   grafanaURL,
@@ -24,7 +26,7 @@ import { createAlertFeed } from './create-alert-feed.ts';
 import type { AlertFiringPayload } from './types.ts';
 
 // A feed on a fake clock that reads the Grafana stand-in and calls the boxxy stand-in. Its deliver
-// files each payload under the alert's key, as the alert-firing source and boxxy's dispatch do.
+// files each payload under the alert's key, as a source on the event and boxxy's dispatch would.
 function setupTest() {
   const clock = createFakeClock({ startMs: Date.parse('2026-12-20T04:10:00.000Z') });
   const logged: string[] = [];
@@ -324,6 +326,46 @@ test('it closes an item whose alert cleared before a run of it started', async (
       'alert feed: read Grafana, 0 agent alerts firing',
       'alert feed: alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T03:50:00.000Z: closed it, because its alert cleared before a run started',
     ],
+  });
+});
+
+test('it closes the item of an alert that clears before a run starts, and delivers the episode that fires again under a new key', async () => {
+  const ctx = setupTest();
+  const labels = { alertname: 'CronJobStale', acts: 'agent', repo: 'zgeoff/cloud' };
+
+  await ctx.addFiringAlert(labels, '6f2c0a1b2c3d4e5f', '2026-12-20T04:00:00.000Z');
+
+  ctx.startFeed();
+
+  await ctx.waitForReads(1);
+
+  clearGrafanaAlert('6f2c0a1b2c3d4e5f');
+
+  ctx.passMinute();
+
+  await ctx.waitForReads(2);
+
+  const afterClear = {
+    first: readBoxxyItem('alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:00:00.000Z'),
+    live: listLiveBoxxyItems(),
+  };
+
+  await ctx.addFiringAlert(labels, '6f2c0a1b2c3d4e5f', '2026-12-20T04:05:00.000Z');
+
+  ctx.passMinute();
+
+  await ctx.waitForReads(3);
+
+  expect({ afterClear, afterRefire: listLiveBoxxyItems() }).toStrictEqual({
+    afterClear: {
+      first: {
+        live: false,
+        closeReason: 'Its alert stopped firing in Grafana before a run started.',
+        messages: [],
+      },
+      live: [],
+    },
+    afterRefire: ['alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:05:00.000Z'],
   });
 });
 
