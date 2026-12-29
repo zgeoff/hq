@@ -31,9 +31,6 @@ flowchart LR
   pathsServer -->|"REST, read-only token"| github[GitHub]
   atcServer -->|"spawn, submit, get, kill, forget, message"| gateway[atc's gateway]
   gateway --> imp[Claude Code in an imp]
-  install --> alertServer["@zgeoff/boxxy-alert-feed/server"]
-  alertServer -->|"firing agent alerts"| grafana[Grafana]
-  alertServer -->|"list, close, send"| boxxy[boxxy's RPC]
   install --> impAuth["@zgeoff/boxxy-imp-auth/server"]
   install --> passkey["@zgeoff/boxxy-passkey/server"]
 ```

@@ -14,8 +14,8 @@
 **@zgeoff/boxxy-alert-feed** hands boxxy each Grafana alert that an agent acts on. Its feed reads
 Grafana's firing `acts="agent"` alerts every minute. On each read, it delivers an `alert-firing`
 event for every alert that has fired for 2 minutes and that no silence or inhibition holds. A held
-alert gets no event while it is held, and its item stays open. A source on the event files at most
-one bug per alert episode. When an alert clears, the feed closes the alert's item, or sends it
+alert gets no event while it is held, and its item stays open. A source on the event can file one
+bug per alert episode. When an alert clears, the feed closes the alert's item, or sends it
 `alertCleared` once a run has started.
 
 ## Install
