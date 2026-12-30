@@ -2,10 +2,11 @@
 
 ## [0.2.0](https://github.com/zgeoff/hq/compare/boxxy-alert-feed@0.1.1...boxxy-alert-feed@0.2.0) (2026-12-30)
 
-
 ### Features
 
-* **deployment:** file each agent alert as a bug again ([#242](https://github.com/zgeoff/hq/issues/242)) ([4ddccb6](https://github.com/zgeoff/hq/commit/4ddccb6fdde212139c90dddb2c02cd0d0d821cad))
+- **deployment:** file each agent alert as a bug again
+  ([#242](https://github.com/zgeoff/hq/issues/242))
+  ([4ddccb6](https://github.com/zgeoff/hq/commit/4ddccb6fdde212139c90dddb2c02cd0d0d821cad))
 
 ## [0.1.1](https://github.com/zgeoff/hq/compare/boxxy-alert-feed@0.1.0...boxxy-alert-feed@0.1.1) (2026-12-29)
 
