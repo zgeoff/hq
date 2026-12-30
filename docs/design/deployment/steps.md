@@ -186,9 +186,9 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
    accepting a risk with a reason, and never defers one. noslop judges each answer.
 7. **Lean the way the engineering principles say.** Every design and build agent loads the
    `engineering-principles` skill. The designer of a feature says how big the problem is and designs
-   the simplest change that fixes all of it. The designer and the builder put each hole they find,
+   the simplest change that fixes all of it. The designer and the builder put each failure they find,
    and each review finding, through the skill's risk test. Under `## Left out`, the designer names
-   each hole that matters by that test, when it is there today, the item doesn't ask about it and the
+   each failure that matters by that test, when it is there today, the item doesn't ask about it and the
    design doesn't make it more likely. The designer also lists the
    risks the design accepts; a builder answers a finding about a listed risk `accepted-risk` and
    cites the design's entry, unless the build made that risk worse. The builder answers a finding
