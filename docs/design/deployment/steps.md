@@ -182,17 +182,17 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
    as suspected.
 6. **Done means proven.** A pull request is done when its checks are green on the latest push and
    every review finding is closed. A builder closes a finding by fixing its defect everywhere the
-   change has it, by showing that the finding is wrong, or by accepting a risk with a reason, and
-   never defers one. noslop judges each answer.
+   change has it, by showing that the finding is wrong or that nobody would meet the failure, or by
+   accepting a risk with a reason, and never defers one. noslop judges each answer.
 7. **Lean the way the engineering principles say.** Every design and build agent loads the
    `engineering-principles` skill. The designer of a feature says how big the problem is and designs
-   the smallest change that fixes it. Under `## Left out`, the designer names each failure they
-   found that loses work, opens a security hole or goes unnoticed, when it is there today, the item
-   doesn't ask about it and the design doesn't make it more likely. The designer also lists the
+   the simplest change that fixes all of it. The designer and the builder put each failure they find,
+   and each review finding, through the skill's risk test. Under `## Left out`, the designer names
+   each failure that matters by that test, when it is there today, the item doesn't ask about it and the
+   design doesn't make it more likely. The designer also lists the
    risks the design accepts; a builder answers a finding about a listed risk `accepted-risk` and
    cites the design's entry, unless the build made that risk worse. The builder answers a finding
-   about a failure under `## Left out` the same way. For a risk the build made worse, or one the
-   design doesn't list, the builder runs the skill's risk test. A break of a written rule is a
+   about a failure under `## Left out` the same way. A break of a written rule is a
    defect, so the builder fixes it.
 8. **Agents don't idle.** An agent's attempt ends when its own work is done. boxxy waits on CI.
 
