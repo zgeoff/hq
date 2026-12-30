@@ -57,7 +57,7 @@ export default defineDeployment({
   pools,
   settings: {
     'boxxy-atc': {
-      skills: { source: 'zgeoff/skills', ref: '2533e5eef20cb9232cf1036fc0faca982002d0ff' },
+      skills: { source: 'zgeoff/skills', ref: 'e2d1684668a3c987f14a9b3719d0c1ae89206160' },
     },
   },
 });
