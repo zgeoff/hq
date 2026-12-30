@@ -218,10 +218,10 @@
     "@orpc/client": "2.0.0-beta.55",
     "@orpc/contract": "2.0.0-beta.55",
     "@orpc/server": "2.0.0-beta.52",
-    "@pepys/cli": "0.6.5",
-    "@pepys/ingest": "0.6.5",
-    "@pepys/kit": "0.6.5",
-    "@pepys/testing": "0.6.5",
+    "@pepys/cli": "0.6.7",
+    "@pepys/ingest": "0.6.7",
+    "@pepys/kit": "0.6.7",
+    "@pepys/testing": "0.6.7",
     "@stylistic/eslint-plugin": "5.10.0",
     "@tsconfig/strictest": "2.0.9",
     "@types/bun": "1.5.0",
@@ -654,23 +654,23 @@
 
     "@peculiar/x509": ["@peculiar/x509@2.2.0", "", { "dependencies": { "@peculiar/asn1-cms": "^2.11.0", "@peculiar/asn1-csr": "^2.11.0", "@peculiar/asn1-ecc": "^2.11.0", "@peculiar/asn1-pkcs9": "^2.11.0", "@peculiar/asn1-rsa": "^2.11.0", "@peculiar/asn1-schema": "^2.11.0", "@peculiar/asn1-x509": "^2.11.0", "@peculiar/asn1-x509-post-quantum": "^2.11.0", "pvtsutils": "^1.3.6", "tslib": "^2.8.1", "tsyringe": "^4.10.0" } }, "sha512-adpW58ySPQMOUPv8pTKT3RIyCFqfUFt8X05ukPdtkQToXDVr8dMtxuenik1yx8tNFTbpApWsM/Hi5SzlIx48+Q=="],
 
-    "@pepys/api": ["@pepys/api@0.6.5", "", { "dependencies": { "@modelcontextprotocol/server": "2.4.0", "@orpc/contract": "2.0.0-beta.55", "@orpc/mcp": "2.0.0-beta.55", "@orpc/openapi": "2.0.0-beta.55", "@orpc/server": "2.0.0-beta.55", "@pepys/contract": "0.6.5", "@pepys/kit": "0.6.5", "@pepys/schema": "0.6.5", "@pepys/store-turso": "0.6.5", "@tursodatabase/database": "0.8.4", "@zgeoff/mcp-auth": "0.5.13", "@zgeoff/std": "0.8.5", "elysia": "2.0.0-rc.7", "exact-mirror": "1.2.8", "kysely": "0.29.9", "openapi-types": "12.1.3", "tiny-invariant": "1.3.3", "ts-pattern": "5.9.2", "type-fest": "6.0.3", "typebox": "1.4.8", "xstate": "5.33.5", "zod": "4.6.7" } }, "sha512-nAJKM2dYtO0ykwfx8aimYTUhIZIkgW8oOAYyokDe0H8uIq2hpj93KV3Uvs0WWnJfSh5d/UwFp0PGPbJUB8dnXQ=="],
+    "@pepys/api": ["@pepys/api@0.6.7", "", { "dependencies": { "@modelcontextprotocol/server": "2.4.0", "@orpc/contract": "2.0.0-beta.55", "@orpc/mcp": "2.0.0-beta.55", "@orpc/openapi": "2.0.0-beta.55", "@orpc/server": "2.0.0-beta.55", "@pepys/contract": "0.6.7", "@pepys/kit": "0.6.7", "@pepys/schema": "0.6.7", "@pepys/store-turso": "0.6.7", "@tursodatabase/database": "0.8.4", "@zgeoff/mcp-auth": "0.5.13", "@zgeoff/std": "0.8.5", "elysia": "2.0.0-rc.7", "exact-mirror": "1.2.8", "kysely": "0.29.9", "openapi-types": "12.1.3", "tiny-invariant": "1.3.3", "ts-pattern": "5.9.2", "type-fest": "6.0.3", "typebox": "1.4.8", "xstate": "5.33.5", "zod": "4.6.7" } }, "sha512-0RQqz/5ypqpvCEVY+0OVL0L5OPQLTjwKZubwJ6DLTM9c3Ca9JE93EktoNzYXcR4hJ8UUFLn59rKRjmmBDcn4vw=="],
 
-    "@pepys/cli": ["@pepys/cli@0.6.5", "", { "dependencies": { "@pepys/api": "0.6.5", "@pepys/command-subprocess": "0.6.5", "@pepys/ingest": "0.6.5", "@pepys/kit": "0.6.5", "@pepys/schema": "0.6.5", "@scriptc/runtime-wasm32-wasi": "0.4.5", "@zgeoff/std": "0.8.5", "scriptc": "0.4.5", "tiny-invariant": "1.3.3", "ts-pattern": "5.9.2", "xstate": "5.33.5" }, "bin": { "pepys": "src/main.ts" } }, "sha512-CkPH9ZqKZaufW7BmwasvCqM1hLJLJ4Enau0qDokGko50qb+pm2ShZqWrMoAyE+Wx9Vg5n37FWJTkEOElGSohcQ=="],
+    "@pepys/cli": ["@pepys/cli@0.6.7", "", { "dependencies": { "@pepys/api": "0.6.7", "@pepys/command-subprocess": "0.6.7", "@pepys/ingest": "0.6.7", "@pepys/kit": "0.6.7", "@pepys/schema": "0.6.7", "@scriptc/runtime-wasm32-wasi": "0.4.5", "@zgeoff/std": "0.8.5", "scriptc": "0.4.5", "tiny-invariant": "1.3.3", "ts-pattern": "5.9.2", "xstate": "5.33.5" }, "bin": { "pepys": "src/main.ts" } }, "sha512-NCXsZYlHiL+65OkbfI8FPnSmZjrsHEio1lx0aMqmNshc64OfOF2ceqyiDNM4PcN9DQVtzkU8N+SeqlQ+H1t8Ow=="],
 
-    "@pepys/command-subprocess": ["@pepys/command-subprocess@0.6.5", "", {}, "sha512-kpzlhPtrejrCDCBcgj3GffztzT63Te4U05BcGz7Cr1ztuGoBG2w4NEXsmgUAKasELntZdOIxyKt+r2d7Gt7kjA=="],
+    "@pepys/command-subprocess": ["@pepys/command-subprocess@0.6.7", "", {}, "sha512-cZZ/+vtH9VJ39lUVZ4J7tFYfgW6FPGq1UhSOjaCwzL/8WqbYSiA+ZQreUQYzF4G8bJfbEowQq7KAKsND1Bqxuw=="],
 
-    "@pepys/contract": ["@pepys/contract@0.6.5", "", { "dependencies": { "@orpc/contract": "2.0.0-beta.55", "@orpc/mcp": "2.0.0-beta.55", "@orpc/openapi": "2.0.0-beta.55", "@pepys/kit": "0.6.5", "zod": "4.6.7" } }, "sha512-d96k1JUf3QhXaP0uZGwKrOXqXXy0cKJWI9fxEwaxrh8MqH/IEb/QUt/ZvNoxRERVDfNQUrp3j6N6ny1/WlFSwA=="],
+    "@pepys/contract": ["@pepys/contract@0.6.7", "", { "dependencies": { "@orpc/contract": "2.0.0-beta.55", "@orpc/mcp": "2.0.0-beta.55", "@orpc/openapi": "2.0.0-beta.55", "@pepys/kit": "0.6.7", "zod": "4.6.7" } }, "sha512-mH0snexMR9NpYhbB+Erwz/W92sFjoDTy1g6MyPz6StSOxbOmcjCry7LlHXvRwDGj3bYXABtCKsocvZmH9kzgPg=="],
 
-    "@pepys/ingest": ["@pepys/ingest@0.6.5", "", { "dependencies": { "@impz/client": "8.25.0", "@pepys/kit": "0.6.5", "@pepys/schema": "0.6.5", "@s2-dev/streamstore": "0.33.1", "@zgeoff/std": "0.8.5", "tiny-invariant": "1.3.3", "ts-pattern": "5.9.2" } }, "sha512-yj1PLgLgVSAiFaDGQkiXNgOnaKsGmyC7S6H4303TPQH8Bxvo2FE2zsrHpPDIcOogl5XAYdwej/y4wiyKrwgm9Q=="],
+    "@pepys/ingest": ["@pepys/ingest@0.6.7", "", { "dependencies": { "@impz/client": "8.25.0", "@pepys/kit": "0.6.7", "@pepys/schema": "0.6.7", "@s2-dev/streamstore": "0.33.1", "@zgeoff/std": "0.8.5", "tiny-invariant": "1.3.3", "ts-pattern": "5.9.2" } }, "sha512-PEFMvuJL17AcujMVWi/HmXIKUEXGjOkyRy+qyeo9wJepY84hM5a0/9/uBEuyLvl3KYlix7SpM7tNsalO+rZaxw=="],
 
-    "@pepys/kit": ["@pepys/kit@0.6.5", "", { "dependencies": { "@zgeoff/std": "0.8.5", "kysely": "0.29.9", "ts-pattern": "5.9.2", "type-fest": "6.0.3", "zod": "4.6.7" } }, "sha512-ICrgzq1NwCDJdumIWzoS9bFiwqPbx4lGP5IRUpXh3bCJ4olM8pYAD1+CiNqgxcaITXK6Po/h3EUCMa6kwnNZBw=="],
+    "@pepys/kit": ["@pepys/kit@0.6.7", "", { "dependencies": { "@zgeoff/std": "0.8.5", "kysely": "0.29.9", "ts-pattern": "5.9.2", "type-fest": "6.0.3", "zod": "4.6.7" } }, "sha512-E/8uL0+8LeIsFZ90fW5RDh+NYWhkSjUAb2JT/2v9FUgmysmBVl3Tvs7jptawNqfuSrvTffKL9CnCat/Hsej0Ig=="],
 
-    "@pepys/schema": ["@pepys/schema@0.6.5", "", { "dependencies": { "@pepys/kit": "0.6.5", "@zgeoff/std": "0.8.5", "ts-pattern": "5.9.2", "zod": "4.6.7" } }, "sha512-QPn/mfBIAvOZfUcaVCxo4QLhnAX/2xxVaDqXmPlElUNIXChPB6MC67tVm4YMqlmFTPdR/hTdKvVWkQLkfYqbiA=="],
+    "@pepys/schema": ["@pepys/schema@0.6.7", "", { "dependencies": { "@pepys/kit": "0.6.7", "@zgeoff/std": "0.8.5", "ts-pattern": "5.9.2", "zod": "4.6.7" } }, "sha512-L8qYA4YkIXSILgqIurHo8iip5x/ka4H/B4QQlabMG9hSGglGyh3I8S2BINlCBAoCKysLZbwQVO0Vx7VA/T4zJQ=="],
 
-    "@pepys/store-turso": ["@pepys/store-turso@0.6.5", "", { "dependencies": { "@tursodatabase/database": "0.8.4", "kysely": "0.29.9", "tiny-invariant": "1.3.3" } }, "sha512-Sl1tM6bO7c7zAUof+Ye4cm4Pyz0c0hgyb+64wO6QLP4LNdfaiRCk4NzAE61w9W/05Si0IpaSm9Dtm0mELU718Q=="],
+    "@pepys/store-turso": ["@pepys/store-turso@0.6.7", "", { "dependencies": { "@tursodatabase/database": "0.8.4", "kysely": "0.29.9", "tiny-invariant": "1.3.3" } }, "sha512-D3RrpWLz9gJ3uOxj9jmGQjMc4kqbJ1MXA1y1rInjY6lNrhfui9q2qgP6gd6GYrAO5cEuqxxYk0b1wT7RaZb7Xw=="],
 
-    "@pepys/testing": ["@pepys/testing@0.6.5", "", { "dependencies": { "@pepys/ingest": "0.6.5", "@pepys/kit": "0.6.5", "@pepys/store-turso": "0.6.5", "@tursodatabase/database": "0.8.4", "kysely": "0.29.9", "tiny-invariant": "1.3.3", "ts-pattern": "5.9.2", "zod": "4.6.7" } }, "sha512-AbJaTuQ1GaGVMRSgpLaIi4DStT0eHuC035CL3ge+AR5P6v5rNolMMSY4GB5uHjln++SvloANi1NZJCdOjYWA/w=="],
+    "@pepys/testing": ["@pepys/testing@0.6.7", "", { "dependencies": { "@pepys/ingest": "0.6.7", "@pepys/kit": "0.6.7", "@pepys/store-turso": "0.6.7", "@tursodatabase/database": "0.8.4", "kysely": "0.29.9", "tiny-invariant": "1.3.3", "ts-pattern": "5.9.2", "zod": "4.6.7" } }, "sha512-0UHR8mmwycHDlUB/km61F5VkK4+hvNSYV56cwVUeUW2U+aDtw9lqE/DD0ApTqHR7zLpoTiO38wfisDOCiGiUPQ=="],
 
     "@protobuf-ts/runtime": ["@protobuf-ts/runtime@2.11.1", "", {}, "sha512-KuDaT1IfHkugM2pyz+FwiY80ejWrkH1pAtOBOZFuR6SXEFTsnb/jiQWQ1rCIrcKx2BtyxnxW6BWwsVSA/Ie+WQ=="],
 
