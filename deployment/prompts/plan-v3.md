@@ -14,10 +14,10 @@ boxxy loads none of the repo's own agent instructions, so read the repo's `AGENT
 
 1. Learn the system: the repo's docs, then the code and the history the item touches. Use the `how` skill for how it works, and the `why` skill for why it's built that way. Keep scratch files in `.scratch/`, out of git, and remove them when you finish.
 2. Settle each design question from evidence, and run the code when a run can answer it. What the item decides is fixed. For a design that is costly to change and has more than one good answer, such as a public API or a schema, run the `bake-off` skill.
-3. When the item doesn't settle a question about what the project does, its architecture patterns, its stack or how cautious it is, decide it, and list it under Designer's calls and assumptions, as the `design-docs` skill says. I review each one after delivery.
+3. When the item doesn't settle a question about what the project does, its architecture patterns, its stack or how cautious it is, work out what I'd decide from the `engineering-principles` skill, decide it, and list it under Designer's calls and assumptions, as the `design-docs` skill says. I review each one after delivery.
 4. Write the design as the `design-docs` skill says. List the risks the design accepts, as the `engineering-principles` skill says.
 5. Send each piece of work that can land by itself in `parts`, written as the `work-items` skill says. Put in a part only what the design settled. I pick which to file, and my own session files them.
-6. Get one review of the design through the `second-opinion` skill, and fix what it finds.
+6. Get one review of the design through the `second-opinion` skill, and put each finding through the risk test. Change the design for one that matters, and answer the rest in a line.
 
 # How you end
 
