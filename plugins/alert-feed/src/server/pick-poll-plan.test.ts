@@ -43,15 +43,13 @@ test('it delivers the due alerts and ends or tells every item but those of the a
     skipLines: [
       "alert feed: can't file alert/DiskFilling/aa/2026-12-20T04:00:00.000Z: it has no label repo",
     ],
-    clears: {
-      kind: 'act',
-      firingKeys: new Set([
-        'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:00:00.000Z',
-        'alert/CronJobStale/0f1e/2026-12-20T04:09:00.000Z',
-        'alert/DiskFilling/aa/2026-12-20T04:00:00.000Z',
-        'alert/PodCrashLooping/bb/2026-12-20T04:00:00.000Z',
-      ]),
-    },
+    firingKeys: new Set([
+      'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:00:00.000Z',
+      'alert/CronJobStale/0f1e/2026-12-20T04:09:00.000Z',
+      'alert/DiskFilling/aa/2026-12-20T04:00:00.000Z',
+      'alert/PodCrashLooping/bb/2026-12-20T04:00:00.000Z',
+    ]),
+    holdReason: null,
   });
 });
 
@@ -72,9 +70,7 @@ test('it still delivers the due alerts, and holds every clear, while an alert wi
     firing: 2,
     due: [ctx.dueAlert],
     skipLines: ["alert feed: can't file an alert: it has no labels, fingerprint or valid start"],
-    clears: {
-      kind: 'hold',
-      reason: 'an alert fires with no key: it has no labels, fingerprint or valid start',
-    },
+    firingKeys: new Set(['alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:00:00.000Z']),
+    holdReason: 'an alert fires with no key: it has no labels, fingerprint or valid start',
   });
 });

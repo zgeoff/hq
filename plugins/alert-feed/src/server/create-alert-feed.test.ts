@@ -2,6 +2,8 @@ import { expect, onTestFinished, test } from 'bun:test';
 import type { Delivered } from '@boxxy/kit/server';
 import { waitFor } from '@zgeoff/testing';
 import { createFakeClock } from '@zgeoff/testing/clock';
+import { HttpResponse, http } from 'msw';
+import { network } from '../../../../mocks/network.ts';
 import { alertFiring } from '../alert-firing.ts';
 import { alertKey } from '../alert-key.ts';
 import {
@@ -232,6 +234,10 @@ test('it delivers nothing for an alert that a silence hides, and keeps its item 
 
   await ctx.waitForReads(1);
 
+  ctx.clock.advance(300_000);
+
+  await ctx.waitForReads(2);
+
   expect({
     delivered: ctx.delivered,
     item: readBoxxyItem('alert/PodCrashLooping/a1b2c3d4e5f60718/2026-12-20T04:00:00.000Z'),
@@ -239,7 +245,10 @@ test('it delivers nothing for an alert that a silence hides, and keeps its item 
   }).toStrictEqual({
     delivered: [],
     item: { live: true, closeReason: null, messages: [] },
-    logged: ['alert feed: read Grafana, 1 agent alerts firing'],
+    logged: [
+      'alert feed: read Grafana, 1 agent alerts firing',
+      'alert feed: read Grafana, 1 agent alerts firing',
+    ],
   });
 });
 
@@ -298,6 +307,270 @@ test('it logs a failed read once, delivers nothing, and logs the next read that 
   ]);
 });
 
+test.each([
+  { status: 401, reason: 'Grafana answered 401' },
+  { status: 403, reason: 'Grafana answered 403' },
+  { status: 429, reason: 'Grafana answered 429' },
+  { status: 503, reason: 'Grafana answered 503' },
+  { status: 200, reason: "Grafana's answer is not a rule" },
+  { status: 0, reason: 'Failed to fetch' },
+])(
+  'it reports a rule lookup failure with status $status once and still delivers other alerts',
+  async (row) => {
+    const ctx = setupTest();
+
+    await ctx.addFiringAlert(
+      { alertname: 'DiskFilling', acts: 'agent', repo: 'orchard/storage' },
+      'aaa',
+      '2026-12-20T04:00:00.000Z',
+    );
+
+    await ctx.addFiringAlert(
+      { alertname: 'QueueStalled', acts: 'agent', repo: 'orchard/jobs' },
+      'bbb',
+      '2026-12-20T04:00:00.000Z',
+    );
+
+    const ruleURL = `${grafanaURL}/api/ruler/grafana/api/v1/rule/diskfilling`;
+
+    const response =
+      row.status === 0
+        ? HttpResponse.error()
+        : HttpResponse.json({ message: 'upstream error' }, { status: row.status });
+
+    network.use(
+      http.get(ruleURL, () => response.clone(), { once: true }),
+      http.get(ruleURL, () => response.clone(), { once: true }),
+    );
+
+    ctx.startFeed();
+
+    await ctx.waitForReads(1);
+
+    ctx.clock.advance(600_000);
+
+    await ctx.waitForReads(2);
+
+    ctx.passMinute();
+
+    await ctx.waitForReads(3);
+
+    expect({
+      delivered: ctx.delivered.map((alert) => alert.alertname),
+      health: ctx.logged.filter((line) => !line.startsWith('alert feed: filed an item for ')),
+    }).toStrictEqual({
+      delivered: ['QueueStalled', 'QueueStalled', 'DiskFilling', 'QueueStalled'],
+      health: [
+        `alert feed: can't read a Grafana rule, which the next read tries again: rule diskfilling: ${row.reason}`,
+        'alert feed: read Grafana rules again',
+        'alert feed: read Grafana, 2 agent alerts firing',
+      ],
+    });
+  },
+);
+
+test('it counts a read with a deleted rule as successful', async () => {
+  const ctx = setupTest();
+
+  await ctx.addFiringAlert(
+    { alertname: 'DiskFilling', acts: 'agent', repo: 'orchard/storage' },
+    'aaa',
+    '2026-12-20T04:00:00.000Z',
+  );
+
+  network.use(
+    http.get(
+      `${grafanaURL}/api/ruler/grafana/api/v1/rule/diskfilling`,
+      () => new HttpResponse(null, { status: 404 }),
+    ),
+  );
+
+  ctx.startFeed();
+
+  await ctx.waitForReads(1);
+
+  expect({ delivered: ctx.delivered, logged: ctx.logged }).toStrictEqual({
+    delivered: [],
+    logged: [
+      'alert feed: read Grafana, 1 agent alerts firing',
+      "alert feed: can't file alert/DiskFilling/aaa/2026-12-20T04:00:00.000Z: the feed can't read its rule diskfilling from Grafana",
+    ],
+  });
+});
+
+test('it starts the wait again when the same alert returns after a short absence', async () => {
+  const ctx = setupTest();
+  const key = 'alert/QueueStalled/bbb/2026-12-20T04:00:00.000Z';
+  const labels = { alertname: 'QueueStalled', acts: 'agent', repo: 'orchard/jobs' };
+
+  await ctx.addFiringAlert(labels, 'bbb', '2026-12-20T04:00:00.000Z');
+
+  ctx.startFeed();
+
+  await ctx.waitForReads(1);
+
+  clearGrafanaAlert('bbb');
+
+  ctx.passMinute();
+
+  await ctx.waitForReads(2);
+
+  ctx.clock.advance(240_000);
+
+  await ctx.waitForReads(3);
+
+  const liveBeforeReturn = readBoxxyItem(key).live;
+
+  await ctx.addFiringAlert(labels, 'bbb', '2026-12-20T04:00:00.000Z');
+
+  ctx.passMinute();
+
+  await ctx.waitForReads(4);
+
+  clearGrafanaAlert('bbb');
+
+  ctx.passMinute();
+
+  await ctx.waitForReads(5);
+
+  ctx.clock.advance(240_000);
+
+  await ctx.waitForReads(6);
+
+  const liveAfterReturn = readBoxxyItem(key).live;
+
+  ctx.passMinute();
+
+  await ctx.waitForReads(7);
+
+  expect({
+    liveBeforeReturn,
+    liveAfterReturn,
+    liveAtDeadline: readBoxxyItem(key).live,
+  }).toStrictEqual({
+    liveBeforeReturn: true,
+    liveAfterReturn: true,
+    liveAtDeadline: false,
+  });
+});
+
+test.each([
+  {
+    name: 'the alert list fails',
+    interrupt: () => {
+      failGrafanaRead(503);
+    },
+  },
+  {
+    name: 'a read breaks off on an alert name that no key can hold',
+    interrupt: () =>
+      seedGrafanaAlert({
+        labels: { alertname: '\u{D800}', acts: 'agent', repo: 'orchard/storage' },
+        fingerprint: 'aaa',
+        startsAt: '2026-12-20T04:00:00.000Z',
+      }),
+  },
+  {
+    name: 'an alert has no key',
+    interrupt: () =>
+      seedGrafanaAlert({
+        labels: { alertname: 'DiskFilling', acts: 'agent', repo: 'orchard/storage' },
+        fingerprint: 'aaa',
+        startsAt: 'soon',
+      }),
+  },
+  {
+    name: 'a rule lookup fails',
+    interrupt: async () => {
+      await seedGrafanaAlert({
+        labels: { alertname: 'DiskFilling', acts: 'agent', repo: 'orchard/storage' },
+        fingerprint: 'aaa',
+        startsAt: '2026-12-20T04:00:00.000Z',
+      });
+
+      network.use(
+        http.get(
+          `${grafanaURL}/api/ruler/grafana/api/v1/rule/diskfilling`,
+          () => new HttpResponse(null, { status: 503 }),
+          { once: true },
+        ),
+      );
+    },
+  },
+])('it pauses clear confirmation when $name', async (row) => {
+  const ctx = setupTest();
+  const key = 'alert/QueueStalled/bbb/2026-12-20T04:00:00.000Z';
+
+  await fileBoxxyItem({
+    key,
+    type: 'bug',
+    title: 'QueueStalled: jobs are waiting',
+    body: '',
+    fields: { repo: 'orchard/jobs' },
+  });
+
+  ctx.startFeed();
+
+  await ctx.waitForReads(1);
+
+  ctx.clock.advance(240_000);
+
+  await ctx.waitForReads(2);
+  await row.interrupt();
+
+  ctx.passMinute();
+
+  await ctx.waitForReads(3);
+
+  const liveDuringInterruption = readBoxxyItem(key).live;
+
+  clearGrafanaAlert('aaa');
+
+  ctx.passMinute();
+
+  await ctx.waitForReads(4);
+
+  const liveAfterInterruption = readBoxxyItem(key).live;
+
+  ctx.passMinute();
+
+  await ctx.waitForReads(5);
+
+  expect({
+    liveDuringInterruption,
+    liveAfterInterruption,
+    liveAfterWaiting: readBoxxyItem(key).live,
+  }).toStrictEqual({
+    liveDuringInterruption: true,
+    liveAfterInterruption: true,
+    liveAfterWaiting: false,
+  });
+});
+
+test("it reads no rule of a silenced alert, so that rule's outage leaves the read good", async () => {
+  const ctx = setupTest();
+
+  await seedGrafanaAlert({
+    labels: { alertname: 'DiskFilling', acts: 'agent', repo: 'orchard/storage' },
+    fingerprint: 'aaa',
+    startsAt: '2026-12-20T04:00:00.000Z',
+    silenced: true,
+  });
+
+  network.use(
+    http.get(
+      `${grafanaURL}/api/ruler/grafana/api/v1/rule/diskfilling`,
+      () => new HttpResponse(null, { status: 503 }),
+    ),
+  );
+
+  ctx.startFeed();
+
+  await ctx.waitForReads(1);
+
+  expect(ctx.logged).toStrictEqual(['alert feed: read Grafana, 1 agent alerts firing']);
+});
+
 test('it closes an item whose alert cleared before a run of it started', async () => {
   const ctx = setupTest();
 
@@ -313,6 +586,10 @@ test('it closes an item whose alert cleared before a run of it started', async (
 
   await ctx.waitForReads(1);
 
+  ctx.clock.advance(300_000);
+
+  await ctx.waitForReads(2);
+
   expect({
     item: readBoxxyItem('alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T03:50:00.000Z'),
     logged: ctx.logged,
@@ -323,6 +600,7 @@ test('it closes an item whose alert cleared before a run of it started', async (
       messages: [],
     },
     logged: [
+      'alert feed: read Grafana, 0 agent alerts firing',
       'alert feed: read Grafana, 0 agent alerts firing',
       'alert feed: alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T03:50:00.000Z: closed it, because its alert cleared before a run started',
     ],
@@ -345,6 +623,10 @@ test('it closes the item of an alert that clears before a run starts, and delive
 
   await ctx.waitForReads(2);
 
+  ctx.clock.advance(300_000);
+
+  await ctx.waitForReads(3);
+
   const afterClear = {
     first: readBoxxyItem('alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:00:00.000Z'),
     live: listLiveBoxxyItems(),
@@ -354,7 +636,7 @@ test('it closes the item of an alert that clears before a run starts, and delive
 
   ctx.passMinute();
 
-  await ctx.waitForReads(3);
+  await ctx.waitForReads(4);
 
   expect({ afterClear, afterRefire: listLiveBoxxyItems() }).toStrictEqual({
     afterClear: {
@@ -396,9 +678,13 @@ test.each([
 
   await ctx.waitForReads(1);
 
-  ctx.passMinute();
+  ctx.clock.advance(300_000);
 
   await ctx.waitForReads(2);
+
+  ctx.passMinute();
+
+  await ctx.waitForReads(3);
 
   expect(readBoxxyItem(key)).toStrictEqual({
     live: true,
@@ -454,6 +740,10 @@ test('it leaves alone an item whose alert still fires, and a live item the alert
   ctx.startFeed();
 
   await ctx.waitForReads(1);
+
+  ctx.clock.advance(300_000);
+
+  await ctx.waitForReads(2);
 
   expect({
     alert: readBoxxyItem('alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T03:50:00.000Z').live,
@@ -606,6 +896,10 @@ test('it leaves alone the item of a firing alert that it can not file, as its ke
 
   await ctx.waitForReads(1);
 
+  ctx.clock.advance(300_000);
+
+  await ctx.waitForReads(2);
+
   expect(readBoxxyItem(key)).toStrictEqual({ live: true, closeReason: null, messages: [] });
 });
 
@@ -688,10 +982,14 @@ test('it leaves alone an item that is no bug, even under an alert key', async ()
 
   await ctx.waitForReads(1);
 
+  ctx.clock.advance(300_000);
+
+  await ctx.waitForReads(2);
+
   expect(readBoxxyItem(key)).toStrictEqual({ live: true, closeReason: null, messages: [] });
 });
 
-test('it sends alert-cleared no second time after the feed restarts', async () => {
+test('it restarts the wait with the feed and sends alert-cleared once per item', async () => {
   const ctx = setupTest();
   const key = 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T03:50:00.000Z';
 
@@ -708,15 +1006,37 @@ test('it sends alert-cleared no second time after the feed restarts', async () =
   const first = ctx.startFeed();
 
   await ctx.waitForReads(1);
+
+  ctx.clock.advance(240_000);
+
+  await ctx.waitForReads(2);
   await first.stop();
+
+  ctx.passMinute();
+
+  const second = ctx.startFeed();
+
+  await ctx.waitForReads(3);
+
+  const messagesBeforeDeadline = readBoxxyItem(key).messages;
+
+  ctx.clock.advance(300_000);
+
+  await ctx.waitForReads(4);
+  await second.stop();
 
   ctx.startFeed();
 
-  await ctx.waitForReads(2);
+  await ctx.waitForReads(5);
 
-  expect(readBoxxyItem(key).messages.map((message) => message.name)).toStrictEqual([
-    'alertCleared',
-  ]);
+  ctx.clock.advance(300_000);
+
+  await ctx.waitForReads(6);
+
+  expect({
+    messagesBeforeDeadline,
+    messages: readBoxxyItem(key).messages.map((message) => message.name),
+  }).toStrictEqual({ messagesBeforeDeadline: [], messages: ['alertCleared'] });
 });
 
 test('it delivers only the agent alert when an owner alert fires beside it', async () => {

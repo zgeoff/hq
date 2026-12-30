@@ -2,6 +2,10 @@
 // install's middleware names them. A steering message from any other caller is skipped.
 export const steeringSenders: readonly string[] = ['owner', 'lead-agent'];
 
+// The caller the server install's middleware names for the alert feed's calls: the service client
+// `alert-feed`. A flow takes an alert-cleared message from it or from a steering sender.
+export { alertFeedCaller as alertFeedSender } from '@zgeoff/boxxy-alert-feed';
+
 // noslop's own check on the pull request, which stays red while a finding has no answer
 export const noslopCheck = 'noslop';
 

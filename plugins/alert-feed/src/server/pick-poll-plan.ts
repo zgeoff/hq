@@ -13,11 +13,8 @@ export interface PollPlan {
   // a line for each alert the feed can't file
   readonly skipLines: readonly string[];
 
-  // the keys of the alerts that still fire, so the feed ends or tells each other alert item; or why
-  // no item reads as cleared this read
-  readonly clears:
-    | { readonly kind: 'act'; readonly firingKeys: ReadonlySet<string> }
-    | { readonly kind: 'hold'; readonly reason: string };
+  readonly firingKeys: ReadonlySet<string>;
+  readonly holdReason: string | null;
 }
 
 // What one read of Grafana does. An alert with no key could be any item's, so while one fires, no
@@ -31,16 +28,11 @@ export function pickPollPlan(read: GrafanaAlerts, nowMs: number): PollPlan {
     skipLines: read.skipped.map(
       (skipped) => `alert feed: can't file ${skipped.key ?? 'an alert'}: ${skipped.reason}`,
     ),
-    clears:
-      keyless === undefined
-        ? {
-            kind: 'act',
-            firingKeys: new Set([
-              ...read.alerts.map((alert) => alertKey.build(alert)),
-              ...read.skipped.map((skipped) => skipped.key).filter((key) => key !== null),
-              ...read.held,
-            ]),
-          }
-        : { kind: 'hold', reason: `an alert fires with no key: ${keyless.reason}` },
+    firingKeys: new Set([
+      ...read.alerts.map((alert) => alertKey.build(alert)),
+      ...read.skipped.map((skipped) => skipped.key).filter((key) => key !== null),
+      ...read.held,
+    ]),
+    holdReason: keyless === undefined ? null : `an alert fires with no key: ${keyless.reason}`,
   };
 }

@@ -2,14 +2,13 @@ import type { Delivered, Feed } from '@boxxy/kit/server';
 import { toSettledResult } from '@zgeoff/std';
 import { match } from 'ts-pattern';
 import { alertKey } from '../alert-key.ts';
-import { collectClearedItems } from './collect-cleared-items.ts';
-import type { ClearedItem } from './collect-cleared-items.ts';
+import { collectDueClears } from './collect-due-clears.ts';
 import { createBoxxyItems } from './create-boxxy-items.ts';
 import type { BoxxyItems, ItemCall } from './create-boxxy-items.ts';
 import { pickClearAction } from './pick-clear-action.ts';
 import { pickPollPlan } from './pick-poll-plan.ts';
 import { readGrafanaAlerts } from './read-grafana-alerts.ts';
-import type { AlertFeedConfig, AlertFiringPayload } from './types.ts';
+import type { AlertFeedConfig, AlertFiringPayload, ClearWait, DueClear } from './types.ts';
 
 // The feed of `alert-firing`. `start` returns at once, and the feed reads Grafana each minute until
 // `stop`.
@@ -25,10 +24,16 @@ export function createAlertFeed(config: AlertFeedConfig): Feed {
         signal: stopped.signal,
         loggedOnce: new Set(),
         clearsHeld: { reason: null },
+        clearWait: { readAtMs: null, missing: new Map() },
         grafanaOutage: createOutageLog(config, {
           down: "can't read Grafana",
           up: 'read Grafana again',
         }),
+        ruleOutage: createOutageLog(
+          config,
+          { down: "can't read a Grafana rule", up: 'read Grafana rules again' },
+          null,
+        ),
         boxxyOutage: createOutageLog(config, {
           down: "can't list boxxy's items",
           up: "listed boxxy's items again",
@@ -60,7 +65,9 @@ interface FeedRun {
   // each line of a refusal or a skip that the feed has logged, so it logs each once
   readonly loggedOnce: Set<string>;
   readonly grafanaOutage: OutageLog;
+  readonly ruleOutage: OutageLog;
   readonly boxxyOutage: OutageLog;
+  clearWait: ClearWait;
 
   // why the feed ends and tells no item, or null while it does
   readonly clearsHeld: { reason: string | null };
@@ -79,6 +86,9 @@ async function runFeedLoop(run: FeedRun): Promise<void> {
     }
 
     if (polled.status === 'rejected') {
+      // the time across a read that broke off proves no absence
+      run.clearWait = { ...run.clearWait, readAtMs: null };
+
       run.config.log(
         `alert feed: a read failed, which the next read tries again: ${describeError(polled.reason)}`,
       );
@@ -92,11 +102,12 @@ async function runFeedLoop(run: FeedRun): Promise<void> {
   }
 }
 
-// One read of Grafana: files each alert that has fired long enough, then ends or tells each open
-// item whose alert no longer fires. The feed lists the live items before it reads Grafana, so an
-// item filed after the read began is never one it ends. A failed read acts on no item.
+// The feed lists the live items before it reads Grafana, so an item filed after the read began
+// is never one it ends on that read.
 async function runPoll(run: FeedRun): Promise<void> {
   const live = await run.boxxy.listLive();
+
+  const liveItems = live.kind === 'done' ? live.value : null;
 
   if (live.kind === 'failed') {
     run.boxxyOutage.noteDown(live.reason);
@@ -107,6 +118,8 @@ async function runPoll(run: FeedRun): Promise<void> {
   const read = await readGrafanaAlerts(run.config, run.signal);
 
   if (read.kind === 'unreachable') {
+    run.clearWait = collectDueClears(run.clearWait, liveItems, new Set(), null).wait;
+
     if (!run.signal.aborted) {
       run.grafanaOutage.noteDown(read.reason);
     }
@@ -116,9 +129,28 @@ async function runPoll(run: FeedRun): Promise<void> {
 
   run.grafanaOutage.noteUp();
 
-  const plan = pickPollPlan(read, run.config.clock.now());
+  const readAtMs = run.config.clock.now();
+  const plan = pickPollPlan(read, readAtMs);
 
-  run.config.log(`alert feed: read Grafana, ${plan.firing} agent alerts firing`);
+  if (read.rules.kind === 'failed') {
+    if (!run.signal.aborted) {
+      run.ruleOutage.noteDown(read.rules.reason);
+    }
+  } else {
+    if (read.rules.kind === 'done') {
+      run.ruleOutage.noteUp();
+    }
+
+    run.config.log(`alert feed: read Grafana, ${plan.firing} agent alerts firing`);
+  }
+
+  const canConfirmClears =
+    read.rules.kind !== 'failed' && plan.holdReason === null && liveItems !== null;
+
+  const confirmingReadAtMs = canConfirmClears ? readAtMs : null;
+  const clears = collectDueClears(run.clearWait, liveItems, plan.firingKeys, confirmingReadAtMs);
+
+  run.clearWait = clears.wait;
 
   for (const line of plan.skipLines) {
     logOnce(run, line);
@@ -132,15 +164,9 @@ async function runPoll(run: FeedRun): Promise<void> {
     await deliverAlert(run, alert);
   }
 
-  const holdReason = plan.clears.kind === 'hold' ? plan.clears.reason : null;
+  noteClearsHeld(run, plan.holdReason);
 
-  noteClearsHeld(run, holdReason);
-
-  if (plan.clears.kind === 'hold' || live.kind !== 'done') {
-    return;
-  }
-
-  for (const cleared of collectClearedItems(live.value, plan.clears.firingKeys)) {
+  for (const cleared of clears.due) {
     if (run.signal.aborted) {
       return;
     }
@@ -194,7 +220,7 @@ function noteClearsHeld(run: FeedRun, reason: string | null): void {
 const closeReason = 'Its alert stopped firing in Grafana before a run started.';
 
 // Closes an item whose alert cleared before a run started, and tells one whose run has started.
-async function runClear(run: FeedRun, cleared: ClearedItem): Promise<void> {
+async function runClear(run: FeedRun, cleared: DueClear): Promise<void> {
   const item = cleared.item;
 
   const progress = await run.boxxy.readProgress(item);
@@ -216,7 +242,7 @@ async function runClear(run: FeedRun, cleared: ClearedItem): Promise<void> {
         alertname: cleared.alertname,
         fingerprint: cleared.fingerprint,
         startsAt: cleared.startsAt,
-        clearedAt: new Date(run.config.clock.now()).toISOString(),
+        clearedAt: new Date(cleared.firstMissingAtMs).toISOString(),
       });
 
       logOutcome(run, item, told, 'told it that its alert cleared');
@@ -252,15 +278,18 @@ interface OutageLines {
 
 const outageLogIntervalMs = 600_000;
 
-// Logs a failure, and again every 10 minutes while it lasts, then logs the return once.
-function createOutageLog(config: AlertFeedConfig, lines: OutageLines): OutageLog {
+function createOutageLog(
+  config: AlertFeedConfig,
+  lines: OutageLines,
+  repeatAfterMs: number | null = outageLogIntervalMs,
+): OutageLog {
   let loggedAtMs: number | null = null;
 
   return {
     noteDown: (reason) => {
       const nowMs = config.clock.now();
 
-      if (loggedAtMs === null || nowMs - loggedAtMs >= outageLogIntervalMs) {
+      if (loggedAtMs === null || (repeatAfterMs !== null && nowMs - loggedAtMs >= repeatAfterMs)) {
         config.log(`alert feed: ${lines.down}, which the next read tries again: ${reason}`);
 
         loggedAtMs = nowMs;

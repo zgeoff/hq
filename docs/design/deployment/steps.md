@@ -53,7 +53,14 @@ export const build = defineStep({
       friction,
     }),
     blocked: z.object({
-      cause: z.enum(['refused-action', 'missing-evidence', 'wrong-decision', 'missing-input', 'too-big']),
+      cause: z.enum([
+        'refused-action',
+        'missing-evidence',
+        'wrong-decision',
+        'missing-input',
+        'too-big',
+        'waiting-for-alert-clear',
+      ]),
       reason: z.string(),
       pullRequest: pullRequest.nullable().optional(), // the one the build worked on or found
       friction,

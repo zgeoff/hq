@@ -1,7 +1,7 @@
 import { toExactOptional } from '@zgeoff/std';
 import { z } from 'zod';
 import { alertKey } from '../alert-key.ts';
-import type { AlertFiringPayload } from './types.ts';
+import type { AlertFiringPayload, RuleTemplates } from './types.ts';
 
 interface SkippedAlert {
   // the key the alert's item would have; null when the alert has no alert name
@@ -17,8 +17,7 @@ export type ParsedAlertList =
       // the alerts that fire but can't be filed, because a rule left out a field the item needs
       readonly skipped: readonly SkippedAlert[];
 
-      // the keys of the alerts that fire under a silence or an inhibition: the feed files none of
-      // them, and keeps the item of each open
+      // the keys of firing alerts held by a silence, an inhibition or a rule lookup failure
       readonly held: readonly string[];
     }
   | { readonly kind: 'malformed' };
@@ -35,9 +34,6 @@ const alertIdentity = z.object({
   fingerprint: z.string().min(1),
   startsAt: z.string().refine((value) => !Number.isNaN(Date.parse(value))),
 });
-
-// each rule's annotations as its author wrote them, by the rule's UID
-export type RuleTemplates = ReadonlyMap<string, Readonly<Record<string, string>>>;
 
 // Turns Grafana's answer into one payload per alert that carries every field its item needs, with
 // the annotations of the alert's rule.
@@ -76,6 +72,8 @@ export function parseGrafanaAlerts(body: unknown, ruleTemplates: RuleTemplates):
 
     if (parsed.kind === 'alert') {
       alerts.push(parsed.payload);
+    } else if (parsed.kind === 'held') {
+      held.push(parsed.key);
     } else {
       skipped.push(parsed.skipped);
     }
@@ -86,6 +84,7 @@ export function parseGrafanaAlerts(body: unknown, ruleTemplates: RuleTemplates):
 
 type ParsedAlert =
   | { readonly kind: 'alert'; readonly payload: AlertFiringPayload }
+  | { readonly kind: 'held'; readonly key: string }
   | { readonly kind: 'skipped'; readonly skipped: SkippedAlert };
 
 // the rest of the fields of one alert of Grafana's Alertmanager v2 alert list that the feed reads
@@ -161,7 +160,11 @@ function parseAlert(raw: unknown, ruleTemplates: RuleTemplates): ParsedAlert {
   // that a workload sets, and the item's text reaches a build agent
   const templates = ruleUID === undefined ? undefined : ruleTemplates.get(ruleUID);
 
-  if (templates === undefined) {
+  if (templates === null && key !== null) {
+    return { kind: 'held', key };
+  }
+
+  if (templates === undefined || templates === null) {
     return {
       kind: 'skipped',
       skipped: {

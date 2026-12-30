@@ -1759,100 +1759,58 @@ test('it holds the item when review requests changes on a head the build did not
   });
 });
 
-test('it asks the owner what to do when the build ends blocked', async () => {
-  const item = {
-    key: 'idea/empty-titles/bug',
-    type: 'bug',
-    title: 'Refuse empty note titles',
-    body: 'Saving a note with an empty title stores it with no title.',
-    fields: {
-      repo: 'example/notes',
-      tell: false,
-      designMode: 'agent',
-      acceptance: [],
-      waitsFor: [],
-      rollout: null,
-    },
-  };
-
-  const history = buildHistory(buildBugFlow).done('build', 'build/1', 'blocked', {
-    cause: 'refused-action',
-    reason: 'The push to the branch was refused.',
-    friction: [],
-  });
-
-  const evaluation = await evaluate({ flow: buildBugFlow, item, history });
-
-  expect({
-    intents: evaluation.intents,
-    verdict: evaluation.verdict,
-    awaits: evaluation.awaits,
-  }).toStrictEqual({
-    intents: [
-      {
-        kind: 'report',
-        key: 'blocked/build/1',
-        report: 'buildBlocked',
-        value: {
-          build: 'build/1',
-          cause: 'refused-action',
-          reason: 'The push to the branch was refused.',
-          reply: 'unblock',
-        },
+test.each([
+  ['refused-action', 'The push to the branch was refused.'],
+  ['waiting-for-alert-clear', 'The fix is deployed.'],
+] as const)(
+  'it asks the owner when a bug without an alert is blocked by %s',
+  async (cause, reason) => {
+    const item = {
+      key: 'idea/empty-titles/bug',
+      type: 'bug',
+      title: 'Refuse empty note titles',
+      body: 'Saving a note with an empty title stores it with no title.',
+      fields: {
+        repo: 'example/notes',
+        tell: false,
+        designMode: 'agent',
+        acceptance: [],
+        waitsFor: [],
+        rollout: null,
       },
-    ],
-    verdict: { kind: 'waiting' },
-    awaits: ['unblock'],
-  });
-});
+    };
 
-test('it waits only for the owner when the build of a bug with alert fields ends blocked', async () => {
-  const item = {
-    key: 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:00:00.000Z',
-    type: 'bug',
-    title: 'Refuse empty note titles',
-    body: 'Saving a note with an empty title stores it with no title.',
-    fields: {
-      repo: 'example/notes',
-      tell: false,
-      designMode: 'agent',
-      acceptance: [],
-      waitsFor: [],
-      rollout: null,
-      alert: 'CronJobStale',
-    },
-  };
+    const history = buildHistory(buildBugFlow).done('build', 'build/1', 'blocked', {
+      cause,
+      reason,
+      friction: [],
+    });
 
-  const history = buildHistory(buildBugFlow).done('build', 'build/1', 'blocked', {
-    cause: 'refused-action',
-    reason: 'The push to the branch was refused.',
-    friction: [],
-  });
+    const evaluation = await evaluate({ flow: buildBugFlow, item, history });
 
-  const evaluation = await evaluate({ flow: buildBugFlow, item, history });
-
-  expect({
-    intents: evaluation.intents,
-    verdict: evaluation.verdict,
-    awaits: evaluation.awaits,
-  }).toStrictEqual({
-    intents: [
-      {
-        kind: 'report',
-        key: 'blocked/build/1',
-        report: 'buildBlocked',
-        value: {
-          build: 'build/1',
-          cause: 'refused-action',
-          reason: 'The push to the branch was refused.',
-          reply: 'unblock',
+    expect({
+      intents: evaluation.intents,
+      verdict: evaluation.verdict,
+      awaits: evaluation.awaits,
+    }).toStrictEqual({
+      intents: [
+        {
+          kind: 'report',
+          key: 'blocked/build/1',
+          report: 'buildBlocked',
+          value: {
+            build: 'build/1',
+            cause,
+            reason,
+            reply: 'unblock',
+          },
         },
-      },
-    ],
-    verdict: { kind: 'waiting' },
-    awaits: ['unblock'],
-  });
-});
+      ],
+      verdict: { kind: 'waiting' },
+      awaits: ['unblock'],
+    });
+  },
+);
 
 test('it ends the item when the owner stops a blocked build', async () => {
   const item = {
@@ -2230,4 +2188,286 @@ test("it returns a build attempt that atc ends at the account's usage limit, and
       session: 'geoffcloud-home.5e1f00d2.s2#1',
     }),
   });
+});
+
+test('it asks the owner about a blocked build of an alert item, and waits for his answer or the alert to clear', async () => {
+  const item = {
+    key: 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:10:00.000Z',
+    type: 'bug',
+    title: 'CronJobStale: backup/restic is 2h late',
+    body: 'backup/restic is 2h late',
+    fields: { repo: 'example/notes', acceptance: [], alert: 'CronJobStale' },
+  };
+
+  const history = buildHistory(buildBugFlow).done('build', 'build/1', 'blocked', {
+    cause: 'missing-input',
+    reason: 'Only deleting the dead job fixes this: kubectl -n backup delete job restic-1.',
+    friction: [],
+  });
+
+  const evaluation = await evaluate({ flow: buildBugFlow, item, history });
+
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
+    intents: [
+      {
+        kind: 'report',
+        key: 'blocked/build/1',
+        report: 'buildBlocked',
+        value: {
+          build: 'build/1',
+          cause: 'missing-input',
+          reason: 'Only deleting the dead job fixes this: kubectl -n backup delete job restic-1.',
+          reply: 'unblock',
+        },
+      },
+    ],
+    verdict: { kind: 'waiting' },
+    awaits: ['alertCleared', 'unblock'],
+  });
+});
+
+test('it waits only for the alert to clear when the alert build confirms a deployed fix', async () => {
+  const item = {
+    key: 'alert/ArchiveDelay/b1a4d632fe925087/2026-11-18T03:00:00.000Z',
+    type: 'bug',
+    title: 'ArchiveDelay: nightly archive is late',
+    body: 'The latest archive missed its deadline.',
+    fields: { repo: 'example/archive', acceptance: [], alert: 'ArchiveDelay' },
+  };
+
+  const history = buildHistory(buildBugFlow).done('build', 'build/1', 'blocked', {
+    cause: 'waiting-for-alert-clear',
+    reason: 'Pull request 24 fixed the schedule and the release run deployed it.',
+    friction: [],
+  });
+
+  const evaluation = await evaluate({ flow: buildBugFlow, item, history });
+
+  expect({
+    intents: evaluation.intents,
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+  }).toStrictEqual({
+    intents: [],
+    verdict: { kind: 'waiting' },
+    awaits: ['alertCleared'],
+  });
+});
+
+test.each([
+  ['service:alert-feed', 'missing-input', 'The backup job needs to be restarted.'],
+  ['lead-agent', 'missing-input', 'The backup job needs to be restarted.'],
+  ['service:alert-feed', 'waiting-for-alert-clear', 'The fix for the backup schedule is deployed.'],
+] as const)(
+  'it ends an alert item cleared on a message from %s when blocked by %s',
+  async (by, cause, reason) => {
+    const item = {
+      key: 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:10:00.000Z',
+      type: 'bug',
+      title: 'CronJobStale: backup/restic is 2h late',
+      body: 'backup/restic is 2h late',
+      fields: { repo: 'example/notes', acceptance: [], alert: 'CronJobStale' },
+    };
+
+    const sent = await loadHistoryWithSenders(buildBugFlow, item, [
+      {
+        name: 'alertCleared',
+        value: {
+          alertname: 'CronJobStale',
+          fingerprint: '6f2c0a1b2c3d4e5f',
+          startsAt: '2026-12-20T04:10:00.000Z',
+          clearedAt: '2026-12-20T05:00:00.000Z',
+        },
+        by,
+      },
+    ]);
+
+    const history = sent.done('build', 'build/1', 'blocked', {
+      cause,
+      reason,
+      friction: [],
+    });
+
+    const evaluation = await evaluate({ flow: buildBugFlow, item, history });
+
+    expect(evaluation.verdict).toStrictEqual({
+      kind: 'end',
+      reason: 'cleared',
+      value: {
+        alertname: 'CronJobStale',
+        fingerprint: '6f2c0a1b2c3d4e5f',
+        startsAt: '2026-12-20T04:10:00.000Z',
+        clearedAt: '2026-12-20T05:00:00.000Z',
+        pullRequest: null,
+      },
+    });
+  },
+);
+
+test("it builds on with the owner's answer to a blocked alert item when the alert also cleared", async () => {
+  const item = {
+    key: 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:10:00.000Z',
+    type: 'bug',
+    title: 'CronJobStale: backup/restic is 2h late',
+    body: 'backup/restic is 2h late',
+    fields: { repo: 'example/notes', acceptance: [], alert: 'CronJobStale' },
+  };
+
+  const sent = await loadHistoryWithSenders(buildBugFlow, item, [
+    {
+      name: 'alertCleared',
+      value: {
+        alertname: 'CronJobStale',
+        fingerprint: '6f2c0a1b2c3d4e5f',
+        startsAt: '2026-12-20T04:10:00.000Z',
+        clearedAt: '2026-12-20T05:00:00.000Z',
+      },
+      by: 'service:alert-feed',
+    },
+    {
+      name: 'unblock',
+      value: { build: 'build/1', decision: 'continue', findings: ['Fix the job so it can run.'] },
+      by: 'owner',
+    },
+  ]);
+
+  const history = sent.done('build', 'build/1', 'blocked', {
+    cause: 'missing-input',
+    reason: 'Only deleting the dead job fixes this.',
+    friction: [],
+  });
+
+  const evaluation = await evaluate({ flow: buildBugFlow, item, history });
+
+  const started = evaluation.intents.filter((intent) => intent.kind === 'start');
+
+  expect(started.map((intent) => intent.key)).toStrictEqual(['build/2']);
+});
+
+test("it ends an alert item cleared at its second blocked build when the alert cleared after the owner's answer to the first", async () => {
+  const item = {
+    key: 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:10:00.000Z',
+    type: 'bug',
+    title: 'CronJobStale: backup/restic is 2h late',
+    body: 'backup/restic is 2h late',
+    fields: { repo: 'example/notes', acceptance: [], alert: 'CronJobStale' },
+  };
+
+  const sent = await loadHistoryWithSenders(buildBugFlow, item, [
+    {
+      name: 'unblock',
+      value: { build: 'build/1', decision: 'continue', findings: ['Fix the job so it can run.'] },
+      by: 'owner',
+    },
+    {
+      name: 'alertCleared',
+      value: {
+        alertname: 'CronJobStale',
+        fingerprint: '6f2c0a1b2c3d4e5f',
+        startsAt: '2026-12-20T04:10:00.000Z',
+        clearedAt: '2026-12-20T05:00:00.000Z',
+      },
+      by: 'service:alert-feed',
+    },
+  ]);
+
+  const history = sent
+    .done('build', 'build/1', 'blocked', {
+      cause: 'missing-input',
+      reason: 'Only deleting the dead job fixes this.',
+      friction: [],
+    })
+    .done('build', 'build/2', 'blocked', {
+      cause: 'missing-input',
+      reason: 'The job still needs deleting.',
+      friction: [],
+    });
+
+  const evaluation = await evaluate({ flow: buildBugFlow, item, history });
+
+  expect(evaluation.verdict).toStrictEqual({
+    kind: 'end',
+    reason: 'cleared',
+    value: {
+      alertname: 'CronJobStale',
+      fingerprint: '6f2c0a1b2c3d4e5f',
+      startsAt: '2026-12-20T04:10:00.000Z',
+      clearedAt: '2026-12-20T05:00:00.000Z',
+      pullRequest: null,
+    },
+  });
+});
+
+test('it skips an alert-cleared message from a caller that is neither the alert feed nor a steering sender', async () => {
+  const item = {
+    key: 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:10:00.000Z',
+    type: 'bug',
+    title: 'CronJobStale: backup/restic is 2h late',
+    body: 'backup/restic is 2h late',
+    fields: { repo: 'example/notes', acceptance: [], alert: 'CronJobStale' },
+  };
+
+  const sent = await loadHistoryWithSenders(buildBugFlow, item, [
+    {
+      name: 'alertCleared',
+      value: {
+        alertname: 'CronJobStale',
+        fingerprint: '6f2c0a1b2c3d4e5f',
+        startsAt: '2026-12-20T04:10:00.000Z',
+        clearedAt: '2026-12-20T05:00:00.000Z',
+      },
+      by: 'service:somebody',
+    },
+  ]);
+
+  const history = sent.done('build', 'build/1', 'blocked', {
+    cause: 'missing-input',
+    reason: 'Only deleting the dead job fixes this.',
+    friction: [],
+  });
+
+  const evaluation = await evaluate({ flow: buildBugFlow, item, history });
+
+  expect({ verdict: evaluation.verdict, awaits: evaluation.awaits }).toStrictEqual({
+    verdict: { kind: 'waiting' },
+    awaits: ['unblock', 'alertCleared'],
+  });
+});
+
+test.each([
+  ['a caller that is not a steering sender', 'service:somebody', 'build/1'],
+  ['a steering sender for another build', 'lead-agent', 'build/9'],
+])('it keeps a blocked alert item waiting on an unblock from %s', async (_case, by, build) => {
+  const item = {
+    key: 'alert/CronJobStale/6f2c0a1b2c3d4e5f/2026-12-20T04:10:00.000Z',
+    type: 'bug',
+    title: 'CronJobStale: backup/restic is 2h late',
+    body: 'backup/restic is 2h late',
+    fields: { repo: 'example/notes', acceptance: [], alert: 'CronJobStale' },
+  };
+
+  const sent = await loadHistoryWithSenders(buildBugFlow, item, [
+    {
+      name: 'unblock',
+      value: { build, decision: 'continue', findings: ['Fix the job so it can run.'] },
+      by,
+    },
+  ]);
+
+  const history = sent.done('build', 'build/1', 'blocked', {
+    cause: 'missing-input',
+    reason: 'Only deleting the dead job fixes this.',
+    friction: [],
+  });
+
+  const evaluation = await evaluate({ flow: buildBugFlow, item, history });
+
+  expect({
+    verdict: evaluation.verdict,
+    started: evaluation.intents.filter((intent) => intent.kind === 'start'),
+  }).toStrictEqual({ verdict: { kind: 'waiting' }, started: [] });
 });

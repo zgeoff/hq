@@ -40,6 +40,7 @@
         "@boxxy/github": "catalog:",
         "@boxxy/kit": "catalog:",
         "@boxxy/reporter-jsonl": "catalog:",
+        "@zgeoff/boxxy-alert-feed": "workspace:*",
         "@zgeoff/boxxy-atc": "workspace:*",
         "@zgeoff/boxxy-noslop": "workspace:*",
         "@zgeoff/boxxy-paths": "workspace:*",

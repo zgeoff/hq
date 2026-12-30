@@ -1,15 +1,22 @@
 import { toSettledResult } from '@zgeoff/std';
 import { z } from 'zod';
 import { parseGrafanaAlerts } from './parse-grafana-alerts.ts';
-import type { ParsedAlertList, RuleTemplates } from './parse-grafana-alerts.ts';
-import type { AlertFeedConfig } from './types.ts';
+import type { ParsedAlertList } from './parse-grafana-alerts.ts';
+import type { AlertFeedConfig, RuleTemplates } from './types.ts';
 import { withDeadline } from './with-deadline.ts';
 
 const readTimeoutMs = 30_000;
 
 export type GrafanaAlerts = Extract<ParsedAlertList, { readonly kind: 'parsed' }>;
 
-export type GrafanaRead = GrafanaAlerts | { readonly kind: 'unreachable'; readonly reason: string };
+type RuleLookups =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'done' }
+  | { readonly kind: 'failed'; readonly reason: string };
+
+export type GrafanaRead =
+  | (GrafanaAlerts & { readonly rules: RuleLookups })
+  | { readonly kind: 'unreachable'; readonly reason: string };
 
 // Reads Grafana's alert list once.
 export async function readGrafanaAlerts(
@@ -36,12 +43,12 @@ export async function readGrafanaAlerts(
     return { kind: 'unreachable', reason: `Grafana's answer is not JSON: ${answer.reason}` };
   }
 
-  const ruleTemplates = await readRuleTemplates(config, collectRuleUIDs(answer.body), signal);
+  const rules = await readRuleTemplates(config, collectRuleUIDs(answer.body), signal);
 
-  const parsed = parseGrafanaAlerts(answer.body, ruleTemplates);
+  const parsed = parseGrafanaAlerts(answer.body, rules.templates);
 
   return parsed.kind === 'parsed'
-    ? parsed
+    ? { ...parsed, rules: rules.lookups }
     : { kind: 'unreachable', reason: "Grafana's answer is not a list of alerts" };
 }
 
@@ -82,16 +89,23 @@ function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-// a rule as Grafana's ruler API returns it, with its annotations as written
-const rulerRule = z.object({ annotations: z.record(z.string(), z.string()).default({}) });
+// a rule as Grafana's ruler API returns it, with its annotations as written; an error body that a
+// proxy sends with a 200 has no `grafana_alert`
+const rulerRule = z.object({
+  annotations: z.record(z.string(), z.string()).default({}),
+  grafana_alert: z.object({ uid: z.string() }),
+});
 
-// Reads each rule's annotations, as its author wrote them. A rule the feed can't read is left out,
-// so its alerts are skipped and their items stay open.
+interface RuleRead {
+  readonly templates: RuleTemplates;
+  readonly lookups: RuleLookups;
+}
+
 async function readRuleTemplates(
   config: AlertFeedConfig,
   uids: readonly string[],
   signal: AbortSignal,
-): Promise<RuleTemplates> {
+): Promise<RuleRead> {
   const read = await Promise.all(
     uids.map(async (uid) => {
       const answered = await toSettledResult(
@@ -107,36 +121,79 @@ async function readRuleTemplates(
             },
           );
 
+          if (response.status === 404) {
+            return { kind: 'deleted' } as const;
+          }
+
           if (!response.ok) {
-            return null;
+            return { kind: 'failed', reason: `Grafana answered ${response.status}` } as const;
           }
 
           const body: unknown = await response.json();
 
-          return rulerRule.safeParse(body);
+          const rule = rulerRule.safeParse(body);
+
+          return rule.success
+            ? ({ kind: 'read', annotations: rule.data.annotations } as const)
+            : ({ kind: 'failed', reason: "Grafana's answer is not a rule" } as const);
         }),
       );
 
-      const rule = answered.status === 'fulfilled' ? answered.value : null;
+      const rule =
+        answered.status === 'fulfilled'
+          ? answered.value
+          : ({ kind: 'failed', reason: describeError(answered.reason) } as const);
 
-      return rule?.success === true ? [[uid, rule.data.annotations] as const] : [];
+      return { uid, rule };
     }),
   );
 
-  return new Map(read.flat());
+  const templates = new Map<string, Readonly<Record<string, string>> | null>();
+
+  let failure: string | null = null;
+
+  for (const entry of read) {
+    const rule = entry.rule;
+
+    if (rule.kind === 'read') {
+      templates.set(entry.uid, rule.annotations);
+    }
+
+    if (rule.kind === 'failed') {
+      templates.set(entry.uid, null);
+
+      failure ??= `rule ${entry.uid}: ${rule.reason}`;
+    }
+  }
+
+  const lookups: RuleLookups =
+    failure === null
+      ? { kind: read.length === 0 ? 'none' : 'done' }
+      : { kind: 'failed', reason: failure };
+
+  return { templates, lookups };
 }
 
-const alertLabels = z.object({ labels: z.record(z.string(), z.string()) });
+const alertRow = z.object({
+  labels: z.record(z.string(), z.string()),
+  status: z.object({ state: z.string() }).optional(),
+});
 
-// the UID of each rule an alert in the list comes from
+// The UID of each rule an alert in the list comes from, without the rules of suppressed alerts,
+// which the feed never files, so a failed lookup of one holds nothing up.
 function collectRuleUIDs(body: unknown): string[] {
   if (!Array.isArray(body)) {
     return [];
   }
 
   const uids = body.flatMap((row: unknown) => {
-    const ruled = alertLabels.safeParse(row);
-    const ruleUID = ruled.success ? ruled.data.labels['__alert_rule_uid__'] : undefined;
+    const ruled = alertRow.safeParse(row);
+
+    if (!ruled.success || ruled.data.status?.state === 'suppressed') {
+      return [];
+    }
+
+    const ruleUID = ruled.data.labels['__alert_rule_uid__'];
 
     return ruleUID === undefined || ruleUID === '' ? [] : [ruleUID];
   });

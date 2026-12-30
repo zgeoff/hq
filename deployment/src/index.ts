@@ -1,6 +1,7 @@
 import { githubPlugin } from '@boxxy/github';
 import { defineDeployment } from '@boxxy/kit';
 import { reporterJsonlPlugin } from '@boxxy/reporter-jsonl';
+import { alertFeedPlugin } from '@zgeoff/boxxy-alert-feed';
 import { atcPlugin } from '@zgeoff/boxxy-atc';
 import { noslopPlugin } from '@zgeoff/boxxy-noslop';
 import { pathsPlugin } from '@zgeoff/boxxy-paths';
@@ -19,6 +20,7 @@ import { refactor } from './item-types/refactor.ts';
 import { rollout } from './item-types/rollout.ts';
 import { limits } from './policy/limits.ts';
 import { pools } from './policy/pools.ts';
+import { alertFiringSource } from './sources/alert-firing-source.ts';
 import { redMain } from './sources/red-main.ts';
 import { build } from './steps/build.ts';
 import { design } from './steps/design.ts';
@@ -31,10 +33,11 @@ export default defineDeployment({
     noslopPlugin,
     pathsPlugin,
     pepysFeedPlugin,
+    alertFeedPlugin,
     atcPlugin,
     reporterJsonlPlugin,
   ],
-  sources: [redMain],
+  sources: [redMain, alertFiringSource],
   steps: [triage, design, build],
   itemTypes: [
     idea,
