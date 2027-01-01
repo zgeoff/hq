@@ -13,7 +13,7 @@ const firedRule = z.object({
 // the bugs the alert source filed for one alert name's episodes that began in the month
 const ruleItems = z.object({ alertname: z.string(), filed: z.number(), open: z.number() });
 
-// a Grafana silence in force at some time in the month
+// a Grafana silence that overlapped the month, expired or not
 const monthSilence = z.object({
   // the silence's matchers, as Alertmanager writes them, such as `alertname="CronJobStale"`
   matchers: z.string(),

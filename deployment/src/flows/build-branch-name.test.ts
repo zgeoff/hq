@@ -45,7 +45,7 @@ test('it gives keys that differ only in their punctuation a branch each', () => 
 });
 
 test('it bounds the branch of a long key with a hash of the whole key, the same on each call', async () => {
-  const workflow = `.github/workflows/${'maintenance-'.repeat(12)}checks.yml`;
+  const workflow = `.github/workflows/${'maintenance-'.repeat(16)}checks.yml`;
   const key = `red-main/zgeoff/hq/${workflow}/schedule/2026-12-19T08:30:00.000Z/50103693619/1`;
   const other = key.replace('/1', '/2');
   const branch = buildBranchName(key);
@@ -57,5 +57,11 @@ test('it bounds the branch of a long key with a hash of the whole key, the same 
     again: buildBranchName(key),
     other: buildBranchName(other) === branch,
     checked: checked.exitCode,
-  }).toStrictEqual({ length: 200, again: branch, other: false, checked: 0 });
+  }).toStrictEqual({ length: 255, again: branch, other: false, checked: 0 });
+});
+
+test('it keeps the branch of a key whose name fits in 255 bytes as it is', () => {
+  const key = `chore/${'a'.repeat(248)}`;
+
+  expect(buildBranchName(key)).toBe(`boxxy/chore__${'a'.repeat(248)}`);
 });

@@ -16,8 +16,10 @@ export function buildBranchName(itemKey: string): string {
   return `${folder}/${boundName(name, itemKey)}`;
 }
 
-// git writes each ref component as a file name, which most filesystems cap at 255 bytes
-const maxNameLength = 200;
+// git writes each ref component as a file name, which most filesystems cap at 255 bytes, so no
+// branch with a longer name was ever pushed, and the cap renames none that was. The name is ASCII,
+// so its length is its size in bytes.
+const maxNameLength = 255;
 const keptLength = maxNameLength - 18;
 
 // A name over the cap keeps its start and ends with a hash of the whole key, so it stays the same on

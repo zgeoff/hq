@@ -53,7 +53,7 @@ Rules that fired, from Grafana's state history:
 Items each rule filed, from boxxy's alert bugs:
 - CronJobStale: 2 filed, 1 still open
 
-Silences in force, from Grafana's silence API:
+Silences that overlapped the month, as Grafana still returns them:
 - alertname="CronJobStale", from 2026-12-28T00:00:00.000Z to 2027-01-15T00:00:00.000Z, by owner: The restic repo moves: https://github.com/zgeoff/cloud/pull/9
 - alertname="CronJobStale", from 2027-01-14T00:00:00.000Z to 2027-01-30T00:00:00.000Z, by owner, renewing an earlier silence of the same matchers: Still moving
 

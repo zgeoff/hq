@@ -30,7 +30,7 @@ export function renderReviewBody(payload: MonthlyReview): string {
       ),
     ),
     '',
-    "Silences in force, from Grafana's silence API:",
+    'Silences that overlapped the month, as Grafana still returns them:',
     ...listOrNone(
       payload.silences.map(
         (silence) =>
