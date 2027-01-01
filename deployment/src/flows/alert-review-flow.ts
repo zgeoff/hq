@@ -31,7 +31,11 @@ export const alertReviewFlow = defineFlow({
       reply: 'answer',
     });
 
-    const received = await readSteeringMessage(() => tools.messages.next('answer'));
+    // boxxy refuses a blank answer at its schema, and a history recorded before then holds one
+    const received = await readSteeringMessage(
+      () => tools.messages.next('answer'),
+      (value) => value.answer.trim() !== '',
+    );
 
     tools.items.file('chore', `${item.key}/chore`, {
       title: item.title,
@@ -40,8 +44,9 @@ Alerts Stu brought the owner in ${month}, by his own count: ${received.answer}
 
 Rewrite or delete, in one pull request in ${item.fields.repo}, each rule that this review and the
 review of the month before both found firing with nobody acting, and each rule whose silence was
-renewed. Read the review before this one as the boxxy item \`alert-review/<month>\` of the month
-before. Keep what reaches the owner at 0 on a normal day and at most 2 a week, counting every post
+renewed. The review marks a silence that renews an earlier one Grafana still holds; compare its
+silences with those of the review before for one whose first silence has expired. Read the review
+before this one as the boxxy item \`alert-review/<month>\` of the month before. Keep what reaches the owner at 0 on a normal day and at most 2 a week, counting every post
 to the backup channel. When no rule needs a change, end with \`blocked\` and say so: the chore then
 ends without asking the owner.
 `,

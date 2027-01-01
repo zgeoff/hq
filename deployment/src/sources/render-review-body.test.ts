@@ -21,6 +21,15 @@ function setupTest() {
           createdBy: 'owner',
           startsAt: '2026-12-28T00:00:00.000Z',
           endsAt: '2027-01-15T00:00:00.000Z',
+          renewed: false,
+        },
+        {
+          matchers: 'alertname="CronJobStale"',
+          reason: 'Still moving',
+          createdBy: 'owner',
+          startsAt: '2027-01-14T00:00:00.000Z',
+          endsAt: '2027-01-30T00:00:00.000Z',
+          renewed: true,
         },
       ],
       episodes: [{ alertname: 'DiskFull', reach: 'owner', startsAt: '2026-12-10T12:00:00.000Z' }],
@@ -46,6 +55,7 @@ Items each rule filed, from boxxy's alert bugs:
 
 Silences in force, from Grafana's silence API:
 - alertname="CronJobStale", from 2026-12-28T00:00:00.000Z to 2027-01-15T00:00:00.000Z, by owner: The restic repo moves: https://github.com/zgeoff/cloud/pull/9
+- alertname="CronJobStale", from 2027-01-14T00:00:00.000Z to 2027-01-30T00:00:00.000Z, by owner, renewing an earlier silence of the same matchers: Still moving
 
 owner and alert-path episodes, which reach Stu unless a silence or an inhibition holds them, from Grafana's state history:
 - 2026-12-10T12:00:00.000Z DiskFull (owner)
@@ -89,6 +99,7 @@ test('it fences a silence reason that holds backticks so it cannot close the blo
         createdBy: 'owner',
         startsAt: '2026-12-28T00:00:00.000Z',
         endsAt: '2027-01-15T00:00:00.000Z',
+        renewed: false,
       },
     ],
   });

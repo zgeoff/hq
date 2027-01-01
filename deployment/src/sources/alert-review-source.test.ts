@@ -31,6 +31,9 @@ function setupTest() {
   const clock = createFakeClock({ startMs: Date.parse('2027-01-01T00:15:00.000Z') });
   const filed: string[] = [];
 
+  // how many filings the source returned for each delivery, in turn
+  const filingCounts: number[] = [];
+
   seedGrafanaToken('grafana-viewer');
   seedBoxxyToken('boxxy-feed', 'service:alert-feed');
 
@@ -48,6 +51,8 @@ function setupTest() {
       live: listLiveBoxxyItems().filter((key) => key.startsWith('alert-review/')),
       payload: monthlyReview.payload.parse(payload),
     });
+
+    filingCounts.push(filings.length);
 
     const items = await Promise.all(
       filings.map((filing) =>
@@ -68,6 +73,7 @@ function setupTest() {
 
   return {
     filed,
+    filingCounts,
     startFeed: () => {
       const feed = server.feeds['monthly-review'];
 
@@ -95,6 +101,7 @@ function setupTest() {
           createdBy: 'owner',
           startsAt: '2026-12-28T00:00:00.000Z',
           endsAt: '2027-01-15T00:00:00.000Z',
+          renewed: false,
         },
       ],
       episodes: [
@@ -166,9 +173,10 @@ test('it files one review item from the feed on the first of a month, and nothin
   ctx.startFeed();
 
   await waitFor(() => {
-    expect(listLiveBoxxyItems()).toStrictEqual(['alert-review/2026-12']);
+    expect(ctx.filingCounts).toStrictEqual([1, 0]);
   });
 
+  expect(listLiveBoxxyItems()).toStrictEqual(['alert-review/2026-12']);
   expect(ctx.filed).toStrictEqual(['alert-review/2026-12']);
 });
 

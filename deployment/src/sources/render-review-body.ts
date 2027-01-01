@@ -34,7 +34,7 @@ export function renderReviewBody(payload: MonthlyReview): string {
     ...listOrNone(
       payload.silences.map(
         (silence) =>
-          `- ${silence.matchers}, from ${silence.startsAt} to ${silence.endsAt}, by ${silence.createdBy}: ${silence.reason}`,
+          `- ${silence.matchers}, from ${silence.startsAt} to ${silence.endsAt}, by ${silence.createdBy}${silence.renewed ? ', renewing an earlier silence of the same matchers' : ''}: ${silence.reason}`,
       ),
     ),
     '',

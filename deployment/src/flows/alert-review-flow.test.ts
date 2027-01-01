@@ -61,17 +61,26 @@ test("it files the review's work as a chore in the rules' repo with Stu's count,
     faults: [],
   });
 
+  const filing = filed?.kind === 'file' ? filed.filing : null;
+
+  expect(filing?.fields).toStrictEqual({
+    repo: 'zgeoff/cloud',
+    tell: false,
+    designMode: 'agent',
+    acceptance: [
+      'Each rule that this review and the one before it both found firing with nobody acting is rewritten or deleted, and the pull request cites the counts of both reviews for it.',
+      'Each rule whose silence was renewed is rewritten or deleted, and the pull request names the silence.',
+    ],
+    waitsFor: [],
+    rollout: null,
+    endsUnresolved: true,
+  });
+
   expect(filed).toMatchObject({
     kind: 'file',
     key: 'alert-review/2026-12/chore',
-    filing: {
-      type: 'chore',
-      title: 'Review the alerts of 2026-12',
-      fields: { repo: 'zgeoff/cloud', waitsFor: [] },
-    },
+    filing: { type: 'chore', title: 'Review the alerts of 2026-12' },
   });
-
-  const filing = filed?.kind === 'file' ? filed.filing : null;
 
   expect(filing?.body).toContain(
     'Alerts Stu brought the owner in 2026-12, by his own count: 1: DiskFull on 2026-12-10',
@@ -93,4 +102,20 @@ test('it skips an answer from a caller that is neither the owner nor his lead ag
     verdict: { kind: 'waiting' },
     awaits: ['answer'],
   });
+});
+
+test('it keeps waiting and files nothing on a blank answer', async () => {
+  const ctx = setupTest();
+
+  const history = await loadHistoryWithSenders(alertReviewFlow, ctx.item, [
+    { name: 'answer', value: { answer: '   ' }, by: 'lead-agent' },
+  ]);
+
+  const evaluation = await evaluate({ flow: alertReviewFlow, item: ctx.item, history });
+
+  expect({
+    verdict: evaluation.verdict,
+    awaits: evaluation.awaits,
+    files: evaluation.intents.filter((intent) => intent.kind === 'file'),
+  }).toStrictEqual({ verdict: { kind: 'waiting' }, awaits: ['answer'], files: [] });
 });
