@@ -21,11 +21,13 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@boxxy/bundler-bun": "catalog:",
     "@boxxy/cli": "catalog:",
     "@boxxy/dispatch": "catalog:",
     "@boxxy/model": "catalog:",
     "@boxxy/store-sqlite": "catalog:",
     "@boxxy/testing": "catalog:",
+    "@boxxy/versions": "catalog:",
     "@zgeoff/testing": "catalog:",
     "tiny-invariant": "catalog:"
   }

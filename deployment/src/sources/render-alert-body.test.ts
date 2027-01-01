@@ -115,6 +115,46 @@ test('it links the dashboard under the subpath that Grafana is served under', ()
   );
 });
 
+test('it keeps the port of a Grafana served over http', () => {
+  const payload = alertFiring.payload.parse({
+    alertname: 'DiskFilling',
+    fingerprint: '0f1e2d3c4b5a6978',
+    startsAt: '2026-12-20T04:00:00.000Z',
+    repo: 'zgeoff/cloud',
+    summary: '/var is 91% full',
+    impact: 'Writes fail once the disk is full.',
+    firstStep: 'Find what grew.',
+    dashboard: 'Host / Disks / Use',
+    clears: 'The disk is under 85% full.',
+    target: 'every disk stays under 85% full',
+    labels: { alertname: 'DiskFilling' },
+    generatorURL: 'http://grafana.example.test:30300/alerting/grafana/diskfilling/view',
+  });
+
+  expect(renderAlertBody(payload)).toContain(
+    'Evidence: [Host / Disks / Use](http://grafana.example.test:30300/dashboards?query=Disks)',
+  );
+});
+
+test('it links nothing from a rule link that is not http', () => {
+  const payload = alertFiring.payload.parse({
+    alertname: 'DiskFilling',
+    fingerprint: '0f1e2d3c4b5a6978',
+    startsAt: '2026-12-20T04:00:00.000Z',
+    repo: 'zgeoff/cloud',
+    summary: '/var is 91% full',
+    impact: 'Writes fail once the disk is full.',
+    firstStep: 'Find what grew.',
+    dashboard: 'Host / Disks / Use',
+    clears: 'The disk is under 85% full.',
+    target: 'every disk stays under 85% full',
+    labels: { alertname: 'DiskFilling' },
+    generatorURL: 'ftp://grafana.example.test/alerting/grafana/diskfilling/view',
+  });
+
+  expect(renderAlertBody(payload)).toContain('Evidence: Host / Disks / Use\n');
+});
+
 test('it fences the alert in more backticks than any run its text holds, so no line closes it', () => {
   const payload = alertFiring.payload.parse({
     alertname: 'DiskFilling',
