@@ -8,8 +8,8 @@ import { readMonthCounts } from './read-month-counts.ts';
 import type { AlertFeedConfig } from './types.ts';
 
 // The feed of `monthly-review`. boxxy fires no schedule, so the feed keeps its own: it looks each
-// hour, and delivers the counts of the month that ended last once, as soon as it can read them all.
-// A restart delivers that month again, and the source's key files nothing twice.
+// hour, and delivers the counts of the month that ended last once it can read them all. A restart
+// delivers that month again, and the source's key files nothing twice.
 export function createReviewFeed(config: AlertFeedConfig): Feed {
   return {
     start: (deliver) => {
@@ -40,7 +40,7 @@ interface ReviewRun {
   readonly deliver: (payload: unknown) => Promise<Delivered>;
   readonly signal: AbortSignal;
 
-  // the month boxxy last took or refused a review of, which the feed delivers no more
+  // the month boxxy last took a review of, which the feed delivers no more
   deliveredMonth: string | null;
 }
 
@@ -64,10 +64,15 @@ async function runReviewLoop(run: ReviewRun): Promise<void> {
   }
 }
 
-async function lookForReview(run: ReviewRun): Promise<void> {
-  const month = pickReviewMonth(run.config.clock.now());
+const settleMs = 600_000;
 
-  if (run.deliveredMonth === month.month) {
+async function lookForReview(run: ReviewRun): Promise<void> {
+  const nowMs = run.config.clock.now();
+  const month = pickReviewMonth(nowMs);
+
+  // the alert feed files an episode's bug only after it has fired 2 minutes, so the review waits
+  // until every episode of the month that ended has had that long
+  if (run.deliveredMonth === month.month || nowMs < month.toMs + settleMs) {
     return;
   }
 
@@ -101,9 +106,9 @@ async function lookForReview(run: ReviewRun): Promise<void> {
       );
     })
     .with({ kind: 'refused' }, (refused) => {
-      run.deliveredMonth = month.month;
-
-      run.config.log(`alert feed: boxxy refused the review of ${month.month}: ${refused.reason}`);
+      run.config.log(
+        `alert feed: boxxy refused the review of ${month.month}, which the next hour tries again: ${refused.reason}`,
+      );
     })
     .exhaustive();
 }

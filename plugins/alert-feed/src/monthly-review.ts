@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-// a rule that fired in the month, with how many times it began firing; `folder` and `acts` are null
+// a rule that fired in the month, with how many times it began firing, which is 0 for one that
+// fired from an earlier month; `folder` and `acts` are null
 // for a rule Grafana no longer holds
 const firedRule = z.object({
   alertname: z.string(),
@@ -50,11 +51,12 @@ export const monthlyReview = {
     // from Grafana's state history
     rules: firedRules,
 
-    // true when the state history held more changes than one read takes, so `rules` and
-    // `episodes` count only the newest of them
+    // true when the state history held as many changes as one read takes, so `rules` and
+    // `episodes` may count only the newest of them
     historyCut: z.boolean(),
 
-    // from boxxy's bugs, by the alert key each bug is filed under
+    // from boxxy's bugs, by the alert key each bug is filed under, with a 0 for each `agent` rule
+    // that fired and filed none
     items: itemsByRule,
 
     // from Grafana's silence API
@@ -63,7 +65,8 @@ export const monthlyReview = {
     // from Grafana's state history
     episodes: stuEpisodes,
 
-    // from Grafana's sent-notification counter for the Discord integration, through Prometheus
-    backupPosts: z.number(),
+    // from Grafana's sent-notification counter for the Discord integration, through Prometheus;
+    // null when Prometheus holds no such counter
+    backupPosts: z.number().nullable(),
   }),
 } as const;

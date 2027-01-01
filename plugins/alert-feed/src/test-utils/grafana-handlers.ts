@@ -68,9 +68,11 @@ const stateChanges = new Collection({ schema: stateChange });
 const listedRules = new Collection({ schema: listedRule });
 const silences = new Collection({ schema: silence });
 
-// the posts the Prometheus stand-in answers for the backup channel, or a status to fail with
+// the posts the Prometheus stand-in answers for the backup channel, no counter, or a status to fail
+// with
 let backupPosts:
   | { readonly kind: 'posts'; readonly count: number }
+  | { readonly kind: 'none' }
   | { readonly kind: 'fail'; readonly status: number } = { kind: 'posts', count: 0 };
 
 // the firing alerts, one per fingerprint
@@ -191,14 +193,12 @@ export const grafanaHandlers = [
       );
     }
 
+    const count = backupPosts.kind === 'posts' ? backupPosts.count : 0;
+    const sample = { metric: {}, value: [Number(params.get('time') ?? '0'), String(count)] };
+
     return HttpResponse.json({
       status: 'success',
-      data: {
-        resultType: 'vector',
-        result: [
-          { metric: {}, value: [Number(params.get('time') ?? '0'), String(backupPosts.count)] },
-        ],
-      },
+      data: { resultType: 'vector', result: backupPosts.kind === 'posts' ? [sample] : [] },
     });
   }),
   http.get(`${grafanaURL}/api/ruler/grafana/api/v1/rule/:uid`, (info) => {
@@ -313,13 +313,16 @@ export async function seedGrafanaSilence(seeded: FakeSilence): Promise<void> {
   await silences.create(seeded);
 }
 
-// Sets the count of posts to the backup channel that the Prometheus stand-in answers, or a status
-// its answer fails with.
-export function seedBackupPosts(answer: number | { readonly failWith: number }): void {
-  backupPosts =
-    typeof answer === 'number'
-      ? { kind: 'posts', count: answer }
-      : { kind: 'fail', status: answer.failWith };
+// Sets the count of posts to the backup channel that the Prometheus stand-in answers, null for no
+// counter, or a status its answer fails with.
+export function seedBackupPosts(answer: number | null | { readonly failWith: number }): void {
+  if (answer === null) {
+    backupPosts = { kind: 'none' };
+  } else if (typeof answer === 'number') {
+    backupPosts = { kind: 'posts', count: answer };
+  } else {
+    backupPosts = { kind: 'fail', status: answer.failWith };
+  }
 }
 
 // Seeds a firing alert, or replaces the one with the same fingerprint.

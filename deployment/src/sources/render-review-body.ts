@@ -19,7 +19,7 @@ export function renderReviewBody(payload: MonthlyReview): string {
     ),
     ...(payload.historyCut
       ? [
-          '- The state history held more changes than one read takes, so these count only the newest.',
+          '- The state history held at least as many changes as one read takes, so these may count only the newest.',
         ]
       : []),
     '',
@@ -38,14 +38,14 @@ export function renderReviewBody(payload: MonthlyReview): string {
       ),
     ),
     '',
-    "owner and alert-path episodes, each of which reached Stu, from Grafana's state history:",
+    "owner and alert-path episodes, which reach Stu unless a silence holds them, from Grafana's state history:",
     ...listOrNone(
       payload.episodes.map(
         (episode) => `- ${episode.startsAt} ${episode.alertname} (${episode.reach})`,
       ),
     ),
     '',
-    `Posts to the owner's backup channel, from Grafana's sent-notification counter: ${payload.backupPosts}`,
+    `Posts to the owner's backup channel, from Grafana's sent-notification counter: ${payload.backupPosts ?? 'unknown, because Prometheus holds no such counter'}`,
   ];
 
   return `The alerts of ${payload.month}, as Grafana and boxxy count them:

@@ -169,13 +169,13 @@ request before it starts, then carries on from them.
 
 ## The unresolved end
 
-The red-main source files its bugs with `endsUnresolved: true`, and no other source or flow does.
-Such a bug merges a fix or ends, because a bug that waits would stop the source from filing another
-one for the same break. The flow ends it `unresolved` at every point where another item would hold,
-or would send a report that asks the owner something. A change that needs
-[the go-ahead](#the-go-ahead) ends the bug, so nothing the owner would have to approve merges
-without him. When a step's host is down or its account is at a usage limit, boxxy runs the step
-again until it can run, and the bug stays open.
+The red-main source files its bugs with `endsUnresolved: true`, and so does the alert review for its
+chore, so a month with no rule to change ends without asking the owner. Such an item merges a fix or
+ends, because a bug that waits would stop the source from filing another one for the same break. The
+flow ends it `unresolved` at every point where another item would hold, or would send a report that
+asks the owner something. A change that needs [the go-ahead](#the-go-ahead) ends the bug, so nothing
+the owner would have to approve merges without him. When a step's host is down or its account is at
+a usage limit, boxxy runs the step again until it can run, and the bug stays open.
 
 The flow leaves the pull request open and applies no message. `boxxy item get <item> --result`
 returns why the bug ended, with the last pull request a build named and the findings still open on

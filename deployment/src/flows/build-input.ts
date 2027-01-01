@@ -16,7 +16,8 @@ export const buildInput = z.object({
   // the key of the rollout that filed the item
   rollout: z.string().nullable().default(null),
 
-  // the item merges or ends, and never waits for the owner; only the red-main source sets it
+  // the item merges or ends, and never waits for the owner; the red-main source and the alert review
+  // set it
   endsUnresolved: z.boolean().default(false),
 
   // the alert name on a bug that can finish when the feed says its alert cleared

@@ -24,7 +24,7 @@ type ReviewPayload = ReturnType<(typeof monthlyReview)['payload']['parse']>;
 // A review feed on a fake clock, early on the first of January, that reads the Grafana stand-in and
 // calls the boxxy stand-in. Its deliver files each payload under the month's key, as the review
 // source and boxxy's dispatch would, so a repeat files nothing.
-function setupTest(startAt = '2027-01-01T00:05:00.000Z') {
+function setupTest(startAt = '2027-01-01T00:15:00.000Z') {
   const clock = createFakeClock({ startMs: Date.parse(startAt) });
   const logged: string[] = [];
   const delivered: ReviewPayload[] = [];
@@ -33,10 +33,19 @@ function setupTest(startAt = '2027-01-01T00:05:00.000Z') {
   seedGrafanaToken('grafana-viewer');
   seedBoxxyToken('boxxy-feed', 'service:alert-feed');
 
+  // the answers boxxy gives in turn before it files, such as a refusal
+  const refusals: string[] = [];
+
   const deliver = async (payload: unknown): Promise<Delivered> => {
     const review = monthlyReview.payload.parse(payload);
 
     delivered.push(review);
+
+    const refusal = refusals.shift();
+
+    if (refusal !== undefined) {
+      return { kind: 'refused', reason: refusal };
+    }
 
     const items = await fileBoxxyItem({
       key: `alert-review/${review.month}`,
@@ -56,6 +65,7 @@ function setupTest(startAt = '2027-01-01T00:05:00.000Z') {
     logged,
     delivered,
     filed,
+    refusals,
     startFeed: () => {
       const running = createReviewFeed({
         grafana: { url: grafanaURL, token: 'grafana-viewer', prometheusUID: 'prometheus' },
@@ -240,4 +250,79 @@ test('it delivers nothing while a count fails to read, and delivers it the hour 
   await waitFor(() => {
     expect(ctx.filed).toStrictEqual(['alert-review/2026-12']);
   });
+});
+
+test('it counts a rule that fired from an earlier month, a recovery as one episode, and a 0 for an agent rule with no bug', async () => {
+  const ctx = setupTest();
+
+  await seedGrafanaRule({ name: 'CronJobStale', folder: 'cluster', labels: { acts: 'agent' } });
+  await seedGrafanaRule({ name: 'PodCrashLooping', folder: 'cluster', labels: { acts: 'agent' } });
+
+  const changes = [
+    ['CronJobStale', 'Normal', 'Alerting', '2026-12-02T01:00:00.000Z'],
+    ['PodCrashLooping', 'Alerting', 'Pending', '2026-12-05T01:00:00.000Z'],
+    ['PodCrashLooping', 'Recovering', 'Alerting', '2026-12-05T02:00:00.000Z'],
+    ['PodCrashLooping', 'Alerting', 'Recovering', '2026-12-05T02:01:00.000Z'],
+  ] as const;
+
+  for (const [alertName, newState, prevState, at] of changes) {
+    await seedGrafanaStateChange({ alertName, newState, prevState, time: Date.parse(at) });
+  }
+
+  seedBackupPosts(null);
+
+  ctx.startFeed();
+
+  await ctx.waitForSleep();
+
+  expect(ctx.delivered).toMatchObject([
+    {
+      rules: [
+        { alertname: 'CronJobStale', episodes: 0 },
+        { alertname: 'PodCrashLooping', episodes: 1 },
+      ],
+      items: [
+        { alertname: 'CronJobStale', filed: 0, open: 0 },
+        { alertname: 'PodCrashLooping', filed: 0, open: 0 },
+      ],
+      backupPosts: null,
+    },
+  ]);
+});
+
+test('it waits until 10 minutes into the month before it counts the month that ended', async () => {
+  const ctx = setupTest('2027-01-01T00:05:00.000Z');
+
+  ctx.startFeed();
+
+  await ctx.waitForSleep();
+
+  expect(ctx.delivered).toStrictEqual([]);
+
+  ctx.passHour();
+
+  await waitFor(() => {
+    expect(ctx.filed).toStrictEqual(['alert-review/2026-12']);
+  });
+});
+
+test('it delivers the month again in the next hour after boxxy refused it', async () => {
+  const ctx = setupTest();
+
+  ctx.refusals.push('no source takes the event');
+  ctx.startFeed();
+
+  await ctx.waitForSleep();
+
+  expect(ctx.filed).toStrictEqual([]);
+
+  ctx.passHour();
+
+  await waitFor(() => {
+    expect(ctx.filed).toStrictEqual(['alert-review/2026-12']);
+  });
+
+  expect(ctx.logged).toContain(
+    'alert feed: boxxy refused the review of 2026-12, which the next hour tries again: no source takes the event',
+  );
 });

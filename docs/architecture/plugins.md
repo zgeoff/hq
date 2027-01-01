@@ -346,10 +346,12 @@ The feed keeps payloads out of logs.
 
 boxxy fires no schedule, so the plug-in's second feed keeps its own. Each hour it picks the calendar
 month in UTC that ended last, and delivers a `monthly-review` event with that month's counts until
-boxxy takes or refuses it. So the review of a month is delivered within the first hour of the next,
-and on a later day when the server was down on the first. A restart delivers the month again, and
-boxxy files nothing a second time under the review source's key, `alert-review/<month>`. The feed
-reads each count from one place, with the Viewer token:
+boxxy takes it. It waits until 10 minutes into the new month, because the alert feed files an
+episode's bug only once it has fired for 2 minutes. So the review of a month is delivered within the
+first hours of the next, and on a later day when the server was down on the first. A refusal is
+logged, and the next hour delivers again. A restart delivers the month again, and boxxy files
+nothing a second time under the review source's key, `alert-review/<month>`. The feed reads each
+count from one place, with the Viewer token:
 
 | Count                                      | Where the feed reads it                                                                                                                                                                                     |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -360,9 +362,14 @@ reads each count from one place, with the Viewer token:
 | each `owner` and `alert-path` episode      | the same state history, for a rule labelled `acts="owner"` or in the `alert-path` folder                                                                                                                    |
 | the posts to the owner's backup channel    | `grafana_alerting_notifications_total` less `grafana_alerting_notifications_failed_total` for the `discord` integration, through the Prometheus datasource `grafana.prometheusUID`, `prometheus` by default |
 
-A read of the state history takes at most 10,000 changes, and the event's `historyCut` says when the
-month held more. A rule Grafana no longer holds has no folder or `acts` in the event. When any read
-fails, the feed delivers nothing, logs
+An episode starts at a change into `Alerting` from a state that isn't firing, and `Recovering`
+counts as firing. A rule that fired from an earlier month and changed state in this one counts as
+fired, with 0 episodes. Each `agent` rule that fired gets a bug count, 0 when it filed none. A read
+of the state history takes at most 10,000 changes, and the event's `historyCut` says when it reached
+that many. A rule Grafana no longer holds has no folder or `acts` in the event. `backupPosts` is
+null when Prometheus holds no sent-notification counter for Discord, so a missing scrape never reads
+as 0. Grafana deletes a silence 5 days after it expires, so a silence that ended early in the month
+is missing from its review. When any read fails, the feed delivers nothing, logs
 `alert feed: can't count <month> for its review, which the next hour tries again: <reason>`, and
 reads again the next hour. It logs `alert feed: filed the review of <month>: <key>` for the item
 boxxy files.

@@ -88,11 +88,15 @@ export async function readMonthCounts(
   }
 
   const rulesByName = indexRules(rules.data.groups);
+  const named = history.filter((change) => change.alertName !== '');
 
-  const starts = history.filter(
+  const starts = named.filter(
     (change) => isAlerting(change.newState) && !isAlerting(change.prevState),
   );
 
+  // every change from a firing state, which shows the rule fired in the month, even from an earlier one
+  const carried = named.filter((change) => isAlerting(change.prevState));
+  const fired = countFiredRules(starts, carried, rulesByName);
   const [firstSample] = posts.data.result;
 
   return {
@@ -101,12 +105,12 @@ export async function readMonthCounts(
       month: month.month,
       from: new Date(month.fromMs).toISOString(),
       to: new Date(month.toMs).toISOString(),
-      rules: countFiredRules(starts, rulesByName),
+      rules: fired,
       historyCut: history.length >= historyLimit,
-      items: countAlertItems(items.value, month),
+      items: countAlertItems(items.value, month, fired),
       silences: collectMonthSilences(silences, month),
       episodes: collectStuEpisodes(starts, rulesByName),
-      backupPosts: Math.round(Number(firstSample?.value[1] ?? '0')),
+      backupPosts: firstSample === undefined ? null : Math.round(Number(firstSample.value[1])),
     },
   };
 }
@@ -121,7 +125,7 @@ function buildBackupPostsPath(config: AlertFeedConfig, month: ReviewMonth): stri
   const counter = (name: string) =>
     `(sum(increase(${name}{integration="discord"}[${rangeSeconds}s])) or vector(0))`;
 
-  const sent = counter('grafana_alerting_notifications_total');
+  const sent = `sum(increase(grafana_alerting_notifications_total{integration="discord"}[${rangeSeconds}s]))`;
   const failed = counter('grafana_alerting_notifications_failed_total');
 
   const params = new URLSearchParams({
@@ -188,18 +192,24 @@ function indexRules(groups: readonly z.output<typeof ruleGroup>[]): ReadonlyMap<
   return homes;
 }
 
-// Grafana writes a state such as `Alerting` or `Alerting (Error)` for a firing alert.
+// Grafana writes a state such as `Alerting` or `Alerting (Error)` for a firing alert, and
+// `Recovering` for one that still fires while it waits to clear.
 function isAlerting(state: string): boolean {
-  return state.startsWith('Alerting');
+  return state.startsWith('Alerting') || state.startsWith('Recovering');
 }
 
 type StateChange = z.output<typeof stateChange>;
 
 function countFiredRules(
   starts: readonly StateChange[],
+  carried: readonly StateChange[],
   rulesByName: ReadonlyMap<string, RuleHome>,
 ) {
   const episodes = new Map<string, number>();
+
+  for (const change of carried) {
+    episodes.set(change.alertName, episodes.get(change.alertName) ?? 0);
+  }
 
   for (const change of starts) {
     episodes.set(change.alertName, (episodes.get(change.alertName) ?? 0) + 1);
@@ -221,8 +231,18 @@ function compareFirst(left: readonly [string, unknown], right: readonly [string,
   return left[0].localeCompare(right[0]);
 }
 
-function countAlertItems(items: readonly ListedItem[], month: ReviewMonth) {
+function countAlertItems(
+  items: readonly ListedItem[],
+  month: ReviewMonth,
+  fired: readonly { readonly alertname: string; readonly acts: string | null }[],
+) {
   const counts = new Map<string, { filed: number; open: number }>();
+
+  for (const rule of fired) {
+    if (rule.acts === 'agent') {
+      counts.set(rule.alertname, { filed: 0, open: 0 });
+    }
+  }
 
   for (const listed of items) {
     const episode = alertKey.parse(listed.item);

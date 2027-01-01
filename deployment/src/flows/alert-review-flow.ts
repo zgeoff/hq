@@ -5,7 +5,7 @@ import { toJsonl } from './constants.ts';
 import { readSteeringMessage } from './read-steering-message.ts';
 
 const reports = { question: z.object({ question: z.string(), reply: z.literal('answer') }) };
-const receives = { answer: z.object({ answer: z.string() }) };
+const receives = { answer: z.object({ answer: z.string().min(1) }) };
 
 const reviewAcceptance = [
   'Each rule that this review and the one before it both found firing with nobody acting is rewritten or deleted, and the pull request cites the counts of both reviews for it.',
@@ -42,7 +42,8 @@ Rewrite or delete, in one pull request in ${item.fields.repo}, each rule that th
 review of the month before both found firing with nobody acting, and each rule whose silence was
 renewed. Read the review before this one as the boxxy item \`alert-review/<month>\` of the month
 before. Keep what reaches the owner at 0 on a normal day and at most 2 a week, counting every post
-to the backup channel. When no rule needs a change, end with \`blocked\` and say so.
+to the backup channel. When no rule needs a change, end with \`blocked\` and say so: the chore then
+ends without asking the owner.
 `,
       fields: {
         repo: item.fields.repo,
@@ -51,6 +52,7 @@ to the backup channel. When no rule needs a change, end with \`blocked\` and say
         acceptance: reviewAcceptance,
         waitsFor: [],
         rollout: null,
+        endsUnresolved: true,
       },
     });
 

@@ -28,7 +28,7 @@ import { renderReviewBody } from './render-review-body.ts';
 // early on the first of January, reading the Grafana stand-in. The feed's deliver runs the source as
 // boxxy's dispatch does, filing each filing whose key the boxxy stand-in doesn't hold.
 function setupTest() {
-  const clock = createFakeClock({ startMs: Date.parse('2027-01-01T00:05:00.000Z') });
+  const clock = createFakeClock({ startMs: Date.parse('2027-01-01T00:15:00.000Z') });
   const filed: string[] = [];
 
   seedGrafanaToken('grafana-viewer');
@@ -177,7 +177,7 @@ test('it files the review item from the deployment as the boxxy server builds it
 
   const fired = await fireBuiltSource({
     source: 'alert-review',
-    at: '2027-01-01T00:05:00.000Z',
+    at: '2027-01-01T00:15:00.000Z',
     live: [],
     payload: ctx.review,
   });

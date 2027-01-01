@@ -47,7 +47,7 @@ Items each rule filed, from boxxy's alert bugs:
 Silences in force, from Grafana's silence API:
 - alertname="CronJobStale", from 2026-12-28T00:00:00.000Z to 2027-01-15T00:00:00.000Z, by owner: The restic repo moves: https://github.com/zgeoff/cloud/pull/9
 
-owner and alert-path episodes, each of which reached Stu, from Grafana's state history:
+owner and alert-path episodes, which reach Stu unless a silence holds them, from Grafana's state history:
 - 2026-12-10T12:00:00.000Z DiskFull (owner)
 
 Posts to the owner's backup channel, from Grafana's sent-notification counter: 2
@@ -71,7 +71,7 @@ test('it writes none for an empty count, and says when the state history was cut
   });
 
   expect(body).toContain(
-    "Rules that fired, from Grafana's state history:\n- none\n- The state history held more changes than one read takes, so these count only the newest.",
+    "Rules that fired, from Grafana's state history:\n- none\n- The state history held at least as many changes as one read takes, so these may count only the newest.",
   );
 
   expect(body).toContain("Items each rule filed, from boxxy's alert bugs:\n- none");
