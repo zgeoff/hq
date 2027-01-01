@@ -71,6 +71,7 @@ design mode and `urgent`. `rollout` takes the repos, the item type of its childr
 | `feature`                                                                          | `build-feature`, which designs first            | `designWanted`, `goAheadNeeded`, `rulingNeeded`, `buildBlocked`, `landed` |
 | `design`, `investigation`                                                          | `design-only`                                   | `designWanted`                                                            |
 | `rollout`                                                                          | `rollout`                                       | `summary`                                                                 |
+| `alert-review`                                                                     | `alert-review`                                  | `question`                                                                |
 
 One function makes every build flow, so the build flows differ only in their build recipe, and in
 the design step that a `feature` runs first.
@@ -418,6 +419,21 @@ proves the fix without a deploy. When a fix needs a runtime action such as a res
 ends `blocked` and records the action for Stu's ops agent. boxxy never files a key twice, so an
 episode that still fires after its bug ends gets no second bug. The stu watcher sends Stu each agent
 alert that has fired for hours.
+
+## The alert review
+
+The `alert-review` source files one `alert-review` item for each month, from the `monthly-review`
+event of [the alert feed](./plugins.md#the-monthly-review), keyed `alert-review/<month>`. Its repo
+is zgeoff/cloud, where the rules live, and its body holds each count of the month in a code block:
+the rules that fired, the bugs each rule filed, the silences with their reasons and ends, the
+`owner` and `alert-path` episodes, and the posts to the owner's backup channel.
+
+The one count that only Stu holds is the alerts he brought the owner, in his atc message history. So
+the `alert-review` flow sends a `question` asking Stu for it, and waits for an `answer` from the
+owner or his lead agent, which is Stu. It then files a `chore` in the item's repo under
+`<item key>/chore`, with the counts, Stu's answer and the work: rewrite or delete each rule that two
+reviews in a row found firing with nobody acting, and each rule whose silence was renewed. The
+review item ends `filed`, and the chore runs the build flow.
 
 ## Recipes
 

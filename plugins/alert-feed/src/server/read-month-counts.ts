@@ -7,14 +7,14 @@ import type { ReviewMonth } from './pick-review-month.ts';
 import type { AlertFeedConfig } from './types.ts';
 import { withDeadline } from './with-deadline.ts';
 
-export type MonthlyReviewPayload = z.input<(typeof monthlyReview)['payload']>;
+type MonthlyReviewPayload = z.input<(typeof monthlyReview)['payload']>;
 
 export type MonthCounts =
   | { readonly kind: 'read'; readonly payload: MonthlyReviewPayload }
   | { readonly kind: 'failed'; readonly reason: string };
 
 // the most state changes one read of Grafana's state history takes
-export const historyLimit = 10_000;
+const historyLimit = 10_000;
 
 // one state change of Grafana's state history, in its annotations
 const stateChange = z.object({

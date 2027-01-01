@@ -18,7 +18,8 @@ alert gets no event while it is held, and its item stays open. The source on the
 one bug per alert episode, within
 [its filing limits](https://github.com/zgeoff/hq/blob/main/docs/architecture/flows.md#the-alert-firing-source).
 After 5 minutes of confirmed absence, the feed closes the alert's item or sends it `alertCleared` if
-a run has started.
+a run has started. A second feed delivers a `monthly-review` event with the last month's alert
+counts, once each month.
 
 ## Install
 
@@ -30,20 +31,25 @@ bun add @zgeoff/boxxy-alert-feed
 
 Declare the plug-in in the deployment, and write a source on its event. File each alert as a `bug`
 keyed with `alertKey.build`, because the feed ends or tells only live bugs under such a key when
-their alert clears:
+their alert clears. Write a source on `monthlyReview` too, keyed by the event's `month`, so a
+restart of the feed files no second review:
 
 ```ts
-import { alertFeedPlugin, alertFiring, alertKey } from '@zgeoff/boxxy-alert-feed';
+import { alertFeedPlugin, alertFiring, alertKey, monthlyReview } from '@zgeoff/boxxy-alert-feed';
 ```
 
-Add the feed to the server install, with a Grafana Viewer service account token and a boxxy token
-whose caller is `service:alert-feed`:
+Add the feeds to the server install, with a Grafana Viewer service account token, the UID of the
+Prometheus datasource that scrapes Grafana, and a boxxy token whose caller is `service:alert-feed`:
 
 ```ts
 import { alertFeed } from '@zgeoff/boxxy-alert-feed/server';
 
 const alertFeedServer = alertFeed({
-  grafana: { url: 'https://grafana.example.test', token: grafanaToken },
+  grafana: {
+    url: 'https://grafana.example.test',
+    token: grafanaToken,
+    prometheusUID: 'prometheus',
+  },
   boxxy: { url: 'https://boxxy.example.test', token: boxxyToken },
   fetch,
   clock: systemClock,
