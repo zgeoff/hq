@@ -2,6 +2,7 @@ import path from 'node:path';
 import { createBunBundler } from '@boxxy/bundler-bun';
 import type { Plugin } from '@boxxy/kit';
 import { makeRequestAnswerer } from '@boxxy/versions';
+import invariant from 'tiny-invariant';
 import manifest from '../../package.json';
 import deployment from '../index.ts';
 
@@ -16,14 +17,14 @@ interface SourceEvent {
 // loader. Its context has the language's globals but none of the runtime's, such as `URL`, so code
 // that passes in a plain test can still throw here.
 export async function fireBuiltSource(event: SourceEvent) {
-  const bundler = createBunBundler({ plugins: collectPluginEntries() });
+  const bundler = createBunBundler({ plugins: readPluginEntries() });
 
   const files = await readDeploymentFiles();
   const built = await bundler.bundle(files);
 
-  if (!built.ok) {
-    throw new Error(`the deployment does not build: ${built.failure.join('; ')}`);
-  }
+  const failure = built.ok ? '' : built.failure.join('; ');
+
+  invariant(built.ok, `the deployment does not build: ${failure}`);
 
   const plugins: readonly Plugin[] = deployment.plugins;
 
@@ -50,7 +51,7 @@ const deploymentFolder = path.join(import.meta.dir, '../..');
 
 // Each package the deployment depends on, to the file of its declaration entry, as boxxy's CLI
 // collects them. The kit and zod stay out, because the loader answers them with its own copies.
-function collectPluginEntries(): Map<string, string> {
+function readPluginEntries(): Map<string, string> {
   return new Map(
     Object.keys(manifest.dependencies)
       .filter((name) => name !== '@boxxy/kit' && name !== 'zod')
