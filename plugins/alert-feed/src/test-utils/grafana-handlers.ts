@@ -75,6 +75,9 @@ let backupPosts:
   | { readonly kind: 'none' }
   | { readonly kind: 'fail'; readonly status: number } = { kind: 'posts', count: 0 };
 
+// each query the Prometheus stand-in took, with the datasource it named
+const backupQueries: { readonly uid: string; readonly time: string; readonly query: string }[] = [];
+
 // the firing alerts, one per fingerprint
 const alerts = new Collection({ schema: grafanaAlert });
 
@@ -179,6 +182,8 @@ export const grafanaHandlers = [
 
     const query = params.get('query') ?? '';
 
+    backupQueries.push({ uid: String(info.params['uid']), time: params.get('time') ?? '', query });
+
     if (!query.includes('grafana_alerting_notifications_total{integration="discord"}')) {
       return HttpResponse.json(
         { status: 'error', error: 'the stand-in answers only the backup channel count' },
@@ -282,6 +287,8 @@ function getRuleUID(alert: StoredGrafanaAlert): string {
 
 // Clears what the tests seeded, after each test.
 export function resetGrafana(): void {
+  backupQueries.length = 0;
+
   tokens.clear();
   alerts.clear();
   stateChanges.clear();
@@ -385,4 +392,9 @@ function toGrafanaAlert(alert: StoredGrafanaAlert) {
     generatorURL: `${grafanaURL}/alerting/grafana/${ruleUID}/view`,
     labels: { __alert_rule_uid__: ruleUID, grafana_folder: 'cluster', ...alert.labels },
   };
+}
+
+// The queries the Prometheus stand-in took, in turn.
+export function listBackupPostQueries() {
+  return backupQueries.map((entry) => ({ uid: entry.uid, time: entry.time, query: entry.query }));
 }

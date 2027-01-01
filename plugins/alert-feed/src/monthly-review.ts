@@ -23,6 +23,9 @@ const monthSilence = z.object({
   createdBy: z.string(),
   startsAt: z.string(),
   endsAt: z.string(),
+
+  // true when Grafana still holds an earlier silence with the same matchers
+  renewed: z.boolean(),
 });
 
 // a start of firing of an `acts="owner"` rule or an `alert-path` rule, each of which reaches Stu

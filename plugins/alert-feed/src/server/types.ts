@@ -51,3 +51,55 @@ export interface ClearedItem extends AlertEpisode {
 export interface DueClear extends ClearedItem {
   readonly firstMissingAtMs: number;
 }
+
+export interface ReviewMonth {
+  // YYYY-MM
+  readonly month: string;
+  readonly fromMs: number;
+  readonly toMs: number;
+}
+
+// one state change of Grafana's state history; `time` is epoch milliseconds
+export interface StateChange {
+  readonly alertName: string;
+  readonly newState: string;
+  readonly prevState: string;
+  readonly time: number;
+}
+
+export interface RuleGroup {
+  readonly folder: string;
+  readonly rules: readonly {
+    readonly name: string;
+    readonly labels: Readonly<Record<string, string>>;
+  }[];
+}
+
+export interface SilenceMatcher {
+  readonly name: string;
+  readonly value: string;
+  readonly isRegex: boolean;
+  readonly isEqual: boolean;
+}
+
+export interface Silence {
+  readonly matchers: readonly SilenceMatcher[];
+  readonly comment: string;
+  readonly createdBy: string;
+  readonly startsAt: string;
+  readonly endsAt: string;
+}
+
+// The reads the monthly review makes of Grafana. Each rejects with an error that names its endpoint.
+export interface GrafanaMonthReader {
+  // `cut` is true when the history held as many changes as one read takes
+  readonly readStateHistory: (
+    month: ReviewMonth,
+    signal: AbortSignal,
+  ) => Promise<{ readonly changes: readonly StateChange[]; readonly cut: boolean }>;
+  readonly readRuleGroups: (signal: AbortSignal) => Promise<readonly RuleGroup[]>;
+  readonly readSilences: (signal: AbortSignal) => Promise<readonly Silence[]>;
+
+  // the posts sent to the backup channel in the month, or null when Prometheus holds no counter
+  readonly readBackupPosts: (month: ReviewMonth, signal: AbortSignal) => Promise<number | null>;
+}

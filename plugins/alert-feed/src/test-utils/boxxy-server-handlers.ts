@@ -71,15 +71,25 @@ interface RequestContext {
 const callers = new Map<string, string>();
 
 let sequence = 0;
+
+// how many item.list calls the stand-in fails before it answers
+let listFailures = 0;
 const boxxy = implement(contract).$context<RequestContext>();
 
-const list = boxxy.item.list.handler((call) => ({
-  items: items
-    .all()
-    .filter((item) => call.input.type === undefined || item.type === call.input.type)
-    .filter((item) => call.input.live === undefined || item.live === call.input.live)
-    .map((item) => ({ item: item.key, type: item.type, title: item.title, live: item.live })),
-}));
+const list = boxxy.item.list.handler((call) => {
+  if (listFailures > 0) {
+    listFailures -= 1;
+    throw new ORPCError('INTERNAL_SERVER_ERROR', { message: 'the store is down' });
+  }
+
+  return {
+    items: items
+      .all()
+      .filter((item) => call.input.type === undefined || item.type === call.input.type)
+      .filter((item) => call.input.live === undefined || item.live === call.input.live)
+      .map((item) => ({ item: item.key, type: item.type, title: item.title, live: item.live })),
+  };
+});
 
 const why = boxxy.item.why.handler((call) => {
   const input = call.input;
@@ -234,6 +244,12 @@ export function resetBoxxyServer(): void {
   items.clear();
 
   sequence = 0;
+  listFailures = 0;
+}
+
+// Fails the next `count` item.list calls with a server error, as a store that is down would.
+export function failBoxxyList(count: number): void {
+  listFailures = count;
 }
 
 // Seeds a token, and the caller that the server install's middleware names for it.

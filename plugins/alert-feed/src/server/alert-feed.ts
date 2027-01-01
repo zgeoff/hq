@@ -4,6 +4,8 @@ import { alertFeedPlugin } from '../alert-feed-plugin.ts';
 import { alertFiring } from '../alert-firing.ts';
 import { monthlyReview } from '../monthly-review.ts';
 import { createAlertFeed } from './create-alert-feed.ts';
+import { createBoxxyItems } from './create-boxxy-items.ts';
+import { createGrafanaMonthReader } from './create-grafana-month-reader.ts';
 import { createReviewFeed } from './create-review-feed.ts';
 import type { AlertFeedConfig } from './types.ts';
 
@@ -22,7 +24,11 @@ export function alertFeed(config: AlertFeedConfig): AlertFeedServerPlugin {
     functions: {},
     feeds: {
       [alertFiring.name]: createAlertFeed(config),
-      [monthlyReview.name]: createReviewFeed(config),
+      [monthlyReview.name]: createReviewFeed({
+        config,
+        grafana: createGrafanaMonthReader(config),
+        boxxy: createBoxxyItems(config),
+      }),
     },
   };
 }

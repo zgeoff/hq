@@ -1,9 +1,4 @@
-export interface ReviewMonth {
-  // YYYY-MM
-  readonly month: string;
-  readonly fromMs: number;
-  readonly toMs: number;
-}
+import type { ReviewMonth } from './types.ts';
 
 // The calendar month in UTC that ended last before the time.
 export function pickReviewMonth(nowMs: number): ReviewMonth {

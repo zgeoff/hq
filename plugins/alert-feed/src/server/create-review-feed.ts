@@ -1,26 +1,31 @@
 import type { Delivered, Feed } from '@boxxy/kit/server';
 import { toSettledResult } from '@zgeoff/std';
 import { match } from 'ts-pattern';
-import { createBoxxyItems } from './create-boxxy-items.ts';
 import type { BoxxyItems } from './create-boxxy-items.ts';
-import { pickReviewMonth } from './pick-review-month.ts';
+import { pickReviewStep, pickStateAfterDelivery } from './pick-review-step.ts';
+import type { ReviewState } from './pick-review-step.ts';
 import { readMonthCounts } from './read-month-counts.ts';
-import type { AlertFeedConfig } from './types.ts';
+import type { AlertFeedConfig, GrafanaMonthReader, ReviewMonth } from './types.ts';
+
+export interface ReviewFeedParts {
+  readonly config: AlertFeedConfig;
+  readonly grafana: GrafanaMonthReader;
+  readonly boxxy: BoxxyItems;
+}
 
 // The feed of `monthly-review`. boxxy fires no schedule, so the feed keeps its own: it looks each
 // hour, and delivers the counts of the month that ended last once it can read them all. A restart
 // delivers that month again, and the source's key files nothing twice.
-export function createReviewFeed(config: AlertFeedConfig): Feed {
+export function createReviewFeed(parts: ReviewFeedParts): Feed {
   return {
     start: (deliver) => {
       const stopped = new AbortController();
 
       const running = runReviewLoop({
-        config,
-        boxxy: createBoxxyItems(config),
+        ...parts,
         deliver,
         signal: stopped.signal,
-        deliveredMonth: null,
+        state: { deliveredMonth: null, pendingMonth: null },
       });
 
       return {
@@ -34,14 +39,10 @@ export function createReviewFeed(config: AlertFeedConfig): Feed {
   };
 }
 
-interface ReviewRun {
-  readonly config: AlertFeedConfig;
-  readonly boxxy: BoxxyItems;
+interface ReviewRun extends ReviewFeedParts {
   readonly deliver: (payload: unknown) => Promise<Delivered>;
   readonly signal: AbortSignal;
-
-  // the month boxxy last took a review of, which the feed delivers no more
-  deliveredMonth: string | null;
+  state: ReviewState;
 }
 
 export const reviewIntervalMs = 3_600_000;
@@ -64,27 +65,32 @@ async function runReviewLoop(run: ReviewRun): Promise<void> {
   }
 }
 
-const settleMs = 600_000;
-
 async function lookForReview(run: ReviewRun): Promise<void> {
-  const nowMs = run.config.clock.now();
-  const month = pickReviewMonth(nowMs);
+  const step = pickReviewStep(run.state, run.config.clock.now());
 
-  // the alert feed files an episode's bug only after it has fired 2 minutes, so the review waits
-  // until every episode of the month that ended has had that long
-  if (run.deliveredMonth === month.month || nowMs < month.toMs + settleMs) {
+  if (step.dropped !== null) {
+    run.config.log(
+      `alert feed: the review of ${step.dropped} was never filed, and the feed moves on to a later month`,
+    );
+
+    run.state = { deliveredMonth: run.state.deliveredMonth, pendingMonth: null };
+  }
+
+  if (step.kind === 'wait') {
     return;
   }
 
-  const counts = await readMonthCounts(run.config, run.boxxy, month, run.signal);
+  const counts = await readMonthCounts(run.grafana, run.boxxy, step.month, run.signal);
 
   if (run.signal.aborted) {
     return;
   }
 
   if (counts.kind === 'failed') {
+    run.state = { deliveredMonth: run.state.deliveredMonth, pendingMonth: step.month.month };
+
     run.config.log(
-      `alert feed: can't count ${month.month} for its review, which the next hour tries again: ${counts.reason}`,
+      `alert feed: can't count ${step.month.month} for its review, which the next hour tries again: ${counts.reason}`,
     );
 
     return;
@@ -92,10 +98,14 @@ async function lookForReview(run: ReviewRun): Promise<void> {
 
   const answer = await run.deliver(counts.payload);
 
+  run.state = pickStateAfterDelivery(run.state, step.month.month, answer);
+
+  logAnswer(run, step.month, answer);
+}
+
+function logAnswer(run: ReviewRun, month: ReviewMonth, answer: Delivered): void {
   match(answer)
     .with({ kind: 'filed' }, (filed) => {
-      run.deliveredMonth = month.month;
-
       for (const item of filed.items) {
         run.config.log(`alert feed: filed the review of ${month.month}: ${item}`);
       }
