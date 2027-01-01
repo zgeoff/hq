@@ -6,6 +6,7 @@ import { atcPlugin } from '@zgeoff/boxxy-atc';
 import { noslopPlugin } from '@zgeoff/boxxy-noslop';
 import { pathsPlugin } from '@zgeoff/boxxy-paths';
 import { pepysFeedPlugin } from '@zgeoff/boxxy-pepys-feed';
+import { alertReview } from './item-types/alert-review.ts';
 import { bug } from './item-types/bug.ts';
 import { chore } from './item-types/chore.ts';
 import { design as designType } from './item-types/design.ts';
@@ -21,6 +22,7 @@ import { rollout } from './item-types/rollout.ts';
 import { limits } from './policy/limits.ts';
 import { pools } from './policy/pools.ts';
 import { alertFiringSource } from './sources/alert-firing-source.ts';
+import { alertReviewSource } from './sources/alert-review-source.ts';
 import { redMain } from './sources/red-main.ts';
 import { build } from './steps/build.ts';
 import { design } from './steps/design.ts';
@@ -37,7 +39,7 @@ export default defineDeployment({
     atcPlugin,
     reporterJsonlPlugin,
   ],
-  sources: [redMain, alertFiringSource],
+  sources: [redMain, alertFiringSource, alertReviewSource],
   steps: [triage, design, build],
   itemTypes: [
     idea,
@@ -52,6 +54,7 @@ export default defineDeployment({
     designType,
     investigation,
     rollout,
+    alertReview,
   ],
   limits,
   pools,

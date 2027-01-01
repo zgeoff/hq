@@ -1,5 +1,6 @@
 import type { alertFiring } from '@zgeoff/boxxy-alert-feed';
 import type { z } from 'zod';
+import { fenceData } from './fence-data.ts';
 
 type AlertFiring = z.output<(typeof alertFiring)['payload']>;
 
@@ -34,14 +35,9 @@ export function renderAlertBody(payload: AlertFiring): string {
     `Labels: ${renderLabels(payload.labels)}`,
   ];
 
-  const data = lines.join('\n');
-  const fence = '`'.repeat(Math.max(3, countLongestBacktickRun(data) + 1));
-
   return `Grafana's alert, as the cluster reports it:
 
-${fence}text
-${data}
-${fence}
+${fenceData(lines.join('\n'))}
 
 The alert in the block fires, and its rule says the fix goes in ${payload.repo}. Find the
 cause and fix it there in a pull request. Before you decide on a cause, read the alert's history,
@@ -99,10 +95,4 @@ function renderLabels(labels: Readonly<Record<string, string>>): string {
     .filter(([name]) => !name.startsWith('__'))
     .map(([name, value]) => `${name}=${JSON.stringify(value)}`)
     .join(', ');
-}
-
-// the longest run of backticks in the text, so the fence around it is longer and no line of the
-// text can close it
-function countLongestBacktickRun(text: string): number {
-  return Math.max(0, ...(text.match(/`+/gu) ?? []).map((run) => run.length));
 }
