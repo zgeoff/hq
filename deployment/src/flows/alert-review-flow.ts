@@ -5,7 +5,7 @@ import { toJsonl } from './constants.ts';
 import { readSteeringMessage } from './read-steering-message.ts';
 
 const reports = { question: z.object({ question: z.string(), reply: z.literal('answer') }) };
-const receives = { answer: z.object({ answer: z.string().min(1) }) };
+const receives = { answer: z.object({ answer: z.string().trim().min(1) }) };
 
 const reviewAcceptance = [
   'Each rule that this review and the one before it both found firing with nobody acting is rewritten or deleted, and the pull request cites the counts of both reviews for it.',

@@ -38,7 +38,7 @@ export function renderReviewBody(payload: MonthlyReview): string {
       ),
     ),
     '',
-    "owner and alert-path episodes, which reach Stu unless a silence holds them, from Grafana's state history:",
+    "owner and alert-path episodes, which reach Stu unless a silence or an inhibition holds them, from Grafana's state history:",
     ...listOrNone(
       payload.episodes.map(
         (episode) => `- ${episode.startsAt} ${episode.alertname} (${episode.reach})`,

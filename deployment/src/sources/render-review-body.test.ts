@@ -47,7 +47,7 @@ Items each rule filed, from boxxy's alert bugs:
 Silences in force, from Grafana's silence API:
 - alertname="CronJobStale", from 2026-12-28T00:00:00.000Z to 2027-01-15T00:00:00.000Z, by owner: The restic repo moves: https://github.com/zgeoff/cloud/pull/9
 
-owner and alert-path episodes, which reach Stu unless a silence holds them, from Grafana's state history:
+owner and alert-path episodes, which reach Stu unless a silence or an inhibition holds them, from Grafana's state history:
 - 2026-12-10T12:00:00.000Z DiskFull (owner)
 
 Posts to the owner's backup channel, from Grafana's sent-notification counter: 2
