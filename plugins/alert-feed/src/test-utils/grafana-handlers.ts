@@ -25,7 +25,53 @@ export type FakeGrafanaAlert = z.input<typeof grafanaAlert>;
 
 type StoredGrafanaAlert = z.output<typeof grafanaAlert>;
 
+// one state change in Grafana's state history, as its annotations API returns it
+const stateChange = z.object({
+  alertName: z.string(),
+  newState: z.string(),
+  prevState: z.string(),
+
+  // epoch milliseconds
+  time: z.number(),
+});
+
+export type FakeStateChange = z.input<typeof stateChange>;
+
+// a rule as Grafana's Prometheus-compatible rule list returns it, in its folder
+const listedRule = z.object({
+  name: z.string(),
+  folder: z.string(),
+  labels: z.record(z.string(), z.string()).default({}),
+});
+
+export type FakeListedRule = z.input<typeof listedRule>;
+
+const silenceMatcher = z.object({
+  name: z.string(),
+  value: z.string(),
+  isRegex: z.boolean(),
+  isEqual: z.boolean(),
+});
+
+const silence = z.object({
+  matchers: z.array(silenceMatcher),
+  comment: z.string(),
+  createdBy: z.string(),
+  startsAt: z.string(),
+  endsAt: z.string(),
+});
+
+export type FakeSilence = z.input<typeof silence>;
+
 const tokens = new Set<string>();
+const stateChanges = new Collection({ schema: stateChange });
+const listedRules = new Collection({ schema: listedRule });
+const silences = new Collection({ schema: silence });
+
+// the posts the Prometheus stand-in answers for the backup channel, or a status to fail with
+let backupPosts:
+  | { readonly kind: 'posts'; readonly count: number }
+  | { readonly kind: 'fail'; readonly status: number } = { kind: 'posts', count: 0 };
 
 // the firing alerts, one per fingerprint
 const alerts = new Collection({ schema: grafanaAlert });
@@ -39,6 +85,122 @@ let readCount = 0;
 // 13.2.3 does: the list honours `active`, `silenced`, `inhibited` and a `filter` of `label="value"`
 // matchers, a rule's annotations are its seeded ones, and both answer 401 to a token no test seeded.
 export const grafanaHandlers = [
+  http.get(`${grafanaURL}/api/annotations`, (info) => {
+    const refused = refuseUnseededToken(info.request);
+
+    if (refused !== null) {
+      return refused;
+    }
+
+    const params = new URL(info.request.url).searchParams;
+
+    const fromMs = Number(params.get('from') ?? '0');
+    const toMs = Number(params.get('to') ?? String(Number.MAX_SAFE_INTEGER));
+    const limit = Number(params.get('limit') ?? '100');
+
+    // newest first, as Grafana lists them
+    const listed = stateChanges
+      .all()
+      .filter(
+        (change) => params.get('type') === 'alert' && change.time >= fromMs && change.time <= toMs,
+      )
+      .toSorted((left, right) => right.time - left.time)
+      .slice(0, limit)
+      .map((change, index) => ({
+        id: index + 1,
+        alertId: 0,
+        text: '',
+        alertName: change.alertName,
+        newState: change.newState,
+        prevState: change.prevState,
+        time: change.time,
+      }));
+
+    return HttpResponse.json(listed);
+  }),
+  http.get(`${grafanaURL}/api/prometheus/grafana/api/v1/rules`, (info) => {
+    const refused = refuseUnseededToken(info.request);
+
+    if (refused !== null) {
+      return refused;
+    }
+
+    const folders = [...new Set(listedRules.all().map((rule) => rule.folder))];
+
+    return HttpResponse.json({
+      status: 'success',
+      data: {
+        groups: folders.map((folder) => ({
+          name: folder,
+          file: folder,
+          rules: listedRules
+            .all()
+            .filter((rule) => rule.folder === folder)
+            .map((rule) => ({
+              name: rule.name,
+              labels: rule.labels,
+              state: 'inactive',
+              type: 'alerting',
+            })),
+        })),
+      },
+    });
+  }),
+  http.get(`${grafanaURL}/api/alertmanager/grafana/api/v2/silences`, (info) => {
+    const refused = refuseUnseededToken(info.request);
+
+    if (refused !== null) {
+      return refused;
+    }
+
+    return HttpResponse.json(
+      silences.all().map((stored, index) => ({
+        id: `silence-${index + 1}`,
+        status: { state: 'active' },
+        updatedAt: stored.startsAt,
+        matchers: stored.matchers,
+        comment: stored.comment,
+        createdBy: stored.createdBy,
+        startsAt: stored.startsAt,
+        endsAt: stored.endsAt,
+      })),
+    );
+  }),
+  http.get(`${grafanaURL}/api/datasources/proxy/uid/:uid/api/v1/query`, (info) => {
+    const refused = refuseUnseededToken(info.request);
+
+    if (refused !== null) {
+      return refused;
+    }
+
+    const params = new URL(info.request.url).searchParams;
+
+    const query = params.get('query') ?? '';
+
+    if (!query.includes('grafana_alerting_notifications_total{integration="discord"}')) {
+      return HttpResponse.json(
+        { status: 'error', error: 'the stand-in answers only the backup channel count' },
+        { status: 400 },
+      );
+    }
+
+    if (backupPosts.kind === 'fail') {
+      return HttpResponse.json(
+        { status: 'error', error: 'failed' },
+        { status: backupPosts.status },
+      );
+    }
+
+    return HttpResponse.json({
+      status: 'success',
+      data: {
+        resultType: 'vector',
+        result: [
+          { metric: {}, value: [Number(params.get('time') ?? '0'), String(backupPosts.count)] },
+        ],
+      },
+    });
+  }),
   http.get(`${grafanaURL}/api/ruler/grafana/api/v1/rule/:uid`, (info) => {
     const token = info.request.headers.get('authorization')?.replace(/^Bearer /u, '');
 
@@ -104,6 +266,15 @@ export const grafanaHandlers = [
   }),
 ];
 
+// the 401 Grafana answers a token no test seeded, or null for a seeded one
+function refuseUnseededToken(request: Request): Response | null {
+  const token = request.headers.get('authorization')?.replace(/^Bearer /u, '');
+
+  return token === undefined || !tokens.has(token)
+    ? HttpResponse.json({ message: 'Invalid API key' }, { status: 401 })
+    : null;
+}
+
 // the UID of the alert's rule, from its name
 function getRuleUID(alert: StoredGrafanaAlert): string {
   return alert.labels['alertname']?.toLowerCase() ?? 'rule';
@@ -113,7 +284,11 @@ function getRuleUID(alert: StoredGrafanaAlert): string {
 export function resetGrafana(): void {
   tokens.clear();
   alerts.clear();
+  stateChanges.clear();
+  listedRules.clear();
+  silences.clear();
 
+  backupPosts = { kind: 'posts', count: 0 };
   readHooks.length = 0;
   failures.length = 0;
   readCount = 0;
@@ -121,6 +296,30 @@ export function resetGrafana(): void {
 
 export function seedGrafanaToken(token: string): void {
   tokens.add(token);
+}
+
+// Seeds a state change in Grafana's state history.
+export async function seedGrafanaStateChange(change: FakeStateChange): Promise<void> {
+  await stateChanges.create(change);
+}
+
+// Seeds a rule in Grafana's rule list.
+export async function seedGrafanaRule(rule: FakeListedRule): Promise<void> {
+  await listedRules.create(rule);
+}
+
+// Seeds a silence, expired or in force.
+export async function seedGrafanaSilence(seeded: FakeSilence): Promise<void> {
+  await silences.create(seeded);
+}
+
+// Sets the count of posts to the backup channel that the Prometheus stand-in answers, or a status
+// its answer fails with.
+export function seedBackupPosts(answer: number | { readonly failWith: number }): void {
+  backupPosts =
+    typeof answer === 'number'
+      ? { kind: 'posts', count: answer }
+      : { kind: 'fail', status: answer.failWith };
 }
 
 // Seeds a firing alert, or replaces the one with the same fingerprint.

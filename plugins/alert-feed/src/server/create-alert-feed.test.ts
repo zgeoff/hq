@@ -40,7 +40,7 @@ function setupTest() {
   // a new feed each call, so a second start is a restart that keeps nothing from the first
   const createFeed = () =>
     createAlertFeed({
-      grafana: { url: grafanaURL, token: 'grafana-viewer' },
+      grafana: { url: grafanaURL, token: 'grafana-viewer', prometheusUID: 'prometheus' },
       boxxy: { url: boxxyURL, token: 'boxxy-feed' },
       fetch,
       clock,
@@ -797,7 +797,7 @@ test("it logs a boxxy that refuses the feed's token, and closes nothing", async 
   });
 
   const feed = createAlertFeed({
-    grafana: { url: grafanaURL, token: 'grafana-viewer' },
+    grafana: { url: grafanaURL, token: 'grafana-viewer', prometheusUID: 'prometheus' },
     boxxy: { url: boxxyURL, token: 'unknown-token' },
     fetch,
     clock: ctx.clock,

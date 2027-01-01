@@ -10,6 +10,10 @@ export interface AlertFeedConfig {
 
     // a Viewer service account token
     readonly token: string;
+
+    // the UID of the Prometheus datasource that scrapes Grafana, which the monthly review reads
+    // Grafana's sent-notification counter from
+    readonly prometheusUID: string;
   };
   readonly boxxy: {
     // the boxxy server's origin, which serves `/rpc`

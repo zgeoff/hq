@@ -18,10 +18,18 @@ export type ItemCall<Value> =
   | { readonly kind: 'ended' }
   | { readonly kind: 'failed'; readonly reason: string };
 
+export interface ListedItem {
+  readonly item: string;
+  readonly live: boolean;
+}
+
 // The calls the feed makes on boxxy's own items, through boxxy's RPC with the feed's token.
 export interface BoxxyItems {
   // the keys of every live item
   readonly listLive: () => Promise<ItemCall<readonly string[]>>;
+
+  // the key of every item of the type the alert source files, live or ended, and whether it is live
+  readonly listAll: () => Promise<ItemCall<readonly ListedItem[]>>;
   readonly readProgress: (item: string) => Promise<ItemCall<ItemProgress>>;
   readonly close: (item: string, reason: string) => Promise<ItemCall<null>>;
   readonly tellCleared: (
@@ -55,6 +63,12 @@ export function createBoxxyItems(config: AlertFeedConfig): BoxxyItems {
         const listed = await client.item.list({ type: alertItemType, live: true }, { signal });
 
         return listed.items.map((summary) => summary.item);
+      }),
+    listAll: () =>
+      callBoxxy(async (signal) => {
+        const listed = await client.item.list({ type: alertItemType }, { signal });
+
+        return listed.items.map((summary) => ({ item: summary.item, live: summary.live }));
       }),
     readProgress: (item) =>
       callBoxxy(async (signal) => {
