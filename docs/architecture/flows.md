@@ -330,26 +330,26 @@ child that holds keeps the rollout waiting, and its own hold reaches the owner.
 
 ## The red-main source
 
-The `red-main` source files an urgent `bug` when a repo's `main.yml` or `host.yml` workflow fails on
-its default branch, and the bug flow builds, reviews and merges the fix. It fires on the event
-`workflow-failing` of [the pepys feed](./plugins.md#the-pepys-feed), which delivers the failing rows
-of every workflow, and it files only for those two. It watches `host.yml` because zgeoff/cloud
-checks and switches its servers there. pepys's change feed supplies the failures, so no repo needs a
-workflow that reports its failures, and nothing polls GitHub. A change to the rule for what to file
-is a merge here.
+The `red-main` source files an urgent `bug` when any workflow of a repo fails on its default branch,
+on a push or on a schedule, and the bug flow builds, reviews and merges the fix. It fires on the
+event `workflow-failing` of [the pepys feed](./plugins.md#the-pepys-feed), which delivers the
+failing rows of every workflow. The bug names `main.yml` as `Main` and `host.yml` as `Host`, and
+every other workflow by its file name, such as `nightly.yml`. pepys's change feed supplies the
+failures, so no repo needs a workflow that reports its failures, and nothing polls GitHub. A change
+to the rule for what to file is a merge here.
 
 A break starts at the first failed run after a passing one. Each workflow of a repo has breaks of
 its own, and a push break and a scheduled break are two breaks. The source files one bug for each
-break, keyed `red-main/<repo>/<workflow>/<event>/<failingSince>/<run ID>/<run attempt>`, and files
-nothing for a later failure of that break while a bug of it is open. When that bug ends while main
-still fails, the source files another bug for the break's latest failed run, unless the ended bug
-was for that run. A new break gets its own bug, even while a bug of an earlier break is open. The
-bug's body links the failed run and the commits since the last passing one, and tells the agent to
-get main passing again by fixing the cause or reverting the commit, whichever is sooner. It does not
-tell the agent to rerun a flaky job and stop. When the build agents have an open pull request that
-fixes the break, the body tells the agent to take it over and open no other, so a later bug can land
-an earlier bug's work. When a person's open pull request fixes the break, or nothing is left to fix,
-the build ends `blocked`, and the bug ends with it.
+break, keyed `red-main/<repo>/<workflow path>/<event>/<failingSince>/<run ID>/<run attempt>`, and
+files nothing for a later failure of that break while a bug of it is open. When that bug ends while
+main still fails, the source files another bug for the break's latest failed run, unless the ended
+bug was for that run. A new break gets its own bug, even while a bug of an earlier break is open.
+The bug's body links the failed run and the commits since the last passing one, and tells the agent
+to get main passing again by fixing the cause or reverting the commit, whichever is sooner. It does
+not tell the agent to rerun a flaky job and stop. When the build agents have an open pull request
+that fixes the break, the body tells the agent to take it over and open no other, so a later bug can
+land an earlier bug's work. When a person's open pull request fixes the break, or nothing is left to
+fix, the build ends `blocked`, and the bug ends with it.
 
 Keep these three choices:
 
@@ -363,9 +363,10 @@ Keep these three choices:
   secret to the code of the branch they run on. An agent can't run a job that only main runs before
   the merge, so the run on main is the test.
 
-Only `main.yml` and `host.yml` count. A repo with neither gets no bug, and no other workflow, such
-as a release check or a repo sync, files one. The source never closes a bug when main passes again,
-and nothing stops a merge while main is broken.
+The workflow's path keeps two workflows that fail on one commit apart, so each gets its own bug. A
+bug filed before the path joined the key holds its break under the workflow's name, `Main` or
+`Host`, and the source files nothing for that break while such a bug is open. The source never
+closes a bug when main passes again, and nothing stops a merge while main is broken.
 
 The accepted risks, each with how the owner notices:
 
