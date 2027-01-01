@@ -345,33 +345,36 @@ The feed keeps payloads out of logs.
 ### The monthly review
 
 boxxy fires no schedule, so the plug-in's second feed keeps its own. Each hour it picks the calendar
-month in UTC that ended last, and delivers a `monthly-review` event with that month's counts until
-boxxy takes it. It waits a few minutes into the new month, because the alert feed files an episode's
-bug only once it has fired for a short wait. So the review of a month is delivered within the first
-hours of the next, and on a later day when the server was down on the first. A refusal is logged,
-and the next hour delivers again. A restart delivers the month again, and boxxy files nothing a
-second time under the review source's key, `alert-review/<month>`. The feed reads each count from
-one place, with the Viewer token:
+month in UTC that ended last, and tries to deliver a `monthly-review` event with that month's
+counts. It waits a few minutes into the new month, because the alert feed files an episode's bug
+only once it has fired for a short wait. After that wait, each hour's attempt delivers only when
+every count reads, and it stops once boxxy files the review. A read that fails, a refusal and a
+retry are each logged, and the next hour tries again. When the next month comes due first, the feed
+logs `alert feed: the review of <month> was never filed, and the feed moves on to a later month`. A
+restart delivers the month again, and boxxy files nothing a second time under the review source's
+key, `alert-review/<month>`. The feed reads each count from one place, with the Viewer token:
 
 | Count                                      | Where the feed reads it                                                                                                                                                                                     |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| each rule that fired, and how many times   | Grafana's state history, `/api/annotations?type=alert`, counting each change into `Alerting` from another state                                                                                             |
+| each rule that fired, and how many times   | Grafana's state history, `/api/annotations?type=alert`, counting each change into `Alerting` from a non-firing state                                                                                        |
 | each rule's folder and `acts` label        | Grafana's rule list, `/api/prometheus/grafana/api/v1/rules`                                                                                                                                                 |
 | the bugs each rule filed, and those open   | boxxy's `bug` items through `item.list`, by the alert key each is filed under, for episodes that began in the month                                                                                         |
-| each silence in force, with reason and end | Grafana's silence API, `/api/alertmanager/grafana/api/v2/silences`; the reason is the silence's comment                                                                                                     |
+| each silence in force, with reason and end | Grafana's silence API, `/api/alertmanager/grafana/api/v2/silences`, for each silence that overlapped the month and that Grafana still returns; the reason is the silence's comment                          |
 | each `owner` and `alert-path` episode      | the same state history, for a rule labelled `acts="owner"` or in the `alert-path` folder                                                                                                                    |
 | the posts to the owner's backup channel    | `grafana_alerting_notifications_total` less `grafana_alerting_notifications_failed_total` for the `discord` integration, through the Prometheus datasource `grafana.prometheusUID`, `prometheus` by default |
 
 An episode starts at a change into `Alerting` from a state that isn't firing, and `Recovering`
-counts as firing. A rule that fired from an earlier month and changed state in this one counts as
-fired, with 0 episodes. Each `agent` rule that fired gets a bug count, 0 when it filed none. A read
-of the state history takes a capped number of changes, and the event's `historyCut` says when it
-reached that many. A rule Grafana no longer holds has no folder or `acts` in the event.
-`backupPosts` is null when Prometheus holds no sent-notification counter for Discord, so a missing
-scrape never reads as 0. Grafana deletes a silence some days after it expires, so a silence that
-ended early in the month is missing from its review. When any read fails, the feed delivers nothing,
-logs `alert feed: can't count <month> for its review, which the next hour tries again: <reason>`,
-and reads again the next hour. It logs `alert feed: filed the review of <month>: <key>` for the item
+counts as firing. A rule that fired from an earlier month and changed state in this one appears in
+the review, and only the episodes that start in the month add to its count, so it may show 0. A
+silence is marked `renewed` when an earlier silence with the same matchers overlapped the month too.
+Each `agent` rule that fired gets a bug count, 0 when it filed none. A read of the state history
+takes a capped number of changes, and the event's `historyCut` says when it reached that many. A
+rule Grafana no longer holds has no folder or `acts` in the event. `backupPosts` is null when
+Prometheus holds no sent-notification counter for Discord, so a missing scrape never reads as 0.
+Grafana deletes a silence some days after it expires, so a silence that ended early in the month is
+missing from its review. When any read fails, the feed delivers nothing, logs
+`alert feed: can't count <month> for its review, which the next hour tries again: <reason>`, and
+reads again the next hour. It logs `alert feed: filed the review of <month>: <key>` for the item
 boxxy files.
 
 ## The pepys record
