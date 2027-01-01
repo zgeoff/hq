@@ -354,14 +354,14 @@ logs `alert feed: the review of <month> was never filed, and the feed moves on t
 restart delivers the month again, and boxxy files nothing a second time under the review source's
 key, `alert-review/<month>`. The feed reads each count from one place, with the Viewer token:
 
-| Count                                      | Where the feed reads it                                                                                                                                                                                     |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| each rule that fired, and how many times   | Grafana's state history, `/api/annotations?type=alert`, counting each change into `Alerting` from a non-firing state                                                                                        |
-| each rule's folder and `acts` label        | Grafana's rule list, `/api/prometheus/grafana/api/v1/rules`                                                                                                                                                 |
-| the bugs each rule filed, and those open   | boxxy's `bug` items through `item.list`, by the alert key each is filed under, for episodes that began in the month                                                                                         |
-| each silence in force, with reason and end | Grafana's silence API, `/api/alertmanager/grafana/api/v2/silences`, for each silence that overlapped the month and that Grafana still returns; the reason is the silence's comment                          |
-| each `owner` and `alert-path` episode      | the same state history, for a rule labelled `acts="owner"` or in the `alert-path` folder                                                                                                                    |
-| the posts to the owner's backup channel    | `grafana_alerting_notifications_total` less `grafana_alerting_notifications_failed_total` for the `discord` integration, through the Prometheus datasource `grafana.prometheusUID`, `prometheus` by default |
+| Count                                          | Where the feed reads it                                                                                                                                                                                     |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| each rule that fired, and how many times       | Grafana's state history, `/api/annotations?type=alert`, counting each change into `Alerting` from a non-firing state                                                                                        |
+| each rule's folder and `acts` label            | Grafana's rule list, `/api/prometheus/grafana/api/v1/rules`                                                                                                                                                 |
+| the bugs each rule filed, and those open       | boxxy's `bug` items through `item.list`, by the alert key each is filed under, for episodes that began in the month                                                                                         |
+| each silence in the month, with reason and end | Grafana's silence API, `/api/alertmanager/grafana/api/v2/silences`, for each silence that overlapped the month and that Grafana still returns; the reason is the silence's comment                          |
+| each `owner` and `alert-path` episode          | the same state history, for a rule labelled `acts="owner"` or in the `alert-path` folder                                                                                                                    |
+| the posts to the owner's backup channel        | `grafana_alerting_notifications_total` less `grafana_alerting_notifications_failed_total` for the `discord` integration, through the Prometheus datasource `grafana.prometheusUID`, `prometheus` by default |
 
 An episode starts at a change into `Alerting` from a state that isn't firing, and `Recovering`
 counts as firing. A rule that fired from an earlier month and changed state in this one appears in

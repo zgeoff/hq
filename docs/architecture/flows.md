@@ -334,11 +334,11 @@ child that holds keeps the rollout waiting, and its own hold reaches the owner.
 The `red-main` source files an urgent `bug` when any workflow fails on its default branch, on a push
 or on a schedule, in a repo the pepys feed is configured to watch, and the bug flow builds, reviews
 and merges the fix. It fires on the event `workflow-failing` of
-[the pepys feed](./plugins.md#the-pepys-feed), which delivers the failing rows of every workflow.
-The bug names `main.yml` as `Main` and `host.yml` as `Host`, and every other workflow by its file
-name, such as `nightly.yml`. pepys's change feed supplies the failures, so no repo needs a workflow
-that reports its failures, and nothing polls GitHub. A change to the rule for what to file is a
-merge here.
+[the pepys feed](./plugins.md#the-pepys-feed), which delivers the failing rows of every workflow in
+those repos. The bug names `main.yml` as `Main` and `host.yml` as `Host`, and every other workflow
+by its file name, such as `nightly.yml`. pepys's change feed supplies the failures, so no repo needs
+a workflow that reports its failures, and nothing polls GitHub. A change to the rule for what to
+file is a merge here.
 
 A break starts at the first failed run after a passing one. Each workflow of a repo has breaks of
 its own, and a push break and a scheduled break are two breaks. The source files one bug for each
