@@ -111,6 +111,9 @@ export async function readMonthCounts(
   };
 }
 
+// the UID kube-prometheus-stack gives the Prometheus datasource it provisions in Grafana
+const defaultPrometheusUID = 'prometheus';
+
 // the posts sent to the backup channel in the month, less the ones that failed, at the month's end
 function buildBackupPostsPath(config: AlertFeedConfig, month: ReviewMonth): string {
   const rangeSeconds = Math.round((month.toMs - month.fromMs) / 1000);
@@ -126,7 +129,7 @@ function buildBackupPostsPath(config: AlertFeedConfig, month: ReviewMonth): stri
     time: String(month.toMs / 1000),
   });
 
-  const uid = encodeURIComponent(config.grafana.prometheusUID);
+  const uid = encodeURIComponent(config.grafana.prometheusUID ?? defaultPrometheusUID);
 
   return `/api/datasources/proxy/uid/${uid}/api/v1/query?${params.toString()}`;
 }

@@ -36,7 +36,7 @@ function setupTest() {
   seedBoxxyToken('boxxy-feed', 'service:alert-feed');
 
   const feed = alertFeed({
-    grafana: { url: grafanaURL, token: 'grafana-viewer', prometheusUID: 'prometheus' },
+    grafana: { url: grafanaURL, token: 'grafana-viewer' },
     boxxy: { url: boxxyURL, token: 'boxxy-feed' },
     fetch,
     clock,

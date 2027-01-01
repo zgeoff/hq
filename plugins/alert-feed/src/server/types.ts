@@ -12,8 +12,8 @@ export interface AlertFeedConfig {
     readonly token: string;
 
     // the UID of the Prometheus datasource that scrapes Grafana, which the monthly review reads
-    // Grafana's sent-notification counter from
-    readonly prometheusUID: string;
+    // Grafana's sent-notification counter from; `prometheus`, kube-prometheus-stack's, when unset
+    readonly prometheusUID?: string;
   };
   readonly boxxy: {
     // the boxxy server's origin, which serves `/rpc`

@@ -38,18 +38,15 @@ restart of the feed files no second review:
 import { alertFeedPlugin, alertFiring, alertKey, monthlyReview } from '@zgeoff/boxxy-alert-feed';
 ```
 
-Add the feeds to the server install, with a Grafana Viewer service account token, the UID of the
-Prometheus datasource that scrapes Grafana, and a boxxy token whose caller is `service:alert-feed`:
+Add the feeds to the server install, with a Grafana Viewer service account token and a boxxy token
+whose caller is `service:alert-feed`. Set `grafana.prometheusUID` when the Prometheus datasource
+that scrapes Grafana has a UID other than `prometheus`:
 
 ```ts
 import { alertFeed } from '@zgeoff/boxxy-alert-feed/server';
 
 const alertFeedServer = alertFeed({
-  grafana: {
-    url: 'https://grafana.example.test',
-    token: grafanaToken,
-    prometheusUID: 'prometheus',
-  },
+  grafana: { url: 'https://grafana.example.test', token: grafanaToken },
   boxxy: { url: 'https://boxxy.example.test', token: boxxyToken },
   fetch,
   clock: systemClock,
