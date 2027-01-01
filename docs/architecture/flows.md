@@ -364,10 +364,10 @@ Keep these three choices:
   secret to the code of the branch they run on. An agent can't run a job that only main runs before
   the merge, so the run on main is the test.
 
-The workflow's path keeps two workflows that fail on one commit apart, so each gets its own bug. A
-bug filed before the path joined the key holds its break under the workflow's name, `Main` or
-`Host`, and the source files nothing for that break while such a bug is open. The source never
-closes a bug when main passes again, and nothing stops a merge while main is broken.
+The key holds the workflow's path, so two workflows that fail on one commit get a bug each. A bug
+filed before the path joined the key holds its break under the workflow's name, `Main` or `Host`,
+and the source files nothing for that break while such a bug is open. The source never closes a bug
+when main passes again, and nothing stops a merge while main is broken.
 
 The accepted risks, each with how the owner notices:
 

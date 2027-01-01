@@ -287,12 +287,13 @@ after that.
 ## The alert feed
 
 `alertFeed({ grafana, boxxy, fetch, clock, log })` gives the server two feeds: one for the event
-`alert-firing`, and [the monthly review's](#the-monthly-review) for the event `monthly-review`. Once
-a minute, counted from the start of the last read, it reads Grafana's firing alerts labelled
-`acts="agent"`, from `<grafana.url>/api/alertmanager/grafana/api/v2/alerts`, with `active=true`,
-`silenced=true` and `inhibited=true`, and a Viewer service account token. Grafana gives a silenced
-or inhibited alert the state `suppressed`. The feed delivers no suppressed alert, and keeps its item
-open, so a silence never reads as a clear.
+`alert-firing`, and one for the event `monthly-review`, which
+[the monthly review](#the-monthly-review) describes. Once a minute, counted from the start of the
+last read, the alert-firing feed reads Grafana's firing alerts labelled `acts="agent"`, from
+`<grafana.url>/api/alertmanager/grafana/api/v2/alerts`, with `active=true`, `silenced=true` and
+`inhibited=true`, and a Viewer service account token. Grafana gives a silenced or inhibited alert
+the state `suppressed`. The feed delivers no suppressed alert, and keeps its item open, so a silence
+never reads as a clear.
 
 The feed keys each alert episode `alert/<alertname>/<fingerprint>/<startsAt>`, with the name
 URI-encoded, and delivers an alert only once it has fired for a short wait, so a blip files nothing.
@@ -344,11 +345,11 @@ The feed keeps payloads out of logs.
 ### The monthly review
 
 boxxy fires no schedule, so the plug-in's second feed keeps its own. Each hour it picks the calendar
-month in UTC that ended last, and delivers a `monthly-review` event with that month's counts, once
+month in UTC that ended last, and delivers a `monthly-review` event with that month's counts until
 boxxy takes or refuses it. So the review of a month is delivered within the first hour of the next,
 and on a later day when the server was down on the first. A restart delivers the month again, and
-the review source's key, `alert-review/<month>`, files nothing twice. The feed reads each count from
-one place, with the Viewer token:
+boxxy files nothing a second time under the review source's key, `alert-review/<month>`. The feed
+reads each count from one place, with the Viewer token:
 
 | Count                                      | Where the feed reads it                                                                                                                                                                                     |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -491,7 +492,7 @@ The alert feed's tests read a Grafana stand-in from
 `@zgeoff/boxxy-alert-feed/test-utils/boxxy-server-handlers`, which serves boxxy's own RPC contract.
 The Grafana stand-in also serves the state history, the rule list, the silences and the Prometheus
 query of the backup channel's posts. The alert-firing and alert-review sources' tests run the real
-feeds against both, and pass a fake clock.
+feeds against both stand-ins, and pass a fake clock.
 
 The pepys feed's tests read a local stand-in of pepys's change feed, which speaks its redirect,
 pages, server-sent events, keep-alive and closed streams. The feed's rows and its choice of what to
