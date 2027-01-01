@@ -43,3 +43,19 @@ test('it gives keys that differ only in their punctuation a branch each', () => 
 
   expect(new Set(keys.map((key) => buildBranchName(key))).size).toBe(keys.length);
 });
+
+test('it bounds the branch of a long key with a hash of the whole key, the same on each call', async () => {
+  const workflow = `.github/workflows/${'maintenance-'.repeat(12)}checks.yml`;
+  const key = `red-main/zgeoff/hq/${workflow}/schedule/2026-12-19T08:30:00.000Z/50103693619/1`;
+  const other = key.replace('/1', '/2');
+  const branch = buildBranchName(key);
+
+  const checked = await $`git check-ref-format --branch ${branch}`.quiet().nothrow();
+
+  expect({
+    length: branch.split('/').at(-1)?.length,
+    again: buildBranchName(key),
+    other: buildBranchName(other) === branch,
+    checked: checked.exitCode,
+  }).toStrictEqual({ length: 200, again: branch, other: false, checked: 0 });
+});

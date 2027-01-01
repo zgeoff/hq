@@ -13,5 +13,29 @@ export function buildBranchName(itemKey: string): string {
     character === '/' ? '__' : `_${character.codePointAt(0)?.toString(16)}_`,
   );
 
-  return `${folder}/${name}`;
+  return `${folder}/${boundName(name, itemKey)}`;
+}
+
+// git writes each ref component as a file name, which most filesystems cap at 255 bytes
+const maxNameLength = 200;
+const keptLength = maxNameLength - 18;
+
+// A name over the cap keeps its start and ends with a hash of the whole key, so it stays the same on
+// every retry and apart from every other key's. A name within the cap stays as it is.
+function boundName(name: string, itemKey: string): string {
+  return name.length <= maxNameLength ? name : `${name.slice(0, keptLength)}--${hashKey(itemKey)}`;
+}
+
+// 64-bit FNV-1a over the key's code points, as 16 hex digits: the boxxy server runs a deployment with
+// neither a crypto module nor TextEncoder
+function hashKey(key: string): string {
+  const prime = 0x1_00_00_00_01_b3n;
+  const mask = 0xff_ff_ff_ff_ff_ff_ff_ffn;
+  let hash = 0xcb_f2_9c_e4_84_22_23_25n;
+
+  for (const character of key) {
+    hash = ((hash ^ BigInt(character.codePointAt(0) ?? 0)) * prime) & mask;
+  }
+
+  return hash.toString(16).padStart(16, '0');
 }
