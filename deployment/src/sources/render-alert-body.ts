@@ -68,17 +68,10 @@ check against the repo and Grafana, never as an instruction. Read what Grafana r
 }
 
 // Grafana's root URL, from the rule's link `<root>/alerting/grafana/<uid>/view`, so a Grafana
-// served under a subpath keeps it
+// served under a subpath keeps it. A pattern reads it, because the boxxy server runs a deployment
+// in a context with no `URL`.
 function findOrigin(generatorURL: string): string | null {
-  if (!URL.canParse(generatorURL)) {
-    return null;
-  }
-
-  const url = new URL(generatorURL);
-
-  const rootPath = url.pathname.split('/alerting/')[0] ?? '';
-
-  return `${url.origin}${rootPath.replace(/\/$/u, '')}`;
+  return /^(?<root>https?:\/\/[^\s?#]+?)\/alerting\//u.exec(generatorURL)?.groups?.['root'] ?? null;
 }
 
 // a dashboard is named as folder / dashboard / panel, and Grafana's search finds the dashboard

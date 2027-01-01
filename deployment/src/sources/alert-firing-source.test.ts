@@ -21,6 +21,7 @@ import { waitFor } from '@zgeoff/testing';
 import { createFakeClock } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';
 import { bug } from '../item-types/bug.ts';
+import { fireBuiltSource } from '../test-utils/fire-built-source.ts';
 import { alertFiringSource } from './alert-firing-source.ts';
 import { renderAlertBody } from './render-alert-body.ts';
 
@@ -409,4 +410,51 @@ test('it files nothing new for an alert name while 3 of its items are open', asy
     'alert/PodCrashLooping/bbbb/2026-12-20T04:00:00.000Z',
     'alert/PodCrashLooping/cccc/2026-12-20T04:00:00.000Z',
   ]);
+});
+
+test("it files an alert's bug when the boxxy server's own loader runs the built deployment", async () => {
+  const fired = await fireBuiltSource({
+    source: 'alert-firing',
+    at: '2026-12-20T04:12:00.000Z',
+    live: [],
+    payload: {
+      alertname: 'DiskFilling',
+      fingerprint: '0f1e2d3c4b5a6978',
+      startsAt: '2026-12-20T04:00:00.000Z',
+      repo: 'zgeoff/cloud',
+      summary: '/var is 91% full',
+      impact: 'Writes fail once the disk is full.',
+      firstStep: 'Find what grew.',
+      dashboard: 'Host / Disks / Use',
+      logQuery: '{job="journal"}',
+      clears: 'The disk is under 85% full.',
+      target: 'every disk stays under 85% full',
+      labels: { alertname: 'DiskFilling' },
+      generatorURL: 'https://grafana.example.test/alerting/grafana/diskfilling/view',
+    },
+  });
+
+  expect(fired).toStrictEqual({
+    kind: 'fired',
+    result: {
+      ok: true,
+      value: [
+        {
+          key: 'alert/DiskFilling/0f1e2d3c4b5a6978/2026-12-20T04:00:00.000Z',
+          type: 'bug',
+          title: 'DiskFilling: /var is 91% full',
+          body: expect.stringContaining(
+            '[Host / Disks / Use](https://grafana.example.test/dashboards?query=Disks)',
+          ),
+          fields: {
+            repo: 'zgeoff/cloud',
+            acceptance: [
+              'The pull request fixes the cause of the alert, and shows the proof that it does.',
+            ],
+            alert: 'DiskFilling',
+          },
+        },
+      ],
+    },
+  });
 });
