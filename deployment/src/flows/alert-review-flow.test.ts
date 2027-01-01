@@ -122,7 +122,7 @@ test('it keeps waiting and files nothing on a blank answer', async () => {
 
 test('it refuses a blank answer at the schema boxxy checks each message against', () => {
   expect({
-    blank: alertReviewFlow.receives.answer.safeParse({ answer: '   ' }).success,
-    counted: alertReviewFlow.receives.answer.safeParse({ answer: '0' }).success,
+    blank: alertReviewFlow.receives?.answer.safeParse({ answer: '   ' }).success,
+    counted: alertReviewFlow.receives?.answer.safeParse({ answer: '0' }).success,
   }).toStrictEqual({ blank: false, counted: true });
 });
