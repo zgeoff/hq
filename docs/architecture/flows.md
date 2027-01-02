@@ -259,8 +259,10 @@ the `disko.nix` disk layouts of the OVH and home servers, the files that unlock 
 datasets, the cluster disk's size and the files that grow it, and the helpers that create a
 namespace and the cluster provider. A change to a host's `configuration.nix` needs no go-ahead, even
 when it opens a port on the home network. Disk scripts that a person runs by hand in a reinstall
-need none either, because a merge never runs them. The check reads a path without its repo, so a
-file at the same path in another repo needs the go-ahead as well.
+need none either, because a merge never runs them. The file of zgeoff/vers that declares the live
+game's database is owner-held as well, because it protects the database from deletion. The check
+reads a path without its repo, so a file at the same path in another repo needs the go-ahead as
+well.
 
 The flow sends `goAheadNeeded` with the pull request, the head and the changed owner-held paths, and
 waits for a `goAhead` message. The list of paths is empty when no listed path is owner-held and the
