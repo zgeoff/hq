@@ -36,12 +36,12 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: zgeoff/tools/.github/workflows/pick-tests.yml@2dc19cea3464c086e9b7b895a9f7c688b1d84cd2 # main
+    uses: zgeoff/tools/.github/workflows/pick-tests.yml@f2c1ff818c16eb94153829070d0aff9115be03ae # main
     with:
       only: ${{ inputs.tests }}
 
   checks:
-    uses: zgeoff/tools/.github/workflows/checks.yml@2dc19cea3464c086e9b7b895a9f7c688b1d84cd2 # main
+    uses: zgeoff/tools/.github/workflows/checks.yml@f2c1ff818c16eb94153829070d0aff9115be03ae # main
 
   # Packs each public plug-in with no credential, so a package's own scripts never share a runner
   # with a token that can publish. The publish job sends these tarballs after it checks their
@@ -139,7 +139,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: zgeoff/tools/.github/workflows/release-please.yml@2dc19cea3464c086e9b7b895a9f7c688b1d84cd2 # main
+    uses: zgeoff/tools/.github/workflows/release-please.yml@f2c1ff818c16eb94153829070d0aff9115be03ae # main
     with:
       app-id: ${{ vars.RELEASE_APP_ID }}
       # below 1.0 a breaking change is a minor bump, so no release has to hold several
@@ -163,7 +163,7 @@ jobs:
       contents: read
       # npm's trusted publishing takes the job's OIDC token
       id-token: write
-    uses: zgeoff/tools/.github/workflows/npm-publish.yml@2dc19cea3464c086e9b7b895a9f7c688b1d84cd2 # main
+    uses: zgeoff/tools/.github/workflows/npm-publish.yml@f2c1ff818c16eb94153829070d0aff9115be03ae # main
     with:
       artifact: npm-tarballs
       packed: ${{ needs.pack.outputs.packed }}
