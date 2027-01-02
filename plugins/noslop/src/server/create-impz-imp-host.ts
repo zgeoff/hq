@@ -6,6 +6,7 @@ import {
   readErrorStatus,
   waitForOperation,
 } from '@impz/client';
+import type { Changed, ImpClient } from '@impz/client';
 import { ignoreRejection, isRecord } from '@zgeoff/std';
 import type { Clock } from '@zgeoff/std';
 import type { ImpCall, ImpHost, ImpProcess } from './types.ts';
@@ -72,7 +73,7 @@ export function createImpzImpHost(
 
     createImp: (spec) =>
       runCall(async (signal) => {
-        const operation = await client.imps.create(
+        const created = await client.imps.create(
           {
             name: spec.name,
             project: spec.project,
@@ -85,7 +86,7 @@ export function createImpzImpHost(
           { signal },
         );
 
-        await waitForOperation(client, operation.id, { signal });
+        await waitForChange(client, created, signal);
 
         return null;
       }, createLimitMs),
@@ -153,7 +154,12 @@ export function createImpzImpHost(
     removeImp: (imp, id) =>
       runCall(async (signal) => {
         try {
-          await client.imps.remove({ name: imp, ...(id !== undefined && { id }) }, { signal });
+          const removed = await client.imps.remove(
+            { name: imp, ...(id !== undefined && { id }) },
+            { signal },
+          );
+
+          await waitForChange(client, removed, signal);
         } catch (error) {
           if (readErrorCode(error) !== 'NOT_FOUND' && !isReplacedImp(error)) {
             throw error;
@@ -173,11 +179,15 @@ class ImpSilenceError extends Error {
   }
 }
 
-// impd out of room, and an exec that lost impd
+// impd out of room or not ready for the work, and an exec that lost impd. A failed operation carries
+// its code alone, with no HTTP status.
 const unavailableCodes: ReadonlySet<string> = new Set([
   'RAM_BUDGET_EXCEEDED',
   'DISK_FULL',
   'SERVICE_UNAVAILABLE',
+  'POLICY_NOT_IN_FORCE',
+  'HOST_NEEDS_REBOOT',
+  'HOOK_SILENT',
   'UNREACHABLE',
   'RESTARTING',
   'CONNECTION_CLOSED',
@@ -203,6 +213,18 @@ function readImpFailure(error: unknown): ImpCall<never> {
 
 function readErrorCode(error: unknown): string | undefined {
   return isRecord(error) && typeof error['code'] === 'string' ? error['code'] : undefined;
+}
+
+// impd answers a change once it has stored the work, and goes on with it. A change with no operation
+// had nothing left to do.
+async function waitForChange(
+  client: ImpClient,
+  changed: Changed<unknown>,
+  signal: AbortSignal,
+): Promise<void> {
+  if (changed.operationID !== null) {
+    await waitForOperation(client, changed.operationID, { signal });
+  }
 }
 
 // impd's refusal to remove an imp by an ID that its name no longer has

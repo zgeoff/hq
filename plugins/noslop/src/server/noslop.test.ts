@@ -1,5 +1,5 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import { TEST_TOKEN, startTestImpd } from '@impz/testing';
+import { TEST_TOKEN, createReadyImp, startTestImpd } from '@impz/testing';
 import type { TestExec } from '@impz/testing';
 import { waitFor } from '@zgeoff/testing';
 import { createFakeClock } from '@zgeoff/testing/clock';
@@ -69,7 +69,7 @@ async function setupTest() {
   await impd.client.secrets.add({
     kind: 'github-app',
     name: 'gh-read',
-    githubApp: { clientId: 'Iv1.reader', permissions: { contents: 'read' } },
+    githubApp: { clientID: 'Iv1.reader', permissions: { contents: 'read' } },
     value: `-----BEGIN PRIVATE KEY-----\n${der.toString('base64')}\n-----END PRIVATE KEY-----\n`,
   });
 
@@ -77,7 +77,7 @@ async function setupTest() {
     kind: 'oauth',
     name: 'codex-login',
     rules: [{ host: 'chatgpt.com', header: 'authorization', scheme: 'bearer' }],
-    oauth: { tokenUrl: 'https://auth.example.com/token', clientId: 'codex' },
+    oauth: { tokenUrl: 'https://auth.example.com/token', clientID: 'codex' },
     value: 'refresh-0',
   });
 
@@ -273,23 +273,68 @@ test('it ends the command of a stopped attempt, and removes its imp through impd
   expect({ imps, calls: ctx.spawn.calls }).toStrictEqual({ imps: [], calls: [] });
 });
 
+test.each([
+  ['POLICY_NOT_IN_FORCE', 'not-now'],
+  ['CREATE_FAILED', 'other'],
+] as const)('it refuses an attempt whose create ends in %s as %s', async (code, cause) => {
+  const ctx = await setupTest();
+
+  ctx.impd.fail('operations/wait', {
+    status: 200,
+    body: {
+      json: { id: 'op-1', state: 'failed', revision: 1, steps: [], error: { code, message: '' } },
+    },
+  });
+
+  const outcome = await ctx.port.start(buildMockReviewStart());
+
+  expect(outcome).toMatchObject({ kind: 'refused', cause });
+});
+
+test('it answers a removal only once impd has ended it', async () => {
+  const ctx = await setupTest();
+
+  const host = createImpzImpHost(
+    { url: ctx.impd.url, token: TEST_TOKEN },
+    { clock: ctx.clock, fetch },
+  );
+
+  await createReadyImp(ctx.impd.client, { name: 'rv-1', project: 'reviews', image: 'reviewer' });
+
+  const countWaits = () =>
+    ctx.impd.calls.filter((call) => call.procedure === 'operations/wait').length;
+
+  const waitsBefore = countWaits();
+
+  ctx.impd.stall('operations/wait');
+
+  const removing = host.removeImp('reviews/rv-1');
+
+  await waitFor(() => {
+    invariant(countWaits() > waitsBefore, 'the removal is not waited for');
+  });
+
+  ctx.clock.advance(30_000);
+
+  const removal = await removing;
+
+  expect(removal).toMatchObject({ kind: 'unavailable' });
+});
+
 test('it sweeps the reviews project only', async () => {
   const ctx = await setupTest();
 
-  const left = await ctx.impd.client.imps.create({
+  await createReadyImp(ctx.impd.client, {
     name: 'rv-left',
     project: 'reviews',
     image: 'reviewer',
   });
 
-  const kept = await ctx.impd.client.imps.create({
+  await createReadyImp(ctx.impd.client, {
     name: 'web',
     project: 'shop',
     image: 'reviewer',
   });
-
-  await ctx.impd.client.operations.wait({ id: left.id });
-  await ctx.impd.client.operations.wait({ id: kept.id });
 
   ctx.clock.advance(10 * 60 * 1000);
 
@@ -333,13 +378,11 @@ test('it ends a review that prints more than 5 MiB, and removes its imp through 
 test('it starts an attempt whose imp an earlier process left in impd', async () => {
   const ctx = await setupTest();
 
-  const left = await ctx.impd.client.imps.create({
+  await createReadyImp(ctx.impd.client, {
     name: buildImpName('attempt-1'),
     project: 'reviews',
     image: 'reviewer',
   });
-
-  await ctx.impd.client.operations.wait({ id: left.id });
 
   const outcome = await ctx.port.start(buildMockReviewStart());
 
@@ -354,13 +397,11 @@ test('it counts an imp that another has replaced as removed, and keeps the other
     { clock: ctx.clock, fetch },
   );
 
-  const created = await ctx.impd.client.imps.create({
+  await createReadyImp(ctx.impd.client, {
     name: 'rv-1',
     project: 'reviews',
     image: 'reviewer',
   });
-
-  await ctx.impd.client.operations.wait({ id: created.id });
 
   const removal = await host.removeImp('reviews/rv-1', '00000000-0000-4000-8000-000000000000');
   const imps = await ctx.impd.client.imps.list();
