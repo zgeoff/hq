@@ -261,8 +261,7 @@ namespace and the cluster provider. A change to a host's `configuration.nix` nee
 when it opens a port on the home network. Disk scripts that a person runs by hand in a reinstall
 need none either, because a merge never runs them. The file of zgeoff/vers that declares the live
 game's database is owner-held as well, because it protects the database from deletion. The check
-reads a path without its repo, so a file at the same path in another repo needs the go-ahead as
-well.
+ignores the repo, so the same path in another repo needs the go-ahead too.
 
 The flow sends `goAheadNeeded` with the pull request, the head and the changed owner-held paths, and
 waits for a `goAhead` message. The list of paths is empty when no listed path is owner-held and the
