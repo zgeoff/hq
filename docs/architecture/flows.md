@@ -7,11 +7,12 @@ the owner, and a `feature` runs the design step first. A pull request gets one f
 later reviews only re-check the open findings, except where
 [the rounds of a build](#the-rounds-of-a-build) call for a review of what changed since. When the
 rounds run out, the flow asks the owner for [a ruling](#the-ruling), and when a build ends
-`blocked`, it asks him [what the builder does next](#a-blocked-build). A `design` or an
-`investigation` ends with its design and builds nothing. A `rollout` files one item per repo and
-reports once they have all ended. A source files an `idea` when a repo's main breaks, triage files a
-`bug` only for a real break, and that bug [merges a fix or ends](#the-unresolved-end) without asking
-the owner. Most items end silently.
+`blocked`, it asks him [what the builder does next](#a-blocked-build).
+
+A `design` or an `investigation` ends with its design and builds nothing. A `rollout` files one item
+per repo and reports once they have all ended. A source files an `idea` when a repo's main breaks,
+triage files a `bug` only for a real break, and that bug [merges a fix or ends](#the-unresolved-end)
+without asking the owner. Most items end silently.
 
 The owner hears of an item only through a report or a hold, and every flow binds both to
 `@boxxy/reporter-jsonl`, so each one lands as a line in that reporter's file. He reads the file, and
@@ -367,6 +368,7 @@ triage prompt holds none of them. Triage only looks. It ends the break's idea in
 
 - `declined`, when the failed jobs have passed in a newer run, or when a merged pull request or a
   person's open one already fixes the break. It names that pull request when there is one.
+- `duplicate`, when the break repeats another item.
 - `split` with one part, when the cause is in another managed repo.
 - `needs-owner`, when no code change can fix the break, such as an expired credential or a provider
   outage.
@@ -380,12 +382,12 @@ the cause or reverting the commit, whichever is sooner. It does not tell the age
 job and stop. When the build agents have an open pull request that fixes the break, the section
 tells the agent to take it over and open no other, so a later bug can land an earlier bug's work.
 
-Keep these three choices:
+Keep these choices:
 
 - A bug merges a fix or [ends](#the-unresolved-end), and never checks whether main recovered. When
-  main still fails, a later failed run gets a new look. boxxy merges the fix itself in the repos
-  that its merge job may write to. The server install passes that same list of repos to the feed, so
-  the source files nothing for a repo that boxxy can't merge in.
+  main still fails, the source files a new idea for a later failed run. boxxy merges the fix itself
+  in the repos that its merge job may write to. The server install passes that same list of repos to
+  the feed, so the source files nothing for a repo that boxxy can't merge in.
 - The agent chooses between a fix, a revert and a repair of a flaky test. No check holds back a fix
   that weakens a test. The owner audits the work afterwards.
 - The GitHub roles of triage and of the build agents can't start, rerun or cancel a run, because
@@ -403,10 +405,10 @@ The accepted risks, each with how the owner notices:
   owner sees them all in boxxy, and a closed idea never comes back for the same run.
 - A real break costs one short triage session before its fix starts. The owner sees it in boxxy.
 - A fix in another repo is triaged twice, once in each repo. The owner sees the cost in boxxy.
-- While main stays red with a person's open fix, each new failed run can cost one more look. The
-  same holds while triage ends a break as a duplicate of an open item. The owner sees the looks in
-  boxxy.
-- Triage can decline a real break by mistake. The next failed run files a new look, and main stays
+- While main stays red with a person's open fix, each new failed run can cost one more triage
+  session. The same holds while triage ends a break as a duplicate of an open item. The owner sees
+  the sessions in boxxy.
+- Triage can decline a real break by mistake. The next failed run files a new idea, and main stays
   red until then. The owner sees the red main on GitHub.
 - A question to the owner can outlive the break it asks about. He sees the question and closes the
   item. A later break has a new key, so the old question doesn't block it.

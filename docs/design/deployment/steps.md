@@ -73,8 +73,9 @@ export const build = defineStep({
 The other agent steps, each with its input and then its outcomes. Every outcome carries `friction`.
 
 - **`triage`** takes the repo, the repos boxxy manages, the title, the body, the design mode and
-  the answer to an earlier question. It ends `accepted` (item type, design mode, body, acceptance, the items it waits for,
-  and whether it's urgent when the request asks), `duplicate` (of, adds), `declined` (reason, and the pull request or none), `needs-owner` (question) or `split` (parts as
+  the answer to an earlier question. It ends `accepted` (item type, design mode, body, acceptance,
+  the items it waits for, and whether it's urgent when the request asks), `duplicate` (of, adds),
+  `declined` (reason, and the pull request or none), `needs-owner` (question) or `split` (parts as
   open items, each naming a managed repo or this one).
 - **`design`** takes the repo, the title, the body and the acceptance. It ends `designed` (text,
   location, acceptance, risks, parts filed ready to build, follow-ups), `blocked` (reason) or
@@ -93,7 +94,9 @@ These steps are built. `review` comes with `@zgeoff/boxxy-noslop`, `changed-path
 
 ### The recipes
 
-Each agent recipe runs on [the atc worker](../../architecture/atc.md#the-atc-worker). A recipe's settings name its atc agent entry and target, its model and effort, its prompt, and its skills from the pinned skills source.
+Each agent recipe runs on [the atc worker](../../architecture/atc.md#the-atc-worker). In each
+recipe's settings, name its atc agent entry and target, its model and effort, its prompt, and its
+skills from the pinned skills source.
 
 | Recipe             | Step            | Worker | Model        | Attempts | Timeout |
 | ------------------ | --------------- | ------ | ------------ | -------- | ------- |
@@ -120,8 +123,8 @@ and add `ecosystem` to the triage, design, plan and investigation recipes.
 
 - A prompt is a file in `prompts/` that an agent recipe's `prompt` setting names through
   `deploymentFile()`. The version stores it by content hash.
-- The prompt's template reads the step's input fields by name, such as `{{ title }}` and
-  `{{ findings }}`, and nothing else.
+- The prompt's template reads the step's input as JSON through `{{ input }}`, and the item's repo
+  through `{{ repo }}`, and nothing else.
 - The prompt ends by naming the outcomes the agent may return. The agent returns one as structured
   output, which the step's schemas check.
 - The prompt says nothing about tries. On a try, the worker adds the try's branch rule after the
@@ -129,11 +132,11 @@ and add `ecosystem` to the triage, design, plan and investigation recipes.
 
 ### Where each prompt goes
 
-Start each recipe's prompt from the prompt in `prompts/` that the table names, and make three
-changes in every one. Read the step's input fields in place of the old template variables; drop
-`item_ref` and `attempt_id`, which have no input field, and fold the old `outcome` line into `body`.
-End with the step's outcome as structured output in place of the close-out. Drop every
-`boxxy attempt close-out` and `boxxy attempt evidence` line.
+Start each recipe's prompt from the prompt in `prompts/` that the table names, and make these
+changes in every one. Read the step's input through `{{ input }}` in place of the old template
+variables, and keep `{{ repo }}`. Drop `item_ref` and `attempt_id`, which have no input field, and
+fold the old `outcome` line into `body`. End with the step's outcome as structured output in place
+of the close-out. Drop every `boxxy attempt close-out` and `boxxy attempt evidence` line.
 
 | Prompt                                      | Step and recipe              | What else changes                                                                                                    |
 | ------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -234,14 +237,14 @@ Every prompt, every part and every skill a recipe loads agrees with these rules.
 
 - An agent ends its attempt with its outcome as structured output, parsed by the step's schemas.
   No prompt tells an agent to call boxxy to finish or to record evidence.
-- Triage's `accepted` names an item type that builds only from this list: bug, feature,
-  improvement, chore, refactor, perf, hillclimb, design and investigation.
+- Triage's `accepted` names only one of these item types: bug, feature, improvement, chore,
+  refactor, perf, hillclimb, design and investigation.
 - A review counts only for the head it names, which a push can make newer than the requested one.
   The flow never sends a build the findings of another head, and puts the head a pass names in the
   merge's `heads`, where the merge refuses one that isn't current.
 - The first review of a pull request is a full review. Each later round checks only the answers to
-  the open findings, except a round that builds changes the owner asked for, which gets a review of
-  what changed since the last review that wasn't a re-check.
+  the open findings, except in the cases that
+  [the rounds of a build](../../architecture/flows.md#the-rounds-of-a-build) lists.
 - `changed-paths` ends `listed` with `truncated: true` when GitHub cuts the list short, and the flow
   then treats the change as touching an owner-held path.
 
