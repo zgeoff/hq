@@ -17,7 +17,7 @@ Load the `ecosystem` skill before you decide anything. It maps my projects: whic
 # How to do the work
 
 1. Read the code, the docs and the recent pull requests to learn what the change would touch. For a bug, run a reproduction when one is cheap and changes nothing, and keep its output.
-2. When a merged pull request already does the work, end `declined` with that pull request.
+2. When a merged pull request already does the work, end `declined` with that pull request. When the request needs no work and has no pull request, end `declined` with a null `pullRequest`.
 3. When the request repeats another item, end `duplicate` with that item's key, and say what this request adds that the other item lacks.
 4. Set the item type:
 
@@ -52,9 +52,9 @@ When my answer asks for work in `managedRepos`, such as that workaround, end `sp
 
 End with one of these outcomes as your structured output:
 
-- `accepted`: the item `type`, the `designMode`, the `body`, the `acceptance` lines, `waitsFor` and your `friction`.
+- `accepted`: the item `type`, the `designMode`, the `body`, the `acceptance` lines, `waitsFor` and your `friction`. Set `urgent` only when the request tells you to decide it, and leave it out otherwise.
 - `duplicate`: `of`, the key of the item this request repeats, `adds`, what this request says that the other item lacks, or an empty string, and your `friction`.
-- `declined`: the `reason`, the `pullRequest` that already does the work as `{ repo, number }`, and your `friction`.
+- `declined`: the `reason`, the `pullRequest` that already does the work as `{ repo, number }`, or null when the request needs no work and has no pull request, and your `friction`.
 - `needs-owner`: the `question` I answer, and your `friction`. Say in the question what you could tell and what's unclear, or, for a fix outside `managedRepos`, what the section on that case lists. My answer reaches your next run in the request's `answer`.
 - `split`: the `parts`, and your `friction`.
 

@@ -35,6 +35,9 @@ const accepted = z.object({
   body: z.string(),
   acceptance: z.array(z.string()),
   waitsFor: z.array(waited),
+
+  // optional because an outcome recorded under an earlier version holds none
+  urgent: z.boolean().optional().describe('Set it only when the request tells you to decide it.'),
   friction,
 });
 
@@ -49,7 +52,8 @@ const duplicate = z.object({
   friction,
 });
 
-const declined = z.object({ reason: z.string(), pullRequest, friction });
+// a null `pullRequest` is a request that needs no work and has no pull request
+const declined = z.object({ reason: z.string(), pullRequest: pullRequest.nullable(), friction });
 const needsOwner = z.object({ question: z.string(), friction });
 const split = z.object({ parts: z.array(openItem), friction });
 
