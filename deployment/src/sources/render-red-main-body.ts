@@ -33,9 +33,9 @@ workflow last passed.
 
 End with the first of these that fits:
 
-- \`declined\` with a null \`pullRequest\`, when the jobs that failed have passed in a newer run.
-- \`declined\`, naming the pull request, when a merged pull request or a person's open one already fixes
-  the break.
+- \`declined\`, when the jobs that failed have passed in a newer run, or when a merged pull request or a
+  person's open one already fixes the break. Name the pull request that fixes it when there is one,
+  and give a null \`pullRequest\` when there is none.
 - \`accepted\` as a \`bug\`, when an open pull request by the \`zgeoff-agents\` app fixes the break, so the
   builder takes that one over.
 - \`split\` with one part in that repo, when the cause is in another repo in \`managedRepos\`.
@@ -48,7 +48,8 @@ otherwise, such as for one flaky test.
 
 Keep the break's instructions in what you file. A \`bug\` keeps the links above and the whole of "For
 the builder" in its body, and the acceptance line in its acceptance criteria. A part of a \`split\`
-keeps all of these in its body, with the cause.
+keeps all of these in its body, with the cause and the paragraph above on \`urgent\`, so that its own
+triage sets it too.
 
 ## For the builder
 

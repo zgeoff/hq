@@ -591,3 +591,50 @@ test.each([
 
   expect(evaluation.verdict).toStrictEqual(verdict);
 });
+
+test('it ends a red-main idea as unresolved when triage has no attempts left', async () => {
+  const item = {
+    key: 'red-main/example/notes/Main/push/2026-12-19T08:30:00.000Z/501/1',
+    type: 'idea',
+    title: 'Main is failing in example/notes',
+    body: 'Main failed on push.',
+    fields: { repo: 'example/notes', urgent: true, endsUnresolved: true },
+  };
+
+  const history = buildHistory(ideaFlow)
+    .failed('triage', 'triage/1', 'timed-out')
+    .failed('triage', 'triage/1', 'timed-out');
+
+  const evaluation = await evaluate({ flow: ideaFlow, item, history });
+
+  expect({ verdict: evaluation.verdict, awaits: evaluation.awaits }).toStrictEqual({
+    verdict: {
+      kind: 'end',
+      reason: 'unresolved',
+      value: { cause: 'budget used up: triage/1' },
+    },
+    awaits: [],
+  });
+});
+
+test('it holds a plain idea when triage has no attempts left', async () => {
+  const item = {
+    key: 'idea/empty-titles',
+    type: 'idea',
+    title: 'Refuse empty note titles',
+    body: 'Saving a note with an empty title stores it with no title.',
+    fields: { repo: 'example/notes' },
+  };
+
+  const history = buildHistory(ideaFlow)
+    .failed('triage', 'triage/1', 'timed-out')
+    .failed('triage', 'triage/1', 'timed-out');
+
+  const evaluation = await evaluate({ flow: ideaFlow, item, history });
+
+  expect(evaluation.verdict).toStrictEqual({
+    kind: 'hold',
+    reason: 'attempts used up',
+    key: 'triage/1',
+  });
+});

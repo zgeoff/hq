@@ -192,10 +192,12 @@ The flow leaves the pull request open and applies no message. `boxxy item get <i
 returns why the bug ended, with the last pull request a build named and the findings still open on
 it.
 
-boxxy itself can still hold the bug, such as when it can't evaluate the flow or when the server has
-no plug-in for a step's worker. It can hold the break's idea too, such as when triage uses up its
-attempts. A held idea, or a held bug under it, blocks another idea for its break until someone
-closes it or fixes the cause.
+The break's idea ends `unresolved` too, when triage uses up its attempts or its run is cancelled.
+Its result holds the cause.
+
+boxxy itself can still hold the bug or the idea, such as when it can't evaluate the flow or when the
+server has no plug-in for a step's worker. A held idea, or a held bug under it, blocks another idea
+for its break until someone closes it or fixes the cause.
 
 ## The feature's design
 
@@ -364,7 +366,7 @@ instructions that only a broken main needs, one section for triage and one for t
 triage prompt holds none of them. Triage only looks. It ends the break's idea in one of these ways:
 
 - `declined`, when the failed jobs have passed in a newer run, or when a merged pull request or a
-  person's open one already fixes the break.
+  person's open one already fixes the break. It names that pull request when there is one.
 - `split` with one part, when the cause is in another managed repo.
 - `needs-owner`, when no code change can fix the break, such as an expired credential or a provider
   outage.
@@ -372,11 +374,11 @@ triage prompt holds none of them. Triage only looks. It ends the break's idea in
   fixes the break, so the builder takes that one over.
 
 Triage also says whether the bug is urgent: it is when the break blocks deploys or merges, and it is
-not for a failure such as one flaky test. The builder's section tells the agent to get main passing
-again by fixing the cause or reverting the commit, whichever is sooner. It does not tell the agent
-to rerun a flaky job and stop. When the build agents have an open pull request that fixes the break,
-the section tells the agent to take it over and open no other, so a later bug can land an earlier
-bug's work.
+not for a failure such as one flaky test. A split part carries the same rule, so the triage in the
+other repo decides it too. The builder's section tells the agent to get main passing again by fixing
+the cause or reverting the commit, whichever is sooner. It does not tell the agent to rerun a flaky
+job and stop. When the build agents have an open pull request that fixes the break, the section
+tells the agent to take it over and open no other, so a later bug can land an earlier bug's work.
 
 Keep these three choices:
 

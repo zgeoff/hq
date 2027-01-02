@@ -5,6 +5,7 @@ import { managedRepos } from '../policy/constants.ts';
 import { triageV4 } from '../recipes/triage-v4.ts';
 import { triage } from '../steps/triage.ts';
 import { toJsonl } from './constants.ts';
+import { describeDeadRun } from './describe-dead-run.ts';
 import { ideaInput } from './idea-input.ts';
 import { readSteeringMessage } from './read-steering-message.ts';
 
@@ -24,8 +25,10 @@ export const ideaFlow = defineFlow({
     let answer: string | null = null;
 
     for (let round = 1; ; round += 1) {
-      const triaged = await steps.triage.start(
-        `triage/${round}`,
+      const key = `triage/${round}`;
+
+      const run = steps.triage.start(
+        key,
         {
           repo: item.fields.repo,
           managedRepos: [...managedRepos],
@@ -36,6 +39,15 @@ export const ideaFlow = defineFlow({
         },
         { continues: round > 1 ? `triage/${round - 1}` : null },
       );
+
+      // a held idea stays live, so its source would file nothing more for the same break
+      const dead = item.fields.endsUnresolved ? describeDeadRun(run.state(), key) : null;
+
+      if (dead !== null) {
+        return end('unresolved', { cause: dead });
+      }
+
+      const triaged = await run;
 
       if (triaged.outcome !== 'needs-owner') {
         return fileTriaged(item, triaged, tools);
