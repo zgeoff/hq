@@ -161,7 +161,7 @@ export function createImpzImpHost(
 
           await waitForChange(client, removed, signal);
         } catch (error) {
-          if (readErrorCode(error) !== 'NOT_FOUND' && !isReplacedImp(error)) {
+          if (!isMissingImp(error) && !isReplacedImp(error)) {
             throw error;
           }
         }
@@ -225,6 +225,16 @@ async function waitForChange(
   if (changed.operationID !== null) {
     await waitForOperation(client, changed.operationID, { signal });
   }
+}
+
+// Whether impd found no imp to remove, in its answer or in the work that followed. An operation that
+// impd can't find leaves open whether the imp is gone.
+function isMissingImp(error: unknown): boolean {
+  return (
+    isRecord(error) &&
+    error['code'] === 'NOT_FOUND' &&
+    !(error instanceof ORPCError && isRecord(error.data) && error.data['kind'] === 'operation')
+  );
 }
 
 // impd's refusal to remove an imp by an ID that its name no longer has
