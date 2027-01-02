@@ -73,8 +73,8 @@ export const build = defineStep({
 The other agent steps, each with its input and then its outcomes. Every outcome carries `friction`.
 
 - **`triage`** takes the repo, the repos boxxy manages, the title, the body, the design mode and
-  the answer to an earlier question. It ends `accepted` (item type, design mode, body, acceptance, the items it waits for),
-  `duplicate` (of, adds), `declined` (reason, pull request), `needs-owner` (question) or `split` (parts as
+  the answer to an earlier question. It ends `accepted` (item type, design mode, body, acceptance, the items it waits for,
+  and whether it's urgent when the request asks), `duplicate` (of, adds), `declined` (reason, and the pull request or none), `needs-owner` (question) or `split` (parts as
   open items, each naming a managed repo or this one).
 - **`design`** takes the repo, the title, the body and the acceptance. It ends `designed` (text,
   location, acceptance, risks, parts filed ready to build, follow-ups), `blocked` (reason) or
@@ -97,7 +97,7 @@ Each agent recipe runs on [the atc worker](../../architecture/atc.md#the-atc-wor
 
 | Recipe             | Step            | Worker | Model        | Attempts | Timeout |
 | ------------------ | --------------- | ------ | ------------ | -------- | ------- |
-| `triage-v3`        | `triage`        | atc    | opus, medium | 2        | 20 min  |
+| `triage-v4`        | `triage`        | atc    | opus, medium | 2        | 20 min  |
 | `design-v3`        | `design`        | atc    | opus, medium | 2        | 60 min  |
 | `plan-v3`          | `design`        | atc    | opus, medium | 2        | 60 min  |
 | `investigation-v3` | `design`        | atc    | opus, medium | 2        | 60 min  |
@@ -137,7 +137,7 @@ End with the step's outcome as structured output in place of the close-out. Drop
 
 | Prompt                                      | Step and recipe              | What else changes                                                                                                    |
 | ------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `triage-v1`                                 | `triage`, `triage-v3`        | Setting the kind becomes `accepted` with the item type; the design mode is an input field.                           |
+| `triage-v1`                                 | `triage`, `triage-v4`        | Setting the kind becomes `accepted` with the item type; the design mode is an input field.                           |
 | `design-v1`                                 | `design`, `design-v3`        | `result.set.acceptance` becomes `designed`'s acceptance.                                                             |
 | `plan-v1`                                   | `design`, `plan-v3`          | The follow-ups become `designed`'s parts and follow-ups.                                                             |
 | `investigation-v1`                          | `design`, `investigation-v3` | The answers become `designed`'s text.                                                                                |

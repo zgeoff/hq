@@ -194,7 +194,7 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
 ```
 
 - Every item type's schema has `urgent: z.boolean().default(false)`, which the pools read through
-  `run.item` and no flow's `input` declares. The owner, or the lead agent
+  `run.item`. Only the idea flow's `input` declares it, to hand it to what it files. The owner, or the lead agent
   for him, marks an item urgent by editing that field.
 
 ## Constraints

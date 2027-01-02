@@ -85,8 +85,8 @@ configuration.
 A bug report, an idea or a request reaches the owner's lead agent, which files an `idea` item with
 boxxy's `item.file`, under a key it derives from the report, so a repeat files nothing. Triage then
 files the item the idea becomes, as [the idea flow](./flows.md#the-idea-flow) shows. The weekly
-audits come from a schedule, after the first build. A source, not the lead agent, files a bug when a
-repo's main breaks, as [the red-main source](../../architecture/flows.md#the-red-main-source) shows.
+audits come from a schedule, after the first build. A source, not the lead agent, files an idea when
+a repo's main breaks, as [the red-main source](../../architecture/flows.md#the-red-main-source) shows.
 
 ### What replaces each part of `rules.yaml`
 
