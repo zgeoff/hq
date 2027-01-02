@@ -20,6 +20,19 @@ test.each([
   ['.agents/skills/verify/nested/SKILL.md'],
   ['skills/verify/skills/verify/SKILL.md'],
   ['verify/SKILL.md'],
+  ['infra/tailnet/tailnet-policy.ts'],
+  ['infra/tailnet/tailnet-policy.test.ts'],
+  ['nixos/keys/owner.pub'],
+  ['packages/topology/exposure.json'],
+  ['nixos/hosts/geoffcloud-ovh/disko.nix'],
+  ['nixos/hosts/geoffcloud-home/disko.nix'],
+  ['nixos/hosts/geoffcloud-ovh/cluster-storage.nix'],
+  ['nixos/modules/cluster-storage.nix'],
+  ['nixos/modules/grow-cluster-storage.sh'],
+  ['nixos/modules/tank-cloud.nix'],
+  ['nixos/modules/imp-dataset-key.nix'],
+  ['infra/shared/create-namespace.ts'],
+  ['infra/cluster/create-cluster-provider.ts'],
 ])('it reads %s as an owner-held path', (path) => {
   expect(isOwnerHeld(path)).toBeTrue();
 });
@@ -35,6 +48,10 @@ test.each([
   ['.agents/skills/verify/references/maps/notes.md'],
   ['.agents/skills/project-testing/notes.md'],
   ['docs/references/glossary.md'],
+  ['infra/cluster/create-nixie.ts'],
+  ['packages/topology/constants.json'],
+  ['nixos/hosts/geoffcloud-ovh/hardware.nix'],
+  ['nixos/hosts/geoffcloud-home/create-pools.sh'],
 ])('it reads %s as no owner-held path', (path) => {
   expect(isOwnerHeld(path)).toBeFalse();
 });

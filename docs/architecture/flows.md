@@ -253,6 +253,15 @@ in the verify folder stays owner-held. The check reads only the outermost skill'
 folder in a path, so a verify folder nested inside another skill's `references` folder stays
 owner-held. [`is-owner-held.ts`](../../deployment/src/policy/is-owner-held.ts) holds the check.
 
+Some files of zgeoff/cloud are owner-held too, because cloud deploys what merges. They are the
+tailnet policy's folder, the public keys that sign in to the hosts as root, the list of open ports,
+the `disko.nix` disk layouts of the OVH and home servers, the files that unlock the encrypted
+datasets, the cluster disk's size and the files that grow it, and the helpers that create a
+namespace and the cluster provider. A change to a host's `configuration.nix` needs no go-ahead, even
+when it opens a port on the home network. Disk scripts that a person runs by hand in a reinstall
+need none either, because a merge never runs them. The check reads a path without its repo, so a
+file at the same path in another repo needs the go-ahead as well.
+
 The flow sends `goAheadNeeded` with the pull request, the head and the changed owner-held paths, and
 waits for a `goAhead` message. The list of paths is empty when no listed path is owner-held and the
 go-ahead is needed only because GitHub cut the list short. The flow applies a `goAhead` only from
