@@ -1,11 +1,12 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import { TEST_TOKEN, startTestImpd } from '@impz/testing';
+import { TEST_TOKEN, createReadyImp, startTestImpd } from '@impz/testing';
 import type { TestExec } from '@impz/testing';
 import { waitFor } from '@zgeoff/testing';
 import { createFakeClock } from '@zgeoff/testing/clock';
 import { HttpResponse, http } from 'msw';
 import invariant from 'tiny-invariant';
 import { network } from '../../../../mocks/network.ts';
+import { buildFailedOperationAnswer } from '../test-utils/build-failed-operation-answer.ts';
 import { buildMockNoslopResult } from '../test-utils/build-mock-noslop-result.ts';
 import { buildMockReviewStart } from '../test-utils/build-mock-review-start.ts';
 import { createFakeSpawn } from '../test-utils/create-fake-spawn.ts';
@@ -69,7 +70,7 @@ async function setupTest() {
   await impd.client.secrets.add({
     kind: 'github-app',
     name: 'gh-read',
-    githubApp: { clientId: 'Iv1.reader', permissions: { contents: 'read' } },
+    githubApp: { clientID: 'Iv1.reader', permissions: { contents: 'read' } },
     value: `-----BEGIN PRIVATE KEY-----\n${der.toString('base64')}\n-----END PRIVATE KEY-----\n`,
   });
 
@@ -77,7 +78,7 @@ async function setupTest() {
     kind: 'oauth',
     name: 'codex-login',
     rules: [{ host: 'chatgpt.com', header: 'authorization', scheme: 'bearer' }],
-    oauth: { tokenUrl: 'https://auth.example.com/token', clientId: 'codex' },
+    oauth: { tokenUrl: 'https://auth.example.com/token', clientID: 'codex' },
     value: 'refresh-0',
   });
 
@@ -273,23 +274,173 @@ test('it ends the command of a stopped attempt, and removes its imp through impd
   expect({ imps, calls: ctx.spawn.calls }).toStrictEqual({ imps: [], calls: [] });
 });
 
+test.each([
+  ['POLICY_NOT_IN_FORCE', 'not-now'],
+  ['CREATE_FAILED', 'other'],
+] as const)('it refuses an attempt whose create ends in %s as %s', async (code, cause) => {
+  const ctx = await setupTest();
+
+  ctx.impd.fail(
+    'operations/wait',
+    buildFailedOperationAnswer('imp.create', { code, message: 'The imp did not boot.' }),
+  );
+
+  const outcome = await ctx.port.start(buildMockReviewStart());
+
+  expect(outcome).toStrictEqual({
+    kind: 'refused',
+    cause,
+    reason: expect.stringContaining('The imp did not boot.'),
+  });
+});
+
+test('it answers a removal only once impd has ended it', async () => {
+  const ctx = await setupTest();
+
+  const ended = Promise.withResolvers<void>();
+  const answered: string[] = [];
+
+  // withholds what impd answers about the end of the removal
+  const readHeld = async (...args: Parameters<typeof fetch>) => {
+    const answer = await fetch(...args);
+
+    if (answer.url.endsWith('/operations/wait')) {
+      answered.push(answer.url);
+
+      await ended.promise;
+    }
+
+    return answer;
+  };
+
+  const host = createImpzImpHost(
+    { url: ctx.impd.url, token: TEST_TOKEN },
+    { clock: ctx.clock, fetch: Object.assign(readHeld, { preconnect: fetch.preconnect }) },
+  );
+
+  await createReadyImp(ctx.impd.client, { name: 'rv-1', project: 'reviews', image: 'reviewer' });
+
+  const removing = host.removeImp('reviews/rv-1');
+
+  await waitFor(() => {
+    invariant(answered.length > 0, 'the removal is not waited for');
+  });
+
+  const before = Bun.peek.status(removing);
+
+  ended.resolve();
+
+  const removal = await removing;
+  const imps = await ctx.impd.client.imps.list();
+
+  expect({ before, removal, imps }).toStrictEqual({
+    before: 'pending',
+    removal: { kind: 'done', value: null },
+    imps: [],
+  });
+});
+
+test.each([
+  ['REMOVE_FAILED', { kind: 'refused', reason: 'The removal ended.' }],
+  ['DISK_FULL', { kind: 'unavailable', reason: 'The removal ended.' }],
+  ['NOT_FOUND', { kind: 'done', value: null }],
+] as const)('it reads the end of a removal that fails with %s', async (code, outcome) => {
+  const ctx = await setupTest();
+
+  const host = createImpzImpHost(
+    { url: ctx.impd.url, token: TEST_TOKEN },
+    { clock: ctx.clock, fetch },
+  );
+
+  await createReadyImp(ctx.impd.client, { name: 'rv-1', project: 'reviews', image: 'reviewer' });
+
+  ctx.impd.fail(
+    'operations/wait',
+    buildFailedOperationAnswer('imp.remove', { code, message: 'The removal ended.' }),
+  );
+
+  const removal = await host.removeImp('reviews/rv-1');
+
+  expect(removal).toStrictEqual(outcome);
+});
+
+test('it answers that impd is unavailable when a removal does not end in 30 seconds', async () => {
+  const ctx = await setupTest();
+
+  const host = createImpzImpHost(
+    { url: ctx.impd.url, token: TEST_TOKEN },
+    { clock: ctx.clock, fetch },
+  );
+
+  await createReadyImp(ctx.impd.client, { name: 'rv-1', project: 'reviews', image: 'reviewer' });
+
+  const countWaits = () =>
+    ctx.impd.calls.filter((call) => call.procedure === 'operations/wait').length;
+
+  const waitsBefore = countWaits();
+
+  ctx.impd.stall('operations/wait');
+
+  const removing = host.removeImp('reviews/rv-1');
+
+  await waitFor(() => {
+    invariant(countWaits() > waitsBefore, 'the removal is not waited for');
+  });
+
+  ctx.clock.advance(30_000);
+
+  const removal = await removing;
+
+  expect(removal).toStrictEqual({
+    kind: 'unavailable',
+    reason: 'impd did not answer within 30000 ms',
+  });
+});
+
+test.each([
+  [
+    'the operation',
+    {
+      json: {
+        defined: true,
+        code: 'NOT_FOUND',
+        message: 'missing',
+        data: { kind: 'operation', name: 'op-1' },
+      },
+    },
+  ],
+  ['the route', { error: 'route not found' }],
+] as const)('it never calls an imp removed when a 404 names %s', async (_missing, body) => {
+  const ctx = await setupTest();
+
+  const host = createImpzImpHost(
+    { url: ctx.impd.url, token: TEST_TOKEN },
+    { clock: ctx.clock, fetch },
+  );
+
+  await createReadyImp(ctx.impd.client, { name: 'rv-1', project: 'reviews', image: 'reviewer' });
+
+  ctx.impd.fail('operations/wait', { status: 404, body });
+
+  const removal = await host.removeImp('reviews/rv-1');
+
+  expect(removal).toStrictEqual({ kind: 'refused', reason: expect.any(String) });
+});
+
 test('it sweeps the reviews project only', async () => {
   const ctx = await setupTest();
 
-  const left = await ctx.impd.client.imps.create({
+  await createReadyImp(ctx.impd.client, {
     name: 'rv-left',
     project: 'reviews',
     image: 'reviewer',
   });
 
-  const kept = await ctx.impd.client.imps.create({
+  await createReadyImp(ctx.impd.client, {
     name: 'web',
     project: 'shop',
     image: 'reviewer',
   });
-
-  await ctx.impd.client.operations.wait({ id: left.id });
-  await ctx.impd.client.operations.wait({ id: kept.id });
 
   ctx.clock.advance(10 * 60 * 1000);
 
@@ -333,17 +484,19 @@ test('it ends a review that prints more than 5 MiB, and removes its imp through 
 test('it starts an attempt whose imp an earlier process left in impd', async () => {
   const ctx = await setupTest();
 
-  const left = await ctx.impd.client.imps.create({
+  await createReadyImp(ctx.impd.client, {
     name: buildImpName('attempt-1'),
     project: 'reviews',
     image: 'reviewer',
   });
 
-  await ctx.impd.client.operations.wait({ id: left.id });
-
   const outcome = await ctx.port.start(buildMockReviewStart());
 
-  expect(outcome).toMatchObject({ kind: 'started' });
+  expect(outcome).toStrictEqual({
+    kind: 'started',
+    session: 'attempt-1',
+    recorded: { repo: 'acme/kettle', imp: buildImpName('attempt-1') },
+  });
 });
 
 test('it counts an imp that another has replaced as removed, and keeps the other', async () => {
@@ -354,13 +507,11 @@ test('it counts an imp that another has replaced as removed, and keeps the other
     { clock: ctx.clock, fetch },
   );
 
-  const created = await ctx.impd.client.imps.create({
+  await createReadyImp(ctx.impd.client, {
     name: 'rv-1',
     project: 'reviews',
     image: 'reviewer',
   });
-
-  await ctx.impd.client.operations.wait({ id: created.id });
 
   const removal = await host.removeImp('reviews/rv-1', '00000000-0000-4000-8000-000000000000');
   const imps = await ctx.impd.client.imps.list();
