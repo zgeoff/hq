@@ -19,6 +19,9 @@ const cloudHeldPaths = new Set([
   'infra/cluster/create-cluster-provider.ts',
 ]);
 
+// zgeoff/vers deploys each merge too, and this file protects the live game's database from deletion
+const versDatabasePath = 'infra/neon.ts';
+
 // the tailnet policy, and the SSH keys that sign in to the hosts as root
 const cloudHeldFolders = ['infra/tailnet/', 'nixos/keys/'];
 
@@ -35,7 +38,11 @@ export function isOwnerHeld(path: string): boolean {
     return true;
   }
 
-  if (cloudHeldPaths.has(path) || cloudHeldFolders.some((folder) => path.startsWith(folder))) {
+  if (
+    path === versDatabasePath ||
+    cloudHeldPaths.has(path) ||
+    cloudHeldFolders.some((folder) => path.startsWith(folder))
+  ) {
     return true;
   }
 

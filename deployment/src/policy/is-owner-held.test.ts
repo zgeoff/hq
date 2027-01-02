@@ -33,6 +33,7 @@ test.each([
   ['nixos/modules/imp-dataset-key.nix'],
   ['infra/shared/create-namespace.ts'],
   ['infra/cluster/create-cluster-provider.ts'],
+  ['infra/neon.ts'],
 ])('it reads %s as an owner-held path', (path) => {
   expect(isOwnerHeld(path)).toBeTrue();
 });
