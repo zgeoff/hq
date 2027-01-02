@@ -36,6 +36,7 @@ End with the first of these that fits:
 - \`declined\`, when the jobs that failed have passed in a newer run, or when a merged pull request or a
   person's open one already fixes the break. Name the pull request that fixes it when there is one,
   and give a null \`pullRequest\` when there is none.
+- \`duplicate\`, when another open item already covers the break.
 - \`accepted\` as a \`bug\`, when an open pull request by the \`zgeoff-agents\` app fixes the break, so the
   builder takes that one over.
 - \`split\` with one part in that repo, when the cause is in another repo in \`managedRepos\`.
