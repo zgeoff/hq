@@ -227,13 +227,18 @@ async function waitForChange(
   }
 }
 
-// Whether impd found no imp to remove, in its answer or in the work that followed. An operation that
-// impd can't find leaves open whether the imp is gone.
+// Whether impd found no imp to remove, in its answer or in the work that followed. Any other thing
+// that is missing, such as the operation, leaves open whether the imp is gone.
 function isMissingImp(error: unknown): boolean {
+  if (error instanceof OperationError) {
+    return error.code === 'NOT_FOUND';
+  }
+
   return (
-    isRecord(error) &&
-    error['code'] === 'NOT_FOUND' &&
-    !(error instanceof ORPCError && isRecord(error.data) && error.data['kind'] === 'operation')
+    error instanceof ORPCError &&
+    error.code === 'NOT_FOUND' &&
+    isRecord(error.data) &&
+    error.data['kind'] === 'imp'
   );
 }
 

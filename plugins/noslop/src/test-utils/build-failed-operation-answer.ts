@@ -7,11 +7,12 @@ interface OperationAnswer {
 
 // What impd's RPC answers about work on an imp that ended with this error.
 export function buildFailedOperationAnswer(
+  kind: string,
   error: NonNullable<Operation['error']>,
 ): OperationAnswer {
   const operation = {
     id: 'op-1',
-    kind: 'imp.create',
+    kind,
     impID: 'imp-1',
     parentID: null,
     principal: null,

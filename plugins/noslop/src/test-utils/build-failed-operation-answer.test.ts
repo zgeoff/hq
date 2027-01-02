@@ -9,7 +9,10 @@ test("it answers impz's client with a whole operation that failed", async () => 
 
   impd.fail(
     'operations/wait',
-    buildFailedOperationAnswer({ code: 'DISK_FULL', message: 'The disk has no room.' }),
+    buildFailedOperationAnswer('imp.create', {
+      code: 'DISK_FULL',
+      message: 'The disk has no room.',
+    }),
   );
 
   const operation = await impd.client.operations.wait({ id: 'op-1' });
