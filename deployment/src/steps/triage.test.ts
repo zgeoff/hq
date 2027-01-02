@@ -4,7 +4,20 @@ import { triage } from './triage.ts';
 
 test.each<[string, z.ZodType, unknown]>([
   [
-    'accepted',
+    'accepted with the urgency triage decided',
+    triage.outcomes.accepted,
+    {
+      type: 'bug',
+      designMode: 'agent',
+      body: 'Saving a note fails for everyone.',
+      acceptance: ['A note saves.'],
+      waitsFor: [],
+      urgent: true,
+      friction: [],
+    },
+  ],
+  [
+    'accepted recorded before `urgent`',
     triage.outcomes.accepted,
     {
       type: 'bug',
@@ -39,6 +52,11 @@ test.each<[string, z.ZodType, unknown]>([
       pullRequest: { repo: 'example/notes', number: 9 },
       friction: [],
     },
+  ],
+  [
+    'declined with a null pull request',
+    triage.outcomes.declined,
+    { reason: 'The jobs passed in a newer run.', pullRequest: null, friction: [] },
   ],
   [
     'needs-owner',
@@ -92,7 +110,7 @@ test.each<[string, z.ZodType, unknown, readonly (string | number)[]]>([
   ],
   ['duplicate with no item it repeats', triage.outcomes.duplicate, { friction: [] }, ['of']],
   [
-    'declined with no pull request',
+    'declined with its pull request left out',
     triage.outcomes.declined,
     { reason: 'Already done.', friction: [] },
     ['pullRequest'],

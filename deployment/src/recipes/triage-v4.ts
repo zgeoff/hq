@@ -3,8 +3,8 @@ import { atcSession } from '@zgeoff/boxxy-atc';
 import { triage } from '../steps/triage.ts';
 import { daemon, opus, readAgent, readTools, target } from './constants.ts';
 
-export const triageV3 = defineRecipe(triage, {
-  name: 'triage-v3',
+export const triageV4 = defineRecipe(triage, {
+  name: 'triage-v4',
   worker: atcSession,
   settings: {
     agent: readAgent,
@@ -12,7 +12,7 @@ export const triageV3 = defineRecipe(triage, {
     target,
     model: opus,
     effort: 'medium',
-    prompt: 'prompts/triage-v3.md',
+    prompt: 'prompts/triage-v4.md',
     tools: [...readTools],
     skills: [
       'ecosystem',

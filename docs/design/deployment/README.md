@@ -50,7 +50,7 @@ deployment/            the bundle that `boxxy build` builds and the deploy job p
   src/policy/          limits, pools, and the owner-held path list
   src/index.ts         `defineDeployment`
   prompts/             one prompt per agent recipe
-  parts/               the shared build text and one playbook per item type, assembled into prompts
+  parts/               the shared build text and the playbooks, assembled into prompts
   test/                flow tests on `@boxxy/testing`, with pulled histories as fixtures
 plugins/
   atc/                 @zgeoff/boxxy-atc: the atc worker and the atc reporter
@@ -85,8 +85,8 @@ configuration.
 A bug report, an idea or a request reaches the owner's lead agent, which files an `idea` item with
 boxxy's `item.file`, under a key it derives from the report, so a repeat files nothing. Triage then
 files the item the idea becomes, as [the idea flow](./flows.md#the-idea-flow) shows. The weekly
-audits come from a schedule, after the first build. A source, not the lead agent, files a bug when a
-repo's main breaks, as [the red-main source](../../architecture/flows.md#the-red-main-source) shows.
+audits come from a schedule, after the first build. A source, not the lead agent, files an idea when
+a repo's main breaks, as [the red-main source](../../architecture/flows.md#the-red-main-source) shows.
 
 ### What replaces each part of `rules.yaml`
 
@@ -162,9 +162,9 @@ Until then the deployment declares no `audit` item type, step, recipe or pool, a
 - **The owner's go-ahead is the deployment's code,** read from GitHub's list of changed paths, never
   a boxxy concept.
 - **Most work ends silently.** The owner hears of an item only through a hold, a triage question, a
-  wanted design, a go-ahead, a ruling, a rollout's summary, an audit's follow-ups, or a `landed`
-  report on an item filed asking to hear. His lead agent watches for a doc-only item to end, and
-  reads its result.
+  blocked build, a wanted design, a go-ahead, a ruling, a rollout's summary, an audit's
+  follow-ups, or a `landed` report on an item filed asking to hear. His lead agent watches for a
+  doc-only item to end, and reads its result.
 
 ## Designer's calls and assumptions
 

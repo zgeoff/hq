@@ -7,10 +7,12 @@ the owner, and a `feature` runs the design step first. A pull request gets one f
 later reviews only re-check the open findings, except where
 [the rounds of a build](#the-rounds-of-a-build) call for a review of what changed since. When the
 rounds run out, the flow asks the owner for [a ruling](#the-ruling), and when a build ends
-`blocked`, it asks him [what the builder does next](#a-blocked-build). A `design` or an
-`investigation` ends with its design and builds nothing. A `rollout` files one item per repo and
-reports once they have all ended. A source files a `bug` when a repo's main breaks, and that bug
-[merges a fix or ends](#the-unresolved-end) without asking the owner. Most items end silently.
+`blocked`, it asks him [what the builder does next](#a-blocked-build).
+
+A `design` or an `investigation` ends with its design and builds nothing. A `rollout` files one item
+per repo and reports once they have all ended. A source files an `idea` when a repo's main breaks,
+triage files a `bug` only for a real break, and that bug [merges a fix or ends](#the-unresolved-end)
+without asking the owner. Most items end silently.
 
 The owner hears of an item only through a report or a hold, and every flow binds both to
 `@boxxy/reporter-jsonl`, so each one lands as a line in that reporter's file. He reads the file, and
@@ -19,7 +21,8 @@ server can't read the atc worker's `not-now`.
 
 ```mermaid
 flowchart LR
-  idea[idea] --> triage
+  redMain[red-main source] --> idea[idea]
+  idea --> triage
   triage -->|"accepted"| buildType["bug, improvement, chore, refactor, perf, hillclimb"]
   triage -->|"accepted"| feature[feature]
   triage -->|"accepted"| designOnly["design, investigation"]
@@ -59,10 +62,12 @@ the review and changed-paths steps.
 ## Item types and their fields
 
 An item type owns its items' fields and names the flow they run. `idea` takes the repo, `tell`, the
-design mode and `urgent`. `rollout` takes the repos, the item type of its children, the change and
-`urgent`. Every other item type takes the build flow's input with `urgent` added, the `design` and
-`investigation` types included, because triage files them with the same fields. Only the pools read
-`urgent`, so add it to each item type's schema and keep it out of every flow's input.
+design mode, `urgent` and `endsUnresolved`, and [the idea flow](#the-idea-flow) hands the last two
+to what it files. `rollout` takes the repos, the item type of its children, the change and `urgent`.
+Every other item type takes the build flow's input with `urgent` added, the `design` and
+`investigation` types included, because triage files them with the same fields. Apart from the idea
+flow, only the pools read `urgent`, so add it to each item type's schema and keep it out of the
+other flows' inputs.
 
 | Item type                                                                          | Flow                                            | Reports                                                                   |
 | ---------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------- |
@@ -96,13 +101,21 @@ repo.
 The flow acts on each outcome of triage this way:
 
 - `accepted` files one item of the type triage set, under `<idea key>/<type>`, with triage's body,
-  acceptance lines, design mode and the items it waits for, and the idea ends.
-- `split` files each part as an `idea`, in the repo the part names, and the idea ends.
+  acceptance lines, design mode and the items it waits for. The item is urgent when triage says so.
+  When triage says nothing, the item takes the idea's `urgent`.
+- `split` files each part as an `idea`, in the repo the part names, with the idea's `urgent` and
+  `endsUnresolved`.
 - `duplicate` ends the idea with the key of the item it repeats, and with what the request adds that
   the other item lacks, for you to add to that item. That text is empty when triage gives none.
-- `declined` ends the idea with the reason and the pull request that already does the work.
+- `declined` ends the idea with the reason and the pull request that already does the work, or with
+  no pull request when the request needs no work and has none.
 - `needs-owner` sends a `question` report and waits for an `answer` message. It then runs triage
   again under the next key, with the answer as input, continuing the session that asked.
+
+After `accepted` or `split`, the idea ends at once, whatever the new items do. An idea with
+`endsUnresolved` first waits for every item it filed to end. A source sees only the live items that
+it filed itself, so the waiting idea is what stops the source from filing the same break again. The
+waiting idea runs no agent.
 
 ## Who may steer an item
 
@@ -168,21 +181,24 @@ request before it starts, then carries on from them.
 
 ## The unresolved end
 
-The red-main source files its bugs with `endsUnresolved: true`, and no other source or flow does.
-Such a bug merges a fix or ends, because a bug that waits would stop the source from filing another
-one for the same break. The flow ends it `unresolved` at every point where another item would hold,
-or would send a report that asks the owner something. A change that needs
-[the go-ahead](#the-go-ahead) ends the bug, so nothing the owner would have to approve merges
-without him. When a step's host is down or its account is at a usage limit, boxxy runs the step
-again until it can run, and the bug stays open.
+The red-main source files its ideas with `endsUnresolved: true`, no other source does, and the idea
+flow hands it to each item it files. A bug with it merges a fix or ends, because a bug that waits
+would stop the source from filing another idea for the same break. The flow ends it `unresolved` at
+every point where another item would hold, or would send a report that asks the owner something. A
+change that needs [the go-ahead](#the-go-ahead) ends the bug, so nothing the owner would have to
+approve merges without him. When a step's host is down or its account is at a usage limit, boxxy
+runs the step again until it can run, and the bug stays open.
 
 The flow leaves the pull request open and applies no message. `boxxy item get <item> --result`
 returns why the bug ended, with the last pull request a build named and the findings still open on
 it.
 
-boxxy itself can still hold the bug, such as when it can't evaluate the flow or when the server has
-no plug-in for a step's worker. A held bug blocks another bug for its break until someone closes it
-or fixes the cause.
+The break's idea ends `unresolved` too, when triage uses up its attempts or its run is cancelled.
+Its result holds the cause.
+
+boxxy itself can still hold the bug or the idea, such as when it can't evaluate the flow or when the
+server has no plug-in for a step's worker. A held idea, or a held bug under it, blocks another idea
+for its break until someone closes it or fixes the cause.
 
 ## The feature's design
 
@@ -330,52 +346,78 @@ child that holds keeps the rollout waiting, and its own hold reaches the owner.
 
 ## The red-main source
 
-The `red-main` source files an urgent `bug` when a repo's `main.yml` or `host.yml` workflow fails on
-its default branch, and the bug flow builds, reviews and merges the fix. It fires on the event
-`workflow-failing` of [the pepys feed](./plugins.md#the-pepys-feed), which delivers the failing rows
-of every workflow, and it files only for those two. It watches `host.yml` because zgeoff/cloud
-checks and switches its servers there. pepys's change feed supplies the failures, so no repo needs a
-workflow that reports its failures, and nothing polls GitHub. A change to the rule for what to file
-is a merge here.
+The `red-main` source files an urgent `idea` when a repo's `main.yml` or `host.yml` workflow fails
+on its default branch. Triage looks at the break first, and files a `bug` only for a real one. The
+bug flow then builds, reviews and merges the fix. The source fires on the event `workflow-failing`
+of [the pepys feed](./plugins.md#the-pepys-feed), which delivers the failing rows of every workflow,
+and it files only for those two. It watches `host.yml` because zgeoff/cloud checks and switches its
+servers there. pepys's change feed supplies the failures, so no repo needs a workflow that reports
+its failures, and nothing polls GitHub. A change to the rule for what to file is a merge here.
 
 A break starts at the first failed run after a passing one. Each workflow of a repo has breaks of
-its own, and a push break and a scheduled break are two breaks. The source files one bug for each
+its own, and a push break and a scheduled break are two breaks. The source files one idea for each
 break, keyed `red-main/<repo>/<workflow>/<event>/<failingSince>/<run ID>/<run attempt>`, and files
-nothing for a later failure of that break while a bug of it is open. When that bug ends while main
-still fails, the source files another bug for the break's latest failed run, unless the ended bug
-was for that run. A new break gets its own bug, even while a bug of an earlier break is open. The
-bug's body links the failed run and the commits since the last passing one, and tells the agent to
-get main passing again by fixing the cause or reverting the commit, whichever is sooner. It does not
-tell the agent to rerun a flaky job and stop. When the build agents have an open pull request that
-fixes the break, the body tells the agent to take it over and open no other, so a later bug can land
-an earlier bug's work. When a person's open pull request fixes the break, or nothing is left to fix,
-the build ends `blocked`, and the bug ends with it.
+nothing for a later failure of that break while that idea is open. The idea stays open until the bug
+it files ends. When the idea ends while main still fails, the source files another for the break's
+latest failed run, unless the ended idea was for that run. A new break gets its own idea, even while
+an idea of an earlier break is open.
 
-Keep these three choices:
+The idea's body links the failed run and the commits since the last passing one, and holds the
+instructions that only a broken main needs, one section for triage and one for the builder. The
+triage prompt holds none of them. Triage only looks. It ends the break's idea in one of these ways:
+
+- `declined`, when the failed jobs have passed in a newer run, or when a merged pull request or a
+  person's open one already fixes the break. It names that pull request when there is one.
+- `duplicate`, when the break repeats another item.
+- `split` with one part, when the cause is in another managed repo.
+- `needs-owner`, when no code change can fix the break, such as an expired credential or a provider
+  outage.
+- `accepted` as a `bug` otherwise, and also when the build agents have an open pull request that
+  fixes the break, so the builder takes that one over.
+
+Triage also says whether the bug is urgent: it is when the break blocks deploys or merges, and it is
+not for a failure such as one flaky test. A split part carries the same rule, so the triage in the
+other repo decides it too. The builder's section tells the agent to get main passing again by fixing
+the cause or reverting the commit, whichever is sooner. It does not tell the agent to rerun a flaky
+job and stop. When the build agents have an open pull request that fixes the break, the section
+tells the agent to take it over and open no other, so a later bug can land an earlier bug's work.
+
+Keep these choices:
 
 - A bug merges a fix or [ends](#the-unresolved-end), and never checks whether main recovered. When
-  main still fails, a later failed run gets a new bug. boxxy merges the fix itself in the repos that
-  its merge job may write to. The server install passes that same list of repos to the feed, so the
-  source files no bug for a repo that boxxy can't merge in.
-- The agent chooses between a fix, a revert and a repair of a flaky test, because it has the log. No
-  check holds back a fix that weakens a test. The owner audits the work afterwards.
-- The build agents' GitHub role can't start, rerun or cancel a run, because some workflows hand a
-  secret to the code of the branch they run on. An agent can't run a job that only main runs before
-  the merge, so the run on main is the test.
+  main still fails, the source files a new idea for a later failed run. boxxy merges the fix itself
+  in the repos that its merge job may write to. The server install passes that same list of repos to
+  the feed, so the source files nothing for a repo that boxxy can't merge in.
+- The agent chooses between a fix, a revert and a repair of a flaky test. No check holds back a fix
+  that weakens a test. The owner audits the work afterwards.
+- The GitHub roles of triage and of the build agents can't start, rerun or cancel a run, because
+  some workflows hand a secret to the code of the branch they run on. An agent can't run a job that
+  only main runs before the merge, so the run on main is the test.
 
-Only `main.yml` and `host.yml` count. A repo with neither gets no bug, and no other workflow, such
-as a release check or a repo sync, files one. The source never closes a bug when main passes again,
-and nothing stops a merge while main is broken.
+Only `main.yml` and `host.yml` count. A repo with neither gets no idea, and no other workflow, such
+as a release check or a repo sync, files one. The source never closes an item when main passes
+again, and nothing stops a merge while main is broken.
 
 The accepted risks, each with how the owner notices:
 
-- The first delivery files a bug for every main that is failing then. Each hourly resend files one
-  only for a failing main that has no open bug for its break and no earlier bug for that run. The
-  owner sees them all in boxxy, and a closed bug never comes back for the same run.
-- A run that started before a fix merged can file a spare bug. One agent session finds nothing to
-  fix, and the bug ends. The owner sees its cost in boxxy.
-- During a long outage, a break can get one bug after another, each with its own builds, with no
-  cap. The owner sees the bugs and their cost in boxxy.
+- The first delivery files an idea for every main that is failing then. Each hourly resend files one
+  only for a failing main that has no open idea for its break and no earlier idea for that run. The
+  owner sees them all in boxxy, and a closed idea never comes back for the same run.
+- A real break costs one short triage session before its fix starts. The owner sees it in boxxy.
+- A fix in another repo is triaged twice, once in each repo. The owner sees the cost in boxxy.
+- While main stays red with a person's open fix, each new failed run can cost one more triage
+  session. The same holds while triage ends a break as a duplicate of an open item. The owner sees
+  the sessions in boxxy.
+- Triage can decline a real break by mistake. The next failed run files a new idea, and main stays
+  red until then. The owner sees the red main on GitHub.
+- A question to the owner can outlive the break it asks about. He sees the question and closes the
+  item. A later break has a new key, so the old question doesn't block it.
+- A red-main idea stays open while its bug builds, so the queue shows both. The owner sees both in
+  boxxy.
+- A run that started before a fix merged can file a spare idea. One triage session declines it. The
+  owner sees its cost in boxxy.
+- During a long outage, a break can get one idea after another, and one bug after another, each with
+  its own builds, with no cap. The owner sees them and their cost in boxxy.
 - When a bug ends without a fix and no later run has failed, main stays red with no open bug until
   the next push or scheduled run. The owner sees the red main on GitHub.
 - A pull request can stay open after its bug ends. The owner sees it on GitHub, and a later bug can
@@ -385,19 +427,19 @@ The accepted risks, each with how the owner notices:
   permission, so that bug ends with its pull request open. The owner sees the pull request on
   GitHub, and can grant the permission.
 - When GitHub's events arrive out of order, pepys drops a passing run that arrives after a newer
-  failure, so two breaks look like one, and an open bug of the first blocks a bug for the second.
-  When the open bug ends while main still fails, the source files one for the latest failed run.
-- A fix that only main can test may be wrong. Main stays broken, and the source files a bug for the
-  new run. The owner sees each try in boxxy, and nothing limits the number of tries.
-- No bug gets filed while the plug-in can't reach pepys. The owner sees a red main with no bug, and
-  finds the reason in the server's log. The plug-in files for each main that is still failing once
-  it connects.
+  failure, so two breaks look like one, and an open idea of the first blocks one for the second.
+  When the open idea ends while main still fails, the source files one for the latest failed run.
+- A fix that only main can test may be wrong. Main stays broken, and the source files a new idea for
+  the new run. The owner sees each try in boxxy, and nothing limits the number of tries.
+- No idea gets filed while the plug-in can't reach pepys. The owner sees a red main with no item,
+  and finds the reason in the server's log. The plug-in files for each main that is still failing
+  once it connects.
 - [The agent-sessions limit](#limits-and-pools) caps how many agent sessions run at once, so an
-  urgent bug can wait until the limit has room. The owner sees the queue in boxxy and can raise the
-  limit.
-- The build agents' role has no Actions permission, so an agent can't read a failed run's log on a
-  private repo through its own credential. It works from the commits and from running the commands
-  itself, and the owner sees that in the attempt's evidence.
+  urgent break can wait until the limit has room. The owner sees the queue in boxxy and can raise
+  the limit.
+- The GitHub roles of triage and of the build agents have no Actions permission, so an agent can't
+  read a failed run's log on a private repo through its own credential. It works from the checks and
+  the commits, and from running the commands itself, and the owner sees that in the item's record.
 
 ## The alert-firing source
 

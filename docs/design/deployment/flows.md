@@ -47,8 +47,9 @@ whose settings name the lead agent's session. The deployment's flows bind
 
 Each item type owns its items' fields and routes each item to its flow. Each item type that runs the
 build flow gets its own build flow, because each has its own build recipe; one function makes them
-all, so they differ only in that recipe. A build flow's `input` names only the fields it reads, so
-`urgent`, which only the pools read, stays out of it.
+all, so they differ only in that recipe and in the design step that a `feature` runs first. A build
+flow's `input` names only the fields it reads, so `urgent`, which no build flow reads, stays out of
+it.
 
 ```ts
 // deployment/src/flows/make-build-flow.ts
@@ -149,7 +150,10 @@ The reports:
 - **`landed`**, when an item filed with `tell: true` merged: the pull request and the merge commit.
 - **`rulingNeeded`**, when the rounds of a build run out: the pull request, the head, the cause and
   the findings still open.
-- **`buildBlocked`**, when a build ends `blocked`: the build's key, the cause and the reason.
+- **`buildBlocked`**, when a build ends `blocked` and the flow asks the owner what the builder does
+  next: the build's key, the cause and the reason. Read
+  [a blocked build](../../architecture/flows.md#a-blocked-build) for the blocked builds that send
+  none.
 - **`followUps`**, when an audit ends: the location and each suggested item.
 - **`summary`**, when a rollout's children have all ended: what merged, what was flagged and why,
   and every other end.
@@ -194,13 +198,14 @@ export const pools = [triage, design, build, review, changedPaths, merge, audit]
 ```
 
 - Every item type's schema has `urgent: z.boolean().default(false)`, which the pools read through
-  `run.item` and no flow's `input` declares. The owner, or the lead agent
-  for him, marks an item urgent by editing that field.
+  `run.item`. Of the flows, only the idea flow declares `urgent` in its `input`, to hand it to what
+  it files. The owner, or the lead agent for him, marks an item urgent by editing that field.
 
 ## Constraints
 
 - Every filing a flow makes is keyed from the filing item's key, so a second evaluation files none
-  twice.
+  twice. The items an item waits for are the exception: the flow files each under the key that
+  triage names, so the filing binds to the item that already holds that key.
 - A build's open item files once for its repo and title, however many rounds report it.
 - An open item names another repo, and the flow files it there. One that names no repo, or the item's
   own, is never filed.

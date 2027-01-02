@@ -1,5 +1,6 @@
 import { end } from '@boxxy/kit';
 import type { AnyStep, StepHandle, Verdict } from '@boxxy/kit';
+import { describeDeadRun } from './describe-dead-run.ts';
 import { runBuild } from './run-build.ts';
 import type { BuildProgress, BuildRun, BuildSteps, BuildTools } from './types.ts';
 
@@ -16,13 +17,10 @@ export async function runBuildToEnd(target: BuildRun): Promise<Verdict> {
   const watchRuns = <S extends AnyStep>(step: StepHandle<S>): StepHandle<S> => ({
     start: (key, input, options) => {
       const run = step.start(key, input, options);
-      const state = run.state();
+      const dead = describeDeadRun(run.state(), key);
 
-      // a run in either state never resolves, so the item would hold on it
-      if (state === 'used-up') {
-        endItem(`budget used up: ${key}`);
-      } else if (state === 'cancelled') {
-        endItem(`run cancelled: ${key}`);
+      if (dead !== null) {
+        endItem(dead);
       }
 
       return run;
