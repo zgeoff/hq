@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { workflowFailing } from '@zgeoff/boxxy-pepys-feed';
-import { bug } from '../item-types/bug.ts';
+import { idea } from '../item-types/idea.ts';
 import { redMain } from './red-main.ts';
 import { renderRedMainBody } from './render-red-main-body.ts';
 
@@ -8,7 +8,7 @@ function setupTest() {
   return { file: redMain.file };
 }
 
-test('it files one urgent bug for a failing main.yml, with its key, title, body and fields', () => {
+test('it files one urgent idea for a failing main.yml, with its key, title, body and fields', () => {
   const ctx = setupTest();
 
   const row = {
@@ -28,22 +28,19 @@ test('it files one urgent bug for a failing main.yml, with its key, title, body 
   expect(ctx.file({ at: '2026-12-19T10:00:00.000Z', live: [], payload })).toStrictEqual([
     {
       key: 'red-main/wren/kite/Main/push/2026-12-19T08:30:00.000Z/50103693619/1',
-      type: 'bug',
+      type: 'idea',
       title: 'Main is failing in wren/kite',
       body: renderRedMainBody('Main', payload),
       fields: {
         repo: 'wren/kite',
         urgent: true,
-        acceptance: [
-          'The cause of each failed job is fixed or reverted, and the pull request shows the proof or says why only main can show it.',
-        ],
         endsUnresolved: true,
       },
     },
   ]);
 });
 
-test("it files fields that fit the bug item type's input", () => {
+test("it files fields that fit the idea item type's input", () => {
   const ctx = setupTest();
 
   const row = {
@@ -64,7 +61,7 @@ test("it files fields that fit the bug item type's input", () => {
     payload: workflowFailing.payload.parse(row),
   });
 
-  expect(bug.schema.parse(filings[0]?.fields)).toMatchObject({
+  expect(idea.schema.parse(filings[0]?.fields)).toMatchObject({
     repo: 'wren/kite',
     urgent: true,
     endsUnresolved: true,
@@ -98,7 +95,7 @@ test('it files nothing for a row of another workflow', () => {
   expect(filings).toStrictEqual([]);
 });
 
-test('it files nothing for a later failure of a break while a bug of that break is live', () => {
+test('it files nothing for a later failure of a break while an item of that break is live', () => {
   const ctx = setupTest();
 
   const row = {
@@ -122,7 +119,7 @@ test('it files nothing for a later failure of a break while a bug of that break 
   expect(filings).toStrictEqual([]);
 });
 
-test('it files a bug with the new run key once the bug of that break is not live', () => {
+test('it files an idea with the new run key once the item of that break is not live', () => {
   const ctx = setupTest();
 
   const row = {
@@ -148,7 +145,7 @@ test('it files a bug with the new run key once the bug of that break is not live
   ]);
 });
 
-test('it files a bug for a scheduled break while a bug of the push break of the repo is live', () => {
+test('it files an idea for a scheduled break while an item of the push break of the repo is live', () => {
   const ctx = setupTest();
 
   const row = {
@@ -178,7 +175,7 @@ test('it files a bug for a scheduled break while a bug of the push break of the 
   ]);
 });
 
-test('it files a bug for a failing host.yml while a bug of a main.yml break of the same push is live', () => {
+test('it files an idea for a failing host.yml while an item of a main.yml break of the same push is live', () => {
   const ctx = setupTest();
 
   const row = {
@@ -204,22 +201,19 @@ test('it files a bug for a failing host.yml while a bug of a main.yml break of t
   expect(filings).toStrictEqual([
     {
       key: 'red-main/wren/kite/Host/push/2026-12-19T08:30:00.000Z/50103693620/1',
-      type: 'bug',
+      type: 'idea',
       title: 'Host is failing in wren/kite',
       body: renderRedMainBody('Host', payload),
       fields: {
         repo: 'wren/kite',
         urgent: true,
-        acceptance: [
-          'The cause of each failed job is fixed or reverted, and the pull request shows the proof or says why only main can show it.',
-        ],
         endsUnresolved: true,
       },
     },
   ]);
 });
 
-test('it files a bug for a new break while a bug of an earlier break is live', () => {
+test('it files an idea for a new break while an item of an earlier break is live', () => {
   const ctx = setupTest();
 
   const row = {
@@ -249,7 +243,7 @@ test('it files a bug for a new break while a bug of an earlier break is live', (
   ]);
 });
 
-test('it files a bug for a push break after a scheduled break of the repo is live', () => {
+test('it files an idea for a push break after a scheduled break of the repo is live', () => {
   const ctx = setupTest();
 
   const row = {

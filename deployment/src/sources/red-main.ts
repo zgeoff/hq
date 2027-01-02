@@ -2,16 +2,13 @@ import { defineSource } from '@boxxy/kit';
 import { workflowFailing } from '@zgeoff/boxxy-pepys-feed';
 import { renderRedMainBody } from './render-red-main-body.ts';
 
-// the workflows whose failure on main files a bug, with the name each one's bug gives it
+// the workflows whose failure on main files an idea, with the name each one's idea gives it
 const watchedWorkflows: ReadonlyMap<string, string> = new Map([
   ['.github/workflows/main.yml', 'Main'],
   ['.github/workflows/host.yml', 'Host'],
 ]);
 
-const redMainAcceptance =
-  'The cause of each failed job is fixed or reverted, and the pull request shows the proof or says why only main can show it.';
-
-// Files an urgent bug for a break of a repo's main, unless a bug of that break is open. A break
+// Files an urgent idea for a break of a repo's main, unless the idea of that break is open. A break
 // starts at the first failed run after a passing one. Each workflow breaks apart from the others, and
 // so do its push and scheduled runs.
 export const redMain = defineSource({
@@ -31,13 +28,12 @@ export const redMain = defineSource({
     return [
       {
         key: `${breakKey}${payload.runID}/${payload.runAttempt}`,
-        type: 'bug',
+        type: 'idea',
         title: `${workflow} is failing in ${payload.repository}`,
         body: renderRedMainBody(workflow, payload),
         fields: {
           repo: payload.repository,
           urgent: true,
-          acceptance: [redMainAcceptance],
           endsUnresolved: true,
         },
       },
