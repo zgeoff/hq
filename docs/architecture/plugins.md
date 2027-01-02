@@ -87,12 +87,12 @@ secrets are granted, so a change of adapter in noslop's config needs no new serv
 
 ### What the install provides
 
-The server reaches impd with a token that manages the `reviews` project and can grant a read-only
-GitHub App secret named `gh-read` and a secret for each model. The imp's image holds `git`, `noslop`
-and both model adapters' CLIs. Codex's grant holds these paths, all under `/backend-api`:
-`codex/**`, `wham/accounts/check`, `wham/settings/user`, `wham/statsig/bootstrap`, `ps/mcp`,
-`ps/plugins/installed` and `ps/plugins/suggested/codex`. Claude's grant holds `/v1/messages` and
-`/v1/messages/count_tokens`.
+The server reaches an impd of version 9.0.0-rc.17 or later, with a token that manages the `reviews`
+project and can grant a read-only GitHub App secret named `gh-read` and a secret for each model. The
+imp's image holds `git`, `noslop` and both model adapters' CLIs. Codex's grant holds these paths,
+all under `/backend-api`: `codex/**`, `wham/accounts/check`, `wham/settings/user`,
+`wham/statsig/bootstrap`, `ps/mcp`, `ps/plugins/installed` and `ps/plugins/suggested/codex`.
+Claude's grant holds `/v1/messages` and `/v1/messages/count_tokens`.
 
 ### The command
 
