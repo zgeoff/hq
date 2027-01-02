@@ -638,3 +638,23 @@ test('it holds a plain idea when triage has no attempts left', async () => {
     key: 'triage/1',
   });
 });
+
+test('it ends a red-main idea as unresolved when a person cancels its triage', async () => {
+  const item = {
+    key: 'red-main/example/notes/Main/push/2026-12-19T08:30:00.000Z/501/1',
+    type: 'idea',
+    title: 'Main is failing in example/notes',
+    body: 'Main failed on push.',
+    fields: { repo: 'example/notes', urgent: true, endsUnresolved: true },
+  };
+
+  const history = buildHistory(ideaFlow).cancelled('triage', 'triage/1');
+
+  const evaluation = await evaluate({ flow: ideaFlow, item, history });
+
+  expect(evaluation.verdict).toStrictEqual({
+    kind: 'end',
+    reason: 'unresolved',
+    value: { cause: 'run cancelled: triage/1' },
+  });
+});
